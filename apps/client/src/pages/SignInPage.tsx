@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, House, MapPin } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type UserRole = 'taker' | 'provider' | 'admin';
 type Coordinates = { latitude: number; longitude: number };
@@ -56,6 +56,19 @@ function getCurrentCoordinates(): Promise<Coordinates> {
   });
 }
 
+function getPlaceName(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null || !('address' in value)) return null;
+  const address = value.address;
+  if (typeof address !== 'object' || address === null) return null;
+
+  const fields = ['city', 'town', 'municipality', 'suburb', 'village'] as const;
+  for (const field of fields) {
+    const placeName = Reflect.get(address, field);
+    if (typeof placeName === 'string' && placeName.trim()) return placeName.trim();
+  }
+  return null;
+}
+
 export default function SignInPage() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [signupStep, setSignupStep] = useState<'role' | 'details' | 'verify' | 'complete' | null>(null);
@@ -64,6 +77,7 @@ export default function SignInPage() {
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [location, setLocation] = useState('');
+  const locationEdited = useRef(false);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
@@ -72,6 +86,58 @@ export default function SignInPage() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function detectCurrentLocation(signal?: AbortSignal, isActive: () => boolean = () => true) {
+    setLocationError('');
+    setIsLocating(true);
+
+    try {
+      const currentCoordinates = await getCurrentCoordinates();
+      if (!isActive()) return;
+      setCoordinates(currentCoordinates);
+
+      const query = new URLSearchParams({
+        format: 'json',
+        lat: String(currentCoordinates.latitude),
+        lon: String(currentCoordinates.longitude),
+        'accept-language': 'en'
+      });
+      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${query}`, {
+        headers: { Accept: 'application/json' },
+        signal
+      });
+      if (!response.ok) {
+        throw new Error(`Location lookup failed (HTTP ${response.status})`);
+      }
+
+      const placeName = getPlaceName(await response.json());
+      if (!placeName) {
+        throw new Error('Could not determine a city or municipality for your location.');
+      }
+      if (isActive() && !locationEdited.current) setLocation(placeName);
+    } catch (locationFailure) {
+      if (
+        isActive() &&
+        !(locationFailure instanceof Error && locationFailure.name === 'AbortError')
+      ) {
+        setLocationError(
+          locationFailure instanceof Error ? locationFailure.message : 'Unable to detect your location.'
+        );
+      }
+    } finally {
+      if (isActive()) setIsLocating(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    void detectCurrentLocation(controller.signal, () => active);
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -165,19 +231,6 @@ export default function SignInPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }
-
-  function handleGetLocation() {
-    setLocationError('');
-    setIsLocating(true);
-    getCurrentCoordinates()
-      .then((currentCoordinates) => {
-        setCoordinates(currentCoordinates);
-      })
-      .catch((locationFailure: unknown) => {
-        setLocationError(locationFailure instanceof Error ? locationFailure.message : 'Unable to get your location.');
-      })
-      .finally(() => setIsLocating(false));
   }
 
   async function handleVerifyEmail(event: FormEvent<HTMLFormElement>) {
@@ -323,30 +376,27 @@ export default function SignInPage() {
                 minLength={2}
                 maxLength={255}
                 value={location}
-                onChange={(event) => setLocation(event.target.value)}
+                onChange={(event) => {
+                  locationEdited.current = true;
+                  setLocation(event.target.value);
+                }}
                 placeholder="e.g. Itahari-9, Jhumka"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
               />
 
               <button
                 type="button"
-                onClick={handleGetLocation}
+                onClick={() => void detectCurrentLocation()}
                 disabled={isLocating}
                 className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#2148b5] hover:underline disabled:opacity-60"
               >
                 <MapPin aria-hidden="true" size={16} />
-                {isLocating
-                  ? 'Getting location...'
-                  : coordinates
-                    ? 'Coordinates captured'
-                    : 'Use my current location'}
+                {isLocating ? 'Detecting location...' : 'Use my current location'}
               </button>
               {locationError && <p role="alert" className="mt-2 text-sm text-red-600">{locationError}</p>}
-              {coordinates && (
-                <p role="status" className="mt-2 text-sm text-emerald-700">
-                  Coordinates are ready to include with your account.
-                </p>
-              )}
+              <p className="mt-2 text-xs text-slate-500">
+                Location lookup by OpenStreetMap contributors.
+              </p>
 
               {selectedRole === 'provider' && (
                 <>
@@ -470,6 +520,7 @@ export default function SignInPage() {
                   setSignupEmail('');
                   setSignupPassword('');
                   setLocation('');
+                  locationEdited.current = false;
                   setCoordinates(null);
                   setLocationError('');
                   setCitizenshipPhoto('');
