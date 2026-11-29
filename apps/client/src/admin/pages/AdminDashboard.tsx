@@ -1,6 +1,8 @@
 import { X } from 'lucide-react';
+import { toast, ToastContainer, type Id } from 'react-toastify';
 import { useEffect, useState, type FormEvent } from 'react';
 import AdminNavbar, { type AdminSection } from '../components/AdminNavbar.js';
+import 'react-toastify/dist/ReactToastify.css';
 
 type AdminUser = {
   id: number;
@@ -76,12 +78,59 @@ function getApiError(value: unknown, fallback: string): string {
     : fallback;
 }
 
+function confirmCategoryDelete(categoryName: string): Promise<boolean> {
+  let resolveConfirmation: (confirmed: boolean) => void = () => {};
+  let toastId: Id;
+
+  const confirmation = new Promise<boolean>((resolve) => {
+    resolveConfirmation = resolve;
+  });
+  const finish = (confirmed: boolean) => {
+    resolveConfirmation(confirmed);
+    toast.dismiss(toastId);
+  };
+
+  toastId = toast(
+    <div className="space-y-3">
+      <div>
+        <p className="font-semibold text-slate-900">Delete “{categoryName}”?</p>
+        <p className="mt-1 text-sm text-slate-600">This category will be deactivated.</p>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => finish(false)}
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => finish(true)}
+          className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700"
+        >
+          Delete
+        </button>
+      </div>
+    </div>,
+    {
+      position: 'top-center',
+      autoClose: false,
+      closeButton: false,
+      closeOnClick: false,
+      draggable: false,
+      onClose: () => resolveConfirmation(false)
+    }
+  );
+
+  return confirmation;
+}
+
 export default function AdminDashboard() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [busyProviderId, setBusyProviderId] = useState<number | null>(null);
   const [busyCategoryId, setBusyCategoryId] = useState<number | null>(null);
   const [categoryName, setCategoryName] = useState('');
@@ -144,7 +193,7 @@ export default function AdminDashboard() {
         setCategories(categoriesPayload.categories);
       } catch (loadError) {
         if (!controller.signal.aborted) {
-          setError(loadError instanceof Error ? loadError.message : 'Unable to load admin dashboard');
+          toast.error(loadError instanceof Error ? loadError.message : 'Unable to load admin dashboard');
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -166,7 +215,6 @@ export default function AdminDashboard() {
       return;
     }
 
-    setError('');
     setBusyProviderId(userId);
     try {
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
@@ -188,8 +236,9 @@ export default function AdminDashboard() {
           user.id === userId ? { ...user, verification_status: status } : user
         )
       );
+      toast.success(`Provider ${status}.`);
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : 'Unable to update provider');
+      toast.error(updateError instanceof Error ? updateError.message : 'Unable to update provider');
     } finally {
       setBusyProviderId(null);
     }
@@ -203,7 +252,6 @@ export default function AdminDashboard() {
       return;
     }
 
-    setError('');
     setIsCreatingCategory(true);
     try {
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
@@ -233,15 +281,16 @@ export default function AdminDashboard() {
       setCategories((currentCategories) => [...currentCategories, createdCategory]);
       setCategoryName('');
       setCategoryDescription('');
+      toast.success(`"${createdCategory.name}" category added.`);
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Unable to add category');
+      toast.error(createError instanceof Error ? createError.message : 'Unable to add category');
     } finally {
       setIsCreatingCategory(false);
     }
   }
 
   async function deleteCategory(category: AdminCategory) {
-    if (!window.confirm(`Delete the "${category.name}" category?`)) return;
+    if (!(await confirmCategoryDelete(category.name))) return;
 
     const token = localStorage.getItem('gharsewaToken');
     if (!token) {
@@ -249,7 +298,6 @@ export default function AdminDashboard() {
       return;
     }
 
-    setError('');
     setBusyCategoryId(category.id);
     try {
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
@@ -276,8 +324,9 @@ export default function AdminDashboard() {
       setCategories((currentCategories) =>
         currentCategories.filter((currentCategory) => currentCategory.id !== category.id)
       );
+      toast.success(`"${category.name}" category deleted.`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'Unable to delete category');
+      toast.error(deleteError instanceof Error ? deleteError.message : 'Unable to delete category');
     } finally {
       setBusyCategoryId(null);
     }
@@ -294,6 +343,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 md:flex">
+      <ToastContainer
+        position="bottom-right"
+        autoClose={3500}
+        closeOnClick={false}
+        pauseOnHover
+        theme="light"
+      />
       <AdminNavbar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
@@ -301,12 +357,6 @@ export default function AdminDashboard() {
       />
       <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          {error && (
-            <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-              {error}
-            </p>
-          )}
-
           {activeSection === 'overview' && (
             <section className="mb-6 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
