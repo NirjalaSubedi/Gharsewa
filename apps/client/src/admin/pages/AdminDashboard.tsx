@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import AdminNavbar, { type AdminSection } from '../components/AdminNavbar.js';
 
@@ -82,6 +83,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyProviderId, setBusyProviderId] = useState<number | null>(null);
+  const [busyCategoryId, setBusyCategoryId] = useState<number | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [categoryDescription, setCategoryDescription] = useState('');
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
@@ -238,6 +240,49 @@ export default function AdminDashboard() {
     }
   }
 
+  async function deleteCategory(category: AdminCategory) {
+    if (!window.confirm(`Delete the "${category.name}" category?`)) return;
+
+    const token = localStorage.getItem('gharsewaToken');
+    if (!token) {
+      window.location.replace('/signin');
+      return;
+    }
+
+    setError('');
+    setBusyCategoryId(category.id);
+    try {
+      const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
+      const response = await fetch(`${apiBaseUrl}/api/admin/categories/${category.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(getApiError(payload, `Unable to delete category (HTTP ${response.status})`));
+      }
+      const deletedCategory =
+        typeof payload === 'object' && payload !== null && 'category' in payload
+          ? payload.category
+          : undefined;
+      if (
+        !isAdminCategory(deletedCategory) ||
+        deletedCategory.id !== category.id ||
+        deletedCategory.is_active
+      ) {
+        throw new Error('Invalid category response from the server');
+      }
+
+      setCategories((currentCategories) =>
+        currentCategories.filter((currentCategory) => currentCategory.id !== category.id)
+      );
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'Unable to delete category');
+    } finally {
+      setBusyCategoryId(null);
+    }
+  }
+
   function signOut() {
     localStorage.removeItem('gharsewaToken');
     window.location.assign('/signin');
@@ -315,14 +360,20 @@ export default function AdminDashboard() {
               ) : (
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {categories.map((category) => (
-                    <li
-                      key={category.id}
-                      className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                        category.is_active ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-500'
-                      }`}
-                      title={category.description ?? undefined}
-                    >
-                      {category.name}{category.is_active ? '' : ' (inactive)'}
+                    <li key={category.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                      <span className="text-sm font-medium text-slate-800" title={category.description ?? undefined}>
+                        {category.name}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busyCategoryId === category.id}
+                        onClick={() => void deleteCategory(category)}
+                        aria-label={busyCategoryId === category.id ? `Deleting ${category.name}` : `Delete ${category.name}`}
+                        title={`Delete ${category.name}`}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
                     </li>
                   ))}
                 </ul>

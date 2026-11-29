@@ -4,7 +4,7 @@ import {
   listUsers,
   updateProviderVerification
 } from '../controllers/authController.js';
-import { createCategory, listCategories } from '../controllers/categoryController.js';
+import { createCategory, deleteCategory, listCategories } from '../controllers/categoryController.js';
 import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
 
 const router = Router();
@@ -20,6 +20,7 @@ router.get(
 
 router.get('/categories', authMiddleware, requireRole('admin'), listCategories);
 router.post('/categories', authMiddleware, requireRole('admin'), createCategory);
+router.delete('/categories/:id', authMiddleware, requireRole('admin'), deleteCategory);
 
 router.patch(
   '/providers/:id/verification',
