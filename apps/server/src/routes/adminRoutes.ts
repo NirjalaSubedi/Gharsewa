@@ -4,7 +4,7 @@ import {
   listUsers,
   updateProviderVerification
 } from '../controllers/authController.js';
-import { createCategory } from '../controllers/categoryController.js';
+import { createCategory, listCategories } from '../controllers/categoryController.js';
 import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
 
 const router = Router();
@@ -18,6 +18,7 @@ router.get(
   getProviderCitizenshipImage
 );
 
+router.get('/categories', authMiddleware, requireRole('admin'), listCategories);
 router.post('/categories', authMiddleware, requireRole('admin'), createCategory);
 
 router.patch(

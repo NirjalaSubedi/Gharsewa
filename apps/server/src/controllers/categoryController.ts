@@ -1,35 +1,35 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
+import type { AuthenticatedRequest } from './authController.js';
 
 const createCategorySchema = z.object({
-  name_en: z.string().trim().min(2).max(100),
-  name_np: z.string().trim().min(1).max(100),
-  category_slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(100)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers, and hyphens for the slug'),
-  base_price: z.number().finite().nonnegative()
+  name: z.string().trim().min(2).max(100),
+  description: z.string().trim().max(1000).optional()
 });
 
-export async function createCategory(req: Request, res: Response): Promise<void> {
+export async function listCategories(_req: AuthenticatedRequest, res: Response): Promise<void> {
+  const result = await pool.query(
+    `
+    SELECT id, name, description, is_active, created_at
+    FROM public.categories
+    ORDER BY id ASC
+    `
+  );
+
+  res.json({ categories: result.rows });
+}
+
+export async function createCategory(req: AuthenticatedRequest, res: Response): Promise<void> {
   const category = createCategorySchema.parse(req.body);
   const result = await pool.query(
     `
-    INSERT INTO public.services (name_en, name_np, category_slug, base_price)
-    VALUES ($1, $2, $3, $4)
-    ON CONFLICT (category_slug) DO NOTHING
-    RETURNING name_en, name_np, category_slug, base_price
+    INSERT INTO public.categories (name, description, is_active, created_by)
+    VALUES ($1, $2, TRUE, $3)
+    RETURNING id, name, description, is_active, created_at
     `,
-    [category.name_en, category.name_np, category.category_slug, category.base_price]
+    [category.name, category.description || null, req.user!.id]
   );
-
-  if (!result.rowCount) {
-    res.status(409).json({ error: 'A category with this slug already exists' });
-    return;
-  }
 
   res.status(201).json({ category: result.rows[0] });
 }

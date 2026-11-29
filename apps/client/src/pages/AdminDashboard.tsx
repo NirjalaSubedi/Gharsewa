@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 type AdminUser = {
   id: number;
@@ -15,6 +15,14 @@ type AdminUsersResponse = {
   };
 };
 
+type AdminCategory = {
+  id: number;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
 function isAdminUser(value: unknown): value is AdminUser {
   if (typeof value !== 'object' || value === null) return false;
   const user = value as Record<string, unknown>;
@@ -24,6 +32,18 @@ function isAdminUser(value: unknown): value is AdminUser {
     (user.role === 'taker' || user.role === 'provider' || user.role === 'admin') &&
     (typeof user.verification_status === 'string' || user.verification_status === null) &&
     (typeof user.created_at === 'string' || user.created_at === null)
+  );
+}
+
+function isAdminCategory(value: unknown): value is AdminCategory {
+  if (typeof value !== 'object' || value === null) return false;
+  const category = value as Record<string, unknown>;
+  return (
+    typeof category.id === 'number' &&
+    typeof category.name === 'string' &&
+    (typeof category.description === 'string' || category.description === null) &&
+    typeof category.is_active === 'boolean' &&
+    typeof category.created_at === 'string'
   );
 }
 
@@ -38,6 +58,16 @@ function isAdminUsersResponse(value: unknown): value is AdminUsersResponse {
   return typeof (response.pagination as { total?: unknown }).total === 'number';
 }
 
+function isAdminCategoriesResponse(value: unknown): value is { categories: AdminCategory[] } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'categories' in value &&
+    Array.isArray(value.categories) &&
+    value.categories.every(isAdminCategory)
+  );
+}
+
 function getApiError(value: unknown, fallback: string): string {
   return typeof value === 'object' && value !== null && 'error' in value
     ? String(value.error)
@@ -46,10 +76,14 @@ function getApiError(value: unknown, fallback: string): string {
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyProviderId, setBusyProviderId] = useState<number | null>(null);
+  const [categoryName, setCategoryName] = useState('');
+  const [categoryDescription, setCategoryDescription] = useState('');
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,20 +113,31 @@ export default function AdminDashboard() {
           return;
         }
 
-        const usersResponse = await fetch(`${apiBaseUrl}/api/admin/users?page=1&limit=100`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: controller.signal
-        });
-        const usersPayload: unknown = await usersResponse.json();
+        const headers = { Authorization: `Bearer ${token}` };
+        const [usersResponse, categoriesResponse] = await Promise.all([
+          fetch(`${apiBaseUrl}/api/admin/users?page=1&limit=100`, { headers, signal: controller.signal }),
+          fetch(`${apiBaseUrl}/api/admin/categories`, { headers, signal: controller.signal })
+        ]);
+        const [usersPayload, categoriesPayload]: [unknown, unknown] = await Promise.all([
+          usersResponse.json(),
+          categoriesResponse.json()
+        ]);
         if (!usersResponse.ok) {
           throw new Error(getApiError(usersPayload, `Unable to load users (HTTP ${usersResponse.status})`));
         }
         if (!isAdminUsersResponse(usersPayload)) {
           throw new Error('Invalid users response from the server');
         }
+        if (!categoriesResponse.ok) {
+          throw new Error(getApiError(categoriesPayload, `Unable to load categories (HTTP ${categoriesResponse.status})`));
+        }
+        if (!isAdminCategoriesResponse(categoriesPayload)) {
+          throw new Error('Invalid categories response from the server');
+        }
 
         setUsers(usersPayload.users);
         setTotalUsers(usersPayload.pagination.total);
+        setCategories(categoriesPayload.categories);
       } catch (loadError) {
         if (!controller.signal.aborted) {
           setError(loadError instanceof Error ? loadError.message : 'Unable to load admin dashboard');
@@ -146,6 +191,51 @@ export default function AdminDashboard() {
     }
   }
 
+  async function addCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = localStorage.getItem('gharsewaToken');
+    if (!token) {
+      window.location.replace('/signin');
+      return;
+    }
+
+    setError('');
+    setIsCreatingCategory(true);
+    try {
+      const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
+      const response = await fetch(`${apiBaseUrl}/api/admin/categories`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: categoryName,
+          description: categoryDescription
+        })
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(getApiError(payload, `Unable to add category (HTTP ${response.status})`));
+      }
+      const createdCategory =
+        typeof payload === 'object' && payload !== null && 'category' in payload
+          ? payload.category
+          : undefined;
+      if (!isAdminCategory(createdCategory)) {
+        throw new Error('Invalid category response from the server');
+      }
+
+      setCategories((currentCategories) => [...currentCategories, createdCategory]);
+      setCategoryName('');
+      setCategoryDescription('');
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : 'Unable to add category');
+    } finally {
+      setIsCreatingCategory(false);
+    }
+  }
+
   function signOut() {
     localStorage.removeItem('gharsewaToken');
     window.location.assign('/signin');
@@ -188,6 +278,59 @@ export default function AdminDashboard() {
             <p className="text-sm font-medium text-slate-500">Pending reviews (latest 100 accounts)</p>
             <p className="mt-2 text-3xl font-bold">{loading ? '—' : pendingProviders.length}</p>
           </div>
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold">Provider categories</h2>
+          <p className="mt-1 text-sm text-slate-600">Add categories providers can offer.</p>
+          <form onSubmit={addCategory} className="mt-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+            <label className="sr-only" htmlFor="category-name">Category name</label>
+            <input
+              id="category-name"
+              type="text"
+              required
+              minLength={2}
+              maxLength={100}
+              value={categoryName}
+              onChange={(event) => setCategoryName(event.target.value)}
+              placeholder="Category name"
+              className="rounded-lg border border-slate-300 px-3 py-2.5"
+            />
+            <label className="sr-only" htmlFor="category-description">Description</label>
+            <input
+              id="category-description"
+              type="text"
+              maxLength={1000}
+              value={categoryDescription}
+              onChange={(event) => setCategoryDescription(event.target.value)}
+              placeholder="Description (optional)"
+              className="rounded-lg border border-slate-300 px-3 py-2.5"
+            />
+            <button
+              type="submit"
+              disabled={isCreatingCategory}
+              className="rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+            >
+              {isCreatingCategory ? 'Adding...' : 'Add category'}
+            </button>
+          </form>
+          {categories.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-600">No categories found.</p>
+          ) : (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {categories.map((category) => (
+                <li
+                  key={category.id}
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                    category.is_active ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-500'
+                  }`}
+                  title={category.description ?? undefined}
+                >
+                  {category.name}{category.is_active ? '' : ' (inactive)'}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
