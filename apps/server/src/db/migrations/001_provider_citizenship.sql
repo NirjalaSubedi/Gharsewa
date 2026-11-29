@@ -27,6 +27,9 @@ BEGIN
 END
 $migration$;
 
+ALTER TABLE public.provider_citizenship
+  ALTER COLUMN citizenship_back_url DROP NOT NULL;
+
 DO $$
 BEGIN
   IF EXISTS (

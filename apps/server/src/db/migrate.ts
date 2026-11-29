@@ -3,15 +3,21 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { pool } from '../config/db.js';
 
-const migrationUrl = new URL('./migrations/001_provider_citizenship.sql', import.meta.url);
-const migration = await readFile(fileURLToPath(migrationUrl), 'utf8');
+const migrationFiles = [
+  '001_provider_citizenship.sql',
+  '002_admin_account_controls.sql'
+];
 const client = await pool.connect();
 
 try {
   await client.query('BEGIN');
-  await client.query(migration);
+  for (const migrationFile of migrationFiles) {
+    const migrationUrl = new URL(`./migrations/${migrationFile}`, import.meta.url);
+    const migration = await readFile(fileURLToPath(migrationUrl), 'utf8');
+    await client.query(migration);
+  }
   await client.query('COMMIT');
-  console.log('Provider citizenship migration applied.');
+  console.log('Database migrations applied.');
 } catch (error) {
   await client.query('ROLLBACK');
   throw error;

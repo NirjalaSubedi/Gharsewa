@@ -58,11 +58,14 @@ apps/
 - `GET /api/bookings/:id/messages` (booking participant required)
 - `POST /api/bookings/:id/messages` (booking participant required)
 - `GET /api/admin/metrics`
-- `PATCH /api/admin/providers/:id/verify`
+- `PATCH /api/admin/providers/:id/verification`
+- `PATCH /api/admin/providers/:id/block` with `{ "blocked": true }` (block or unblock a provider)
+- `DELETE /api/admin/providers/:id` (permanently deletes the provider and cascaded bookings/messages)
+- `GET /api/admin/users?role=taker|provider` (admin role required; returns account details)
 - `GET /api/admin/categories` (admin role required)
 - `POST /api/admin/categories` (admin role required) with `{ "name": "Plumbing", "description": "Pipe installation and repair" }`
-- `DELETE /api/admin/categories/:id` (admin role required; deactivates the category)
+- `DELETE /api/admin/categories/:id` (admin role required; permanently deletes the category and clears provider assignments)
 
-Registration is two-step: `POST /api/auth/register` creates the user and sends a 6-digit OTP, then `POST /api/auth/verify-email` verifies the OTP. Provider registration uses `multipart/form-data` with `citizenship_front` and `citizenship_back` image files (maximum 5 MB each); files are stored privately and their URLs and verification status are kept in `provider_citizenship`, not `users`. Run `npm run db:migrate` before starting the API. Citizenship images default to `apps/server/uploads/provider-citizenship`; set `PROVIDER_CITIZENSHIP_UPLOAD_DIR` to a persistent private directory in deployed environments. The admin-only `GET /api/admin/provider-citizenship/:filename` endpoint serves stored images.
+Registration is two-step: `POST /api/auth/register` creates the user and sends a 6-digit OTP, then `POST /api/auth/verify-email` verifies the OTP. Provider registration uses `multipart/form-data` with `citizenship_front` and `citizenship_back` image files (maximum 5 MB each); files are stored privately and their URLs and verification status are kept in `provider_citizenship`, not `users`. Run `npm run db:migrate` before starting the API; this adds the `users.is_blocked` and `users.is_deleted` account-control columns. Citizenship images default to `apps/server/uploads/provider-citizenship`; set `PROVIDER_CITIZENSHIP_UPLOAD_DIR` to a persistent private directory in deployed environments. The admin-only `GET /api/admin/provider-citizenship/:filename` endpoint serves stored images.
 
 Email notifications use Gmail SMTP. Copy `apps/server/.env.example` to `apps/server/.env`, set `SMTP_USER` to the Gmail address that generated the app password, and set `SMTP_PASSWORD` to a newly generated app password without spaces. `MAIL_NOTIFY_TO` is optional and defaults to `SMTP_USER`. Successful registrations, logins, and bookings send notifications. Never commit `.env` or share an app password.

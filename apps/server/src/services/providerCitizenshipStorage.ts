@@ -32,6 +32,22 @@ export async function removeCitizenshipImage(path: string): Promise<void> {
   await unlink(path);
 }
 
+export async function removeCitizenshipImageByUrl(url: string): Promise<void> {
+  const prefix = '/api/admin/provider-citizenship/';
+  const filename = url.startsWith(prefix) ? url.slice(prefix.length) : '';
+  if (basename(filename) !== filename || !/^[0-9a-f-]{36}\.[a-z0-9]{2,5}$/i.test(filename)) {
+    throw new Error('Invalid stored citizenship image URL.');
+  }
+
+  try {
+    await unlink(join(uploadDirectory, filename));
+  } catch (error) {
+    if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') {
+      throw error;
+    }
+  }
+}
+
 export async function readCitizenshipImage(filename: string): Promise<Buffer | null> {
   if (basename(filename) !== filename || !/^[0-9a-f-]{36}\.[a-z0-9]{2,5}$/i.test(filename)) {
     return null;

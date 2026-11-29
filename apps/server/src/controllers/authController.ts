@@ -9,6 +9,7 @@ import { sendNotification } from '../services/emailService.js';
 import {
   readCitizenshipImage,
   removeCitizenshipImage,
+  removeCitizenshipImageByUrl,
   storeCitizenshipImage
 } from '../services/providerCitizenshipStorage.js';
 
@@ -107,9 +108,14 @@ const providerVerificationBodySchema = z.object({
   rejectionReason: z.string().trim().min(1).max(1000).optional()
 });
 
+const providerBlockBodySchema = z.object({
+  blocked: z.boolean()
+});
+
 const adminUsersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100000).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(50)
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  role: z.enum(['taker', 'provider']).optional()
 });
 
 function createToken(user: AuthUserPayload): string {
@@ -257,7 +263,7 @@ export async function verifyEmail(req: Request, res: Response): Promise<void> {
 
   const result = await pool.query(
     `
-    SELECT id, email, role, otp_code, otp_expires_at, is_email_verified
+    SELECT id, email, role, otp_code, otp_expires_at, is_email_verified, is_blocked, is_deleted
     FROM public.users
     WHERE email = $1
     `,
@@ -270,6 +276,15 @@ export async function verifyEmail(req: Request, res: Response): Promise<void> {
   }
 
   const user = result.rows[0];
+
+  if (user.is_deleted) {
+    res.status(403).json({ error: 'This account is no longer available' });
+    return;
+  }
+  if (user.is_blocked) {
+    res.status(403).json({ error: 'This account has been blocked by an administrator' });
+    return;
+  }
 
   if (user.is_email_verified) {
     res.status(400).json({ error: 'Email is already verified' });
@@ -323,7 +338,15 @@ export async function login(req: Request, res: Response): Promise<void> {
 
   const result = await pool.query(
     `
-    SELECT u.id, u.email, u.password, u.role, u.is_email_verified, pc.verification_status
+    SELECT
+      u.id,
+      u.email,
+      u.password,
+      u.role,
+      u.is_email_verified,
+      u.is_blocked,
+      u.is_deleted,
+      pc.verification_status
     FROM public.users AS u
     LEFT JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
     WHERE u.email = $1
@@ -341,6 +364,15 @@ export async function login(req: Request, res: Response): Promise<void> {
   const passwordValid = await bcrypt.compare(body.password, user.password);
   if (!passwordValid) {
     res.status(401).json({ error: 'Invalid email or password' });
+    return;
+  }
+
+  if (user.is_deleted) {
+    res.status(403).json({ error: 'This account is no longer available' });
+    return;
+  }
+  if (user.is_blocked) {
+    res.status(403).json({ error: 'This account has been blocked by an administrator' });
     return;
   }
 
@@ -427,6 +459,7 @@ export async function updateProviderVerification(
     WHERE pc.user_id = $1
       AND u.id = pc.user_id
       AND u.role = 'provider'
+      AND u.is_deleted = FALSE
     RETURNING pc.user_id AS id, u.email, pc.verification_status, pc.rejection_reason, pc.updated_at
     `,
     [id, body.status, body.status === 'rejected' ? body.rejectionReason : null]
@@ -440,6 +473,104 @@ export async function updateProviderVerification(
   res.json({
     message: `Provider ${body.status}`,
     provider: result.rows[0]
+  });
+}
+
+export async function updateProviderBlockStatus(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { id } = providerVerificationParamsSchema.parse(req.params);
+  const { blocked } = providerBlockBodySchema.parse(req.body);
+
+  const result = await pool.query(
+    `
+    UPDATE public.users
+    SET is_blocked = $2
+    WHERE id = $1 AND role = 'provider' AND is_deleted = FALSE
+    RETURNING id, email, is_blocked
+    `,
+    [id, blocked]
+  );
+
+  if (!result.rowCount) {
+    res.status(404).json({ error: 'Provider not found' });
+    return;
+  }
+
+  res.json({ provider: result.rows[0] });
+}
+
+export async function deleteProviderAccount(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { id } = providerVerificationParamsSchema.parse(req.params);
+  const client = await pool.connect();
+  const imageUrls: string[] = [];
+  let deletedProvider: { id: number; email: string } | undefined;
+
+  try {
+    await client.query('BEGIN');
+    const images = await client.query<{
+      citizenship_front_url: string | null;
+      citizenship_back_url: string | null;
+    }>(
+      `
+      SELECT citizenship_front_url, citizenship_back_url
+      FROM public.provider_citizenship
+      WHERE user_id = $1
+      `,
+      [id]
+    );
+    for (const image of images.rows) {
+      for (const url of [image.citizenship_front_url, image.citizenship_back_url]) {
+        if (url?.startsWith('/api/admin/provider-citizenship/')) imageUrls.push(url);
+      }
+    }
+
+    const result = await client.query<{ id: number; email: string }>(
+      `
+      DELETE FROM public.users
+      WHERE id = $1 AND role = 'provider'
+      RETURNING id, email
+      `,
+      [id]
+    );
+    if (!result.rowCount) {
+      await client.query('ROLLBACK');
+      res.status(404).json({ error: 'Provider not found' });
+      return;
+    }
+
+    deletedProvider = result.rows[0];
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  if (!deletedProvider) {
+    throw new Error('Provider deletion did not return a deleted account.');
+  }
+
+  const cleanupResults = await Promise.allSettled(
+    imageUrls.map((url) => removeCitizenshipImageByUrl(url))
+  );
+  const cleanupFailures = cleanupResults.filter((result) => result.status === 'rejected');
+  for (const failure of cleanupFailures) {
+    if (failure.status === 'rejected') {
+      console.error('Failed to remove a citizenship image after provider deletion:', failure.reason);
+    }
+  }
+
+  res.json({
+    provider: deletedProvider,
+    ...(cleanupFailures.length > 0
+      ? { cleanupWarning: 'Provider was deleted, but one or more citizenship images could not be removed.' }
+      : {})
   });
 }
 
@@ -481,7 +612,7 @@ export async function getProviderCitizenshipImage(
 }
 
 export async function listUsers(req: AuthenticatedRequest, res: Response): Promise<void> {
-  const { page, limit } = adminUsersQuerySchema.parse(req.query);
+  const { page, limit, role } = adminUsersQuerySchema.parse(req.query);
   const isAdmin = req.user!.role === 'admin';
   const resultPage = isAdmin ? page : 1;
   const resultLimit = isAdmin ? limit : 1;
@@ -498,6 +629,8 @@ export async function listUsers(req: AuthenticatedRequest, res: Response): Promi
         u.longitude,
         u.role,
         u.is_email_verified,
+        u.is_blocked,
+        u.is_deleted,
         pc.citizenship_front_url,
         pc.citizenship_back_url,
         pc.verification_status,
@@ -508,15 +641,22 @@ export async function listUsers(req: AuthenticatedRequest, res: Response): Promi
         u.last_login_at
       FROM public.users AS u
       LEFT JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
-      ${isAdmin ? '' : 'WHERE u.id = $3'}
+      WHERE TRUE
+        ${isAdmin ? (role ? 'AND u.role = $3' : '') : 'AND u.id = $3'}
       ORDER BY u.created_at DESC, u.id DESC
       LIMIT $1 OFFSET $2
       `,
-      isAdmin ? [resultLimit, offset] : [resultLimit, offset, req.user!.id]
+      isAdmin ? (role ? [resultLimit, offset, role] : [resultLimit, offset]) : [resultLimit, offset, req.user!.id]
     ),
     isAdmin
-      ? pool.query('SELECT COUNT(*)::int AS total FROM public.users')
-      : pool.query('SELECT COUNT(*)::int AS total FROM public.users WHERE id = $1', [req.user!.id])
+      ? pool.query(
+          `SELECT COUNT(*)::int AS total FROM public.users${role ? ' WHERE role = $1' : ''}`,
+          role ? [role] : []
+        )
+      : pool.query(
+          'SELECT COUNT(*)::int AS total FROM public.users WHERE id = $1',
+          [req.user!.id]
+        )
   ]);
 
   const total = Number(countResult.rows[0].total);

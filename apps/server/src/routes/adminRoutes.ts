@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import {
   getProviderCitizenshipImage,
+  deleteProviderAccount,
   listUsers,
+  updateProviderBlockStatus,
   updateProviderVerification
 } from '../controllers/authController.js';
 import { createCategory, deleteCategory, listCategories } from '../controllers/categoryController.js';
@@ -9,7 +11,19 @@ import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
-router.get('/users', authMiddleware, listUsers);
+router.get('/users', authMiddleware, requireRole('admin'), listUsers);
+router.patch(
+  '/providers/:id/block',
+  authMiddleware,
+  requireRole('admin'),
+  updateProviderBlockStatus
+);
+router.delete(
+  '/providers/:id',
+  authMiddleware,
+  requireRole('admin'),
+  deleteProviderAccount
+);
 
 router.get(
   '/provider-citizenship/:filename',
