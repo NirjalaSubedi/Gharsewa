@@ -4,7 +4,7 @@ import './index.css';
 import NavigationBar from './taker/components/NavigationBar.js';
 import HomePage from './taker/pages/HomePage.js';
 import SignInPage from './pages/SignInPage.js';
-import AdminDashboard from './pages/AdminDashboard.js';
+import AdminDashboard from './admin/pages/AdminDashboard.js';
 
 function App() {
   if (window.location.pathname === '/signin') {
