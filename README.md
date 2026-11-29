@@ -59,6 +59,7 @@ apps/
 - `POST /api/bookings/:id/messages` (booking participant required)
 - `GET /api/admin/metrics`
 - `PATCH /api/admin/providers/:id/verify`
+- `POST /api/admin/categories` (admin role required) with `{ "name_en": "Plumbing", "name_np": "प्लम्बिङ", "category_slug": "plumbing", "base_price": 800 }`
 
 Registration is two-step: `POST /api/auth/register` accepts the registration details and PostgreSQL generates/stores a 6-digit OTP before email delivery; `POST /api/auth/verify-email` accepts the emailed OTP with the same account details, creates the account, and returns `{ "token": "..." }`. `POST /api/auth/verify-otp` remains available as a compatibility alias. The registration request must not send an OTP. The verify request must include `email`, `otp`, `name`, `password`, `phone`, and optional `role`. Fetch the authenticated account separately with `GET /api/auth/me` using `Authorization: Bearer YOUR_TOKEN`. The API validates request bodies, uses parameterized SQL, and centralizes errors.
 

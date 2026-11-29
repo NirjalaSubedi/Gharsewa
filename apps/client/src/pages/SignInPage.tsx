@@ -1,7 +1,7 @@
 import { BriefcaseBusiness, House, MapPin } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
-type UserRole = 'taker' | 'provider';
+type UserRole = 'taker' | 'provider' | 'admin';
 type Coordinates = { latitude: number; longitude: number };
 
 type LoginResponse = {
@@ -9,7 +9,7 @@ type LoginResponse = {
   user: {
     id: number;
     email: string;
-    role: string;
+    role: UserRole;
   };
 };
 
@@ -24,7 +24,11 @@ function isLoginResponse(value: unknown): value is LoginResponse {
   }
 
   const user = response.user as { id?: unknown; email?: unknown; role?: unknown };
-  return typeof user.id === 'number' && typeof user.email === 'string' && typeof user.role === 'string';
+  return (
+    typeof user.id === 'number' &&
+    typeof user.email === 'string' &&
+    (user.role === 'taker' || user.role === 'provider' || user.role === 'admin')
+  );
 }
 
 function getCurrentCoordinates(): Promise<Coordinates> {
@@ -107,7 +111,7 @@ export default function SignInPage() {
       }
 
       localStorage.setItem('gharsewaToken', payload.token);
-      window.location.assign('/');
+      window.location.assign(payload.user.role === 'admin' ? '/admin' : '/');
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Unable to sign in');
     } finally {
