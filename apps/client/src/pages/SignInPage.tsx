@@ -83,6 +83,7 @@ function requireProviderCitizenshipFiles(
 export default function SignInPage() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [signupStep, setSignupStep] = useState<'role' | 'details' | 'verify' | 'complete' | null>(null);
+  const [providerDetailsStep, setProviderDetailsStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
@@ -234,6 +235,11 @@ export default function SignInPage() {
     }
     setError('');
     setLocationError('');
+    if (selectedRole === 'provider' && providerDetailsStep === 1) {
+      setProviderDetailsStep(2);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -317,6 +323,7 @@ export default function SignInPage() {
                 type="button"
                 onClick={() => {
                   setSelectedRole('taker');
+                  setProviderDetailsStep(1);
                   setSignupStep('details');
                   setError('');
                 }}
@@ -331,6 +338,7 @@ export default function SignInPage() {
                 type="button"
                 onClick={() => {
                   setSelectedRole('provider');
+                  setProviderDetailsStep(1);
                   setSignupStep('details');
                   setError('');
                 }}
@@ -348,6 +356,11 @@ export default function SignInPage() {
             <button
               type="button"
               onClick={() => {
+                setProviderDetailsStep(1);
+                setCitizenshipFront(null);
+                setCitizenshipBack(null);
+                if (citizenshipFrontInput.current) citizenshipFrontInput.current.value = '';
+                if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
                 setSignupStep('role');
                 setError('');
               }}
@@ -356,74 +369,102 @@ export default function SignInPage() {
               Change account type
             </button>
             <h1 className="text-2xl font-bold text-slate-900">
-              Create {selectedRole === 'taker' ? 'Taker' : 'Provider'} account
+              {selectedRole === 'provider' && providerDetailsStep === 2
+                ? 'Citizenship details'
+                : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">Enter your details to get started.</p>
+            <p className="mt-1 text-sm text-slate-600">
+              {selectedRole === 'provider'
+                ? providerDetailsStep === 1
+                  ? 'Step 1 of 2: Enter your account details.'
+                  : 'Step 2 of 2: Upload both sides of your citizenship document.'
+                : 'Enter your details to get started.'}
+            </p>
 
             <form onSubmit={handleRegister} className="mt-6">
-              <label htmlFor="signup-email" className="block text-sm font-medium text-slate-700">
-                Email
-              </label>
-              <input
-                id="signup-email"
-                type="email"
-                autoComplete="email"
-                maxLength={255}
-                required
-                value={signupEmail}
-                onChange={(event) => setSignupEmail(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
-              />
+              {selectedRole === 'provider' && providerDetailsStep === 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProviderDetailsStep(1);
+                    setError('');
+                  }}
+                  className="mb-4 text-sm font-medium text-[#2148b5] hover:underline"
+                >
+                  Back to account details
+                </button>
+              )}
 
-              <label htmlFor="signup-password" className="mt-4 block text-sm font-medium text-slate-700">
-                Password
-              </label>
-              <input
-                id="signup-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={72}
-                required
-                value={signupPassword}
-                onChange={(event) => setSignupPassword(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
-              />
+              {(selectedRole === 'taker' || providerDetailsStep === 1) && (
+                <>
+                  <label htmlFor="signup-email" className="block text-sm font-medium text-slate-700">
+                    Email
+                  </label>
+                  <input
+                    id="signup-email"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={255}
+                    required
+                    value={signupEmail}
+                    onChange={(event) => setSignupEmail(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                  />
 
-              <label htmlFor="signup-location" className="mt-4 block text-sm font-medium text-slate-700">
-                Location <span className="font-normal text-slate-500">(optional)</span>
-              </label>
-              <input
-                id="signup-location"
-                type="text"
-                autoComplete="address-level2"
-                minLength={2}
-                maxLength={255}
-                value={location}
-                onChange={(event) => {
-                  locationEdited.current = true;
-                  setLocation(event.target.value);
-                }}
-                placeholder="e.g. Itahari-9, Jhumka"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
-              />
+                  <label htmlFor="signup-password" className="mt-4 block text-sm font-medium text-slate-700">
+                    Password
+                  </label>
+                  <input
+                    id="signup-password"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={72}
+                    required
+                    value={signupPassword}
+                    onChange={(event) => setSignupPassword(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                  />
 
-              <button
-                type="button"
-                onClick={() => void detectCurrentLocation()}
-                disabled={isLocating}
-                className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#2148b5] hover:underline disabled:opacity-60"
-              >
-                <MapPin aria-hidden="true" size={16} />
-                {isLocating ? 'Detecting location...' : 'Use my current location'}
-              </button>
-              {locationError && <p role="alert" className="mt-2 text-sm text-red-600">{locationError}</p>}
-              <p className="mt-2 text-xs text-slate-500">
-                Location lookup by OpenStreetMap contributors.
-              </p>
+                  <label htmlFor="signup-location" className="mt-4 block text-sm font-medium text-slate-700">
+                    Location <span className="font-normal text-slate-500">(optional)</span>
+                  </label>
+                  <input
+                    id="signup-location"
+                    type="text"
+                    autoComplete="address-level2"
+                    minLength={2}
+                    maxLength={255}
+                    value={location}
+                    onChange={(event) => {
+                      locationEdited.current = true;
+                      setLocation(event.target.value);
+                    }}
+                    placeholder="e.g. Itahari-9, Jhumka"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => void detectCurrentLocation()}
+                    disabled={isLocating}
+                    className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#2148b5] hover:underline disabled:opacity-60"
+                  >
+                    <MapPin aria-hidden="true" size={16} />
+                    {isLocating ? 'Detecting location...' : 'Use my current location'}
+                  </button>
+                  {locationError && <p role="alert" className="mt-2 text-sm text-red-600">{locationError}</p>}
+                  <p className="mt-2 text-xs text-slate-500">
+                    Location lookup by OpenStreetMap contributors.
+                  </p>
+                </>
+              )}
 
               {selectedRole === 'provider' && (
-                <section className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4">
+                <section
+                  hidden={providerDetailsStep !== 2}
+                  className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4"
+                >
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Citizenship photos</h2>
                     <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -441,6 +482,7 @@ export default function SignInPage() {
                       type="file"
                       accept="image/*"
                       required
+                      disabled={providerDetailsStep !== 2}
                       onChange={(event: ChangeEvent<HTMLInputElement>) => {
                         const file = event.target.files?.[0] ?? null;
                         if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
@@ -488,6 +530,7 @@ export default function SignInPage() {
                       type="file"
                       accept="image/*"
                       required
+                      disabled={providerDetailsStep !== 2}
                       onChange={(event: ChangeEvent<HTMLInputElement>) => {
                         const file = event.target.files?.[0] ?? null;
                         if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
@@ -535,7 +578,11 @@ export default function SignInPage() {
                 disabled={isSubmitting || isLocating}
                 className="mt-5 w-full rounded-lg bg-[#2148b5] px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
               >
-                {isSubmitting ? 'Creating account...' : 'Create account'}
+                {isSubmitting
+                  ? 'Creating account...'
+                  : selectedRole === 'provider' && providerDetailsStep === 1
+                    ? 'Next'
+                    : 'Create account'}
               </button>
             </form>
           </>
@@ -626,6 +673,7 @@ export default function SignInPage() {
                 type="button"
                 onClick={() => {
                   setSelectedRole(null);
+                  setProviderDetailsStep(1);
                   setSignupStep('role');
                   setError('');
                   setSuccessMessage('');
