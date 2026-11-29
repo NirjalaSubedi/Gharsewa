@@ -64,8 +64,7 @@ export default function SignInPage() {
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [location, setLocation] = useState('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [citizenshipPhoto, setCitizenshipPhoto] = useState('');
@@ -125,31 +124,12 @@ export default function SignInPage() {
       setError('Choose an account type to continue');
       return;
     }
-    if ((latitude.trim() === '') !== (longitude.trim() === '')) {
-      setLatitude('');
-      setLongitude('');
-    }
 
     setError('');
     setLocationError('');
     setIsSubmitting(true);
 
     try {
-      let coordinates: Coordinates | undefined;
-      if (latitude.trim() && longitude.trim()) {
-        coordinates = { latitude: Number(latitude), longitude: Number(longitude) };
-      } else {
-        try {
-          coordinates = await getCurrentCoordinates();
-          setLatitude(String(coordinates.latitude));
-          setLongitude(String(coordinates.longitude));
-        } catch (locationFailure) {
-          setLocationError(
-            `${locationFailure instanceof Error ? locationFailure.message : 'Unable to get your location.'} Continuing without location.`
-          );
-        }
-      }
-
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
       const response = await fetch(`${apiBaseUrl}/api/auth/register`, {
         method: 'POST',
@@ -191,9 +171,11 @@ export default function SignInPage() {
     setLocationError('');
     setIsLocating(true);
     getCurrentCoordinates()
-      .then(({ latitude: currentLatitude, longitude: currentLongitude }) => {
-        setLatitude(String(currentLatitude));
-        setLongitude(String(currentLongitude));
+      .then((currentCoordinates) => {
+        setCoordinates(currentCoordinates);
+        setLocation(
+          `${currentCoordinates.latitude.toFixed(5)}, ${currentCoordinates.longitude.toFixed(5)}`
+        );
       })
       .catch((locationFailure: unknown) => {
         setLocationError(locationFailure instanceof Error ? locationFailure.message : 'Unable to get your location.');
@@ -355,42 +337,18 @@ export default function SignInPage() {
                 className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#2148b5] hover:underline disabled:opacity-60"
               >
                 <MapPin aria-hidden="true" size={16} />
-                {isLocating ? 'Getting location...' : 'Use my current location'}
+                {isLocating
+                  ? 'Getting location...'
+                  : coordinates
+                    ? 'Current location added'
+                    : 'Use my current location'}
               </button>
               {locationError && <p role="alert" className="mt-2 text-sm text-red-600">{locationError}</p>}
-
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="signup-latitude" className="block text-sm font-medium text-slate-700">
-                    Latitude <span className="font-normal text-slate-500">(optional)</span>
-                  </label>
-                  <input
-                    id="signup-latitude"
-                    type="number"
-                    min={-90}
-                    max={90}
-                    step="any"
-                    value={latitude}
-                    onChange={(event) => setLatitude(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="signup-longitude" className="block text-sm font-medium text-slate-700">
-                    Longitude <span className="font-normal text-slate-500">(optional)</span>
-                  </label>
-                  <input
-                    id="signup-longitude"
-                    type="number"
-                    min={-180}
-                    max={180}
-                    step="any"
-                    value={longitude}
-                    onChange={(event) => setLongitude(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
-                  />
-                </div>
-              </div>
+              {coordinates && (
+                <p role="status" className="mt-2 text-sm text-emerald-700">
+                  Your current location will be shared when you create your account.
+                </p>
+              )}
 
               {selectedRole === 'provider' && (
                 <>
@@ -514,8 +472,7 @@ export default function SignInPage() {
                   setSignupEmail('');
                   setSignupPassword('');
                   setLocation('');
-                  setLatitude('');
-                  setLongitude('');
+                  setCoordinates(null);
                   setLocationError('');
                   setCitizenshipPhoto('');
                   setOtp('');
