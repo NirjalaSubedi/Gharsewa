@@ -1,5 +1,6 @@
 import { BriefcaseBusiness, House, MapPin } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { registerAccount } from '../services/authService.js';
 
 type UserRole = 'taker' | 'provider' | 'admin';
 type Coordinates = { latitude: number; longitude: number };
@@ -69,6 +70,16 @@ function getPlaceName(value: unknown): string | null {
   return null;
 }
 
+function requireProviderCitizenshipFiles(
+  front: File | null,
+  back: File | null
+): { citizenshipFront: File; citizenshipBack: File } {
+  if (!front || !back) {
+    throw new Error('Upload both the front and back photos of your citizenship document.');
+  }
+  return { citizenshipFront: front, citizenshipBack: back };
+}
+
 export default function SignInPage() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [signupStep, setSignupStep] = useState<'role' | 'details' | 'verify' | 'complete' | null>(null);
@@ -81,7 +92,12 @@ export default function SignInPage() {
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
-  const [citizenshipPhoto, setCitizenshipPhoto] = useState('');
+  const [citizenshipFront, setCitizenshipFront] = useState<File | null>(null);
+  const [citizenshipBack, setCitizenshipBack] = useState<File | null>(null);
+  const [citizenshipFrontPreview, setCitizenshipFrontPreview] = useState<string | null>(null);
+  const [citizenshipBackPreview, setCitizenshipBackPreview] = useState<string | null>(null);
+  const citizenshipFrontInput = useRef<HTMLInputElement>(null);
+  const citizenshipBackInput = useRef<HTMLInputElement>(null);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -139,6 +155,28 @@ export default function SignInPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!citizenshipFront) {
+      setCitizenshipFrontPreview(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(citizenshipFront);
+    setCitizenshipFrontPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [citizenshipFront]);
+
+  useEffect(() => {
+    if (!citizenshipBack) {
+      setCitizenshipBackPreview(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(citizenshipBack);
+    setCitizenshipBackPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [citizenshipBack]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -190,39 +228,25 @@ export default function SignInPage() {
       setError('Choose an account type to continue');
       return;
     }
-
+    if (selectedRole === 'admin') {
+      setError('Admin accounts cannot be registered here.');
+      return;
+    }
     setError('');
     setLocationError('');
     setIsSubmitting(true);
 
     try {
-      const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
-      const response = await fetch(`${apiBaseUrl}/api/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: signupEmail,
-          password: signupPassword,
-          role: selectedRole,
-          ...(coordinates ?? {}),
-          ...(location.trim() ? { location: location.trim() } : {}),
-          ...(selectedRole === 'provider' ? { citizenshipPhoto: citizenshipPhoto.trim() } : {})
-        })
+      const payload = await registerAccount({
+        email: signupEmail,
+        password: signupPassword,
+        role: selectedRole,
+        ...(location.trim() ? { location: location.trim() } : {}),
+        ...(coordinates ? { coordinates } : {}),
+        ...(selectedRole === 'provider'
+          ? requireProviderCitizenshipFiles(citizenshipFront, citizenshipBack)
+          : {})
       });
-      const payload: unknown = await response.json();
-
-      if (!response.ok) {
-        const errorMessage =
-          typeof payload === 'object' && payload !== null && 'error' in payload
-            ? String(payload.error)
-            : 'Unable to create account';
-        throw new Error(errorMessage);
-      }
-
-      if (typeof payload !== 'object' || payload === null || !('email' in payload) || typeof payload.email !== 'string') {
-        throw new Error('Invalid response from the server');
-      }
-
       setSignupEmail(payload.email);
       setSuccessMessage('A verification code has been sent to your email.');
       setSignupStep('verify');
@@ -399,20 +423,108 @@ export default function SignInPage() {
               </p>
 
               {selectedRole === 'provider' && (
-                <>
-                  <label htmlFor="signup-citizenship-photo" className="mt-4 block text-sm font-medium text-slate-700">
-                    Citizenship photo URL
-                  </label>
-                  <input
-                    id="signup-citizenship-photo"
-                    type="url"
-                    maxLength={500}
-                    required
-                    value={citizenshipPhoto}
-                    onChange={(event) => setCitizenshipPhoto(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
-                  />
-                </>
+                <section className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">Citizenship photos</h2>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      Add clear images of both sides. Image files only, up to 5 MB each.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="signup-citizenship-front" className="block text-sm font-medium text-slate-700">
+                      Citizenship Front Photo
+                    </label>
+                    <input
+                      ref={citizenshipFrontInput}
+                      id="signup-citizenship-front"
+                      type="file"
+                      accept="image/*"
+                      required
+                      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                        const file = event.target.files?.[0] ?? null;
+                        if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+                          setError('Choose an image file no larger than 5 MB.');
+                          event.target.value = '';
+                          return;
+                        }
+                        setError('');
+                        setCitizenshipFront(file);
+                      }}
+                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#2148b5] hover:file:bg-blue-100 focus:border-[#2148b5] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                    {citizenshipFrontPreview && (
+                      <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
+                        <img
+                          src={citizenshipFrontPreview}
+                          alt="Citizenship front photo preview"
+                          className="h-20 w-28 rounded-md object-cover"
+                        />
+                        <div>
+                          <p className="text-sm font-medium text-slate-700">Front photo selected</p>
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => {
+                              setCitizenshipFront(null);
+                              if (citizenshipFrontInput.current) citizenshipFrontInput.current.value = '';
+                            }}
+                            className="mt-1 text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
+                          >
+                            Remove photo
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="signup-citizenship-back" className="block text-sm font-medium text-slate-700">
+                      Citizenship Back Photo
+                    </label>
+                    <input
+                      ref={citizenshipBackInput}
+                      id="signup-citizenship-back"
+                      type="file"
+                      accept="image/*"
+                      required
+                      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                        const file = event.target.files?.[0] ?? null;
+                        if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+                          setError('Choose an image file no larger than 5 MB.');
+                          event.target.value = '';
+                          return;
+                        }
+                        setError('');
+                        setCitizenshipBack(file);
+                      }}
+                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#2148b5] hover:file:bg-blue-100 focus:border-[#2148b5] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                    {citizenshipBackPreview && (
+                      <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
+                        <img
+                          src={citizenshipBackPreview}
+                          alt="Citizenship back photo preview"
+                          className="h-20 w-28 rounded-md object-cover"
+                        />
+                        <div>
+                          <p className="text-sm font-medium text-slate-700">Back photo selected</p>
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => {
+                              setCitizenshipBack(null);
+                              if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
+                            }}
+                            className="mt-1 text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
+                          >
+                            Remove photo
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
               )}
 
               {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
@@ -523,7 +635,10 @@ export default function SignInPage() {
                   locationEdited.current = false;
                   setCoordinates(null);
                   setLocationError('');
-                  setCitizenshipPhoto('');
+                  setCitizenshipFront(null);
+                  setCitizenshipBack(null);
+                  if (citizenshipFrontInput.current) citizenshipFrontInput.current.value = '';
+                  if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
                   setOtp('');
                 }}
                 className="font-medium text-[#2148b5] hover:underline"

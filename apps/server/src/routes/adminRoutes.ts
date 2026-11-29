@@ -1,11 +1,22 @@
 import { Router } from 'express';
-import { listUsers, updateProviderVerification } from '../controllers/authController.js';
+import {
+  getProviderCitizenshipImage,
+  listUsers,
+  updateProviderVerification
+} from '../controllers/authController.js';
 import { createCategory } from '../controllers/categoryController.js';
 import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
 router.get('/users', authMiddleware, listUsers);
+
+router.get(
+  '/provider-citizenship/:filename',
+  authMiddleware,
+  requireRole('admin'),
+  getProviderCitizenshipImage
+);
 
 router.post('/categories', authMiddleware, requireRole('admin'), createCategory);
 

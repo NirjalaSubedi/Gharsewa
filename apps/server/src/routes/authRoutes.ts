@@ -7,10 +7,11 @@ import {
   verifyOtp
 } from '../controllers/authController.js';
 import { authMiddleware } from '../middleware/authMiddleware.js';
+import { providerCitizenshipUpload } from '../middleware/providerCitizenshipUpload.js';
 
 const router = Router();
 
-router.post('/register', register);
+router.post('/register', providerCitizenshipUpload, register);
 router.post('/verify-email', verifyEmail);
 router.post('/verify-otp', verifyOtp);
 router.post('/login', login);

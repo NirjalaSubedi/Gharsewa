@@ -2,10 +2,12 @@ import 'dotenv/config';
 import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import multer from 'multer';
 import { z } from 'zod';
 import { pool } from './config/db.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import { UploadValidationError } from './middleware/providerCitizenshipUpload.js';
 
 const app = express();
 
@@ -21,6 +23,19 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error instanceof multer.MulterError) {
+    const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    res.status(status).json({
+      error: error.code === 'LIMIT_FILE_SIZE'
+        ? 'Citizenship images must be no larger than 5 MB each.'
+        : 'Invalid citizenship image upload.'
+    });
+    return;
+  }
+  if (error instanceof UploadValidationError) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
   if (error instanceof SyntaxError && 'body' in error) {
     res.status(400).json({ error: 'Invalid JSON body' });
     return;

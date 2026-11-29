@@ -1,10 +1,16 @@
 import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
+import { fileTypeFromBuffer } from 'file-type';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
 import { sendNotification } from '../services/emailService.js';
+import {
+  readCitizenshipImage,
+  removeCitizenshipImage,
+  storeCitizenshipImage
+} from '../services/providerCitizenshipStorage.js';
 
 export type UserRole = 'taker' | 'provider' | 'admin';
 
@@ -32,7 +38,6 @@ const registerSchema = z
       z.coerce.number().min(-180).max(180).optional()
     ),
     role: z.enum(['taker', 'provider']).default('taker'),
-    citizenshipPhoto: z.string().trim().min(1).max(500).optional()
   })
   .superRefine((value, ctx) => {
     if ((value.latitude === undefined) !== (value.longitude === undefined)) {
@@ -43,14 +48,29 @@ const registerSchema = z
       });
     }
 
-    if (value.role === 'provider' && !value.citizenshipPhoto) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['citizenshipPhoto'],
-        message: 'Citizenship photo is required for providers'
-      });
-    }
   });
+
+function isUploadedFile(value: unknown): value is Express.Multer.File {
+  if (typeof value !== 'object' || value === null) return false;
+  const file = value as Partial<Express.Multer.File>;
+  return (
+    Buffer.isBuffer(file.buffer) &&
+    typeof file.mimetype === 'string' &&
+    file.mimetype.startsWith('image/') &&
+    typeof file.size === 'number' &&
+    file.size > 0 &&
+    file.size <= 5 * 1024 * 1024
+  );
+}
+
+const providerFilesSchema = z.object({
+  citizenship_front: z.custom<Express.Multer.File>(isUploadedFile, {
+    message: 'Citizenship front photo is required and must be an image no larger than 5 MB.'
+  }),
+  citizenship_back: z.custom<Express.Multer.File>(isUploadedFile, {
+    message: 'Citizenship back photo is required and must be an image no larger than 5 MB.'
+  })
+});
 
 const verifySchema = z.object({
   email: z.string().trim().email().toLowerCase().max(255),
@@ -102,51 +122,123 @@ function createToken(user: AuthUserPayload): string {
 
 export async function register(req: Request, res: Response): Promise<void> {
   const body = registerSchema.parse(req.body);
+  const uploadedFiles = req.files as Record<string, Express.Multer.File[]> | undefined;
+  const hasUploadedFiles = Object.values(uploadedFiles ?? {}).some((files) => files.length > 0);
+  let providerFiles: z.infer<typeof providerFilesSchema> | undefined;
+  if (body.role === 'provider') {
+    providerFiles = providerFilesSchema.parse({
+      citizenship_front: uploadedFiles?.citizenship_front?.[0],
+      citizenship_back: uploadedFiles?.citizenship_back?.[0]
+    });
+  } else if (hasUploadedFiles) {
+    res.status(400).json({ error: 'Citizenship photos can only be uploaded for provider accounts.' });
+    return;
+  }
 
-  const existing = await pool.query('SELECT id FROM public.users WHERE email = $1', [body.email]);
-  if (existing.rowCount) {
-    res.status(409).json({ error: 'An account with this email already exists' });
+  const detectedTypes = providerFiles
+    ? await Promise.all([
+        fileTypeFromBuffer(providerFiles.citizenship_front.buffer),
+        fileTypeFromBuffer(providerFiles.citizenship_back.buffer)
+      ])
+    : [];
+  if (detectedTypes.some((type) => !type || !type.mime.startsWith('image/'))) {
+    res.status(400).json({ error: 'Both citizenship photos must contain valid image files.' });
     return;
   }
 
   const passwordHash = await bcrypt.hash(body.password, 12);
   const otp = crypto.randomInt(100000, 1000000).toString();
-  const isProvider = body.role === 'provider';
+  const client = await pool.connect();
+  const storedPaths: string[] = [];
+  let transactionStarted = false;
+  try {
+    await client.query('BEGIN');
+    transactionStarted = true;
 
-  await pool.query(
-    `
-    INSERT INTO public.users (
-      email,
-      password,
-      role,
-      location,
-      latitude,
-      longitude,
-      is_email_verified,
-      otp_code,
-      otp_expires_at,
-      citizenship_photo_url,
-      verification_status,
-      created_at
-    )
-    VALUES (
-      $1, $2, $3, $4, $5, $6,
-      FALSE, $7, NOW() + INTERVAL '10 minutes',
-      $8, $9, NOW()
-    )
-    `,
-    [
-      body.email,
-      passwordHash,
-      body.role,
-      body.location ?? null,
-      body.latitude ?? null,
-      body.longitude ?? null,
-      otp,
-      isProvider ? body.citizenshipPhoto : null,
-      isProvider ? 'pending' : 'not_required'
-    ]
-  );
+    const userResult = await client.query(
+      `
+      INSERT INTO public.users (
+        email,
+        password,
+        role,
+        location,
+        latitude,
+        longitude,
+        is_email_verified,
+        otp_code,
+        otp_expires_at,
+        created_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7, NOW() + INTERVAL '10 minutes', NOW())
+      RETURNING id
+      `,
+      [
+        body.email,
+        passwordHash,
+        body.role,
+        body.location ?? null,
+        body.latitude ?? null,
+        body.longitude ?? null,
+        otp
+      ]
+    );
+    const userId = userResult.rows[0].id;
+
+    if (providerFiles && detectedTypes[0] && detectedTypes[1]) {
+      const frontImage = await storeCitizenshipImage(
+        providerFiles.citizenship_front.buffer,
+        detectedTypes[0].ext
+      );
+      storedPaths.push(frontImage.path);
+      const backImage = await storeCitizenshipImage(
+        providerFiles.citizenship_back.buffer,
+        detectedTypes[1].ext
+      );
+      storedPaths.push(backImage.path);
+
+      await client.query(
+        `
+        INSERT INTO public.provider_citizenship (
+          user_id,
+          citizenship_front_url,
+          citizenship_back_url
+        )
+        VALUES ($1, $2, $3)
+        ON CONFLICT (user_id) DO UPDATE SET
+          citizenship_front_url = EXCLUDED.citizenship_front_url,
+          citizenship_back_url = EXCLUDED.citizenship_back_url,
+          verification_status = 'pending',
+          rejection_reason = NULL,
+          updated_at = NOW()
+        `,
+        [userId, frontImage.url, backImage.url]
+      );
+    }
+
+    await client.query('COMMIT');
+    transactionStarted = false;
+  } catch (error) {
+    if (transactionStarted) await client.query('ROLLBACK');
+    for (const path of storedPaths) {
+      try {
+        await removeCitizenshipImage(path);
+      } catch (cleanupError) {
+        console.error('Failed to remove citizenship image after registration failure:', cleanupError);
+      }
+    }
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === '23505'
+    ) {
+      res.status(409).json({ error: 'An account with this email already exists' });
+      return;
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 
   await sendNotification({
     to: body.email,
@@ -231,9 +323,10 @@ export async function login(req: Request, res: Response): Promise<void> {
 
   const result = await pool.query(
     `
-    SELECT id, email, password, role, is_email_verified, verification_status
-    FROM public.users
-    WHERE email = $1
+    SELECT u.id, u.email, u.password, u.role, u.is_email_verified, pc.verification_status
+    FROM public.users AS u
+    LEFT JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
+    WHERE u.email = $1
     `,
     [body.email]
   );
@@ -286,22 +379,24 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
   const result = await pool.query(
     `
     SELECT
-      id,
-      email,
-      location,
-      latitude,
-      longitude,
-      role,
-      is_email_verified,
-      citizenship_photo_url,
-      verification_status,
-      verified_by_admin_id,
-      verified_at,
-      rejection_reason,
-      created_at,
-      last_login_at
-    FROM public.users
-    WHERE id = $1
+      u.id,
+      u.email,
+      u.location,
+      u.latitude,
+      u.longitude,
+      u.role,
+      u.is_email_verified,
+      pc.citizenship_front_url,
+      pc.citizenship_back_url,
+      pc.verification_status,
+      pc.rejection_reason,
+      pc.created_at AS citizenship_created_at,
+      pc.updated_at AS citizenship_updated_at,
+      u.created_at,
+      u.last_login_at
+    FROM public.users AS u
+    LEFT JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
+    WHERE u.id = $1
     `,
     [req.user!.id]
   );
@@ -323,16 +418,18 @@ export async function updateProviderVerification(
 
   const result = await pool.query(
     `
-    UPDATE public.users
+    UPDATE public.provider_citizenship AS pc
     SET
       verification_status = $2,
-      verified_by_admin_id = $3,
-      verified_at = NOW(),
-      rejection_reason = $4
-    WHERE id = $1 AND role = 'provider'
-    RETURNING id, email, verification_status, verified_by_admin_id, verified_at, rejection_reason
+      rejection_reason = $3,
+      updated_at = NOW()
+    FROM public.users AS u
+    WHERE pc.user_id = $1
+      AND u.id = pc.user_id
+      AND u.role = 'provider'
+    RETURNING pc.user_id AS id, u.email, pc.verification_status, pc.rejection_reason, pc.updated_at
     `,
-    [id, body.status, req.user!.id, body.status === 'rejected' ? body.rejectionReason : null]
+    [id, body.status, body.status === 'rejected' ? body.rejectionReason : null]
   );
 
   if (!result.rowCount) {
@@ -346,6 +443,43 @@ export async function updateProviderVerification(
   });
 }
 
+export async function getProviderCitizenshipImage(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const filename = req.params.filename;
+  if (typeof filename !== 'string') {
+    res.status(400).json({ error: 'Invalid citizenship image filename' });
+    return;
+  }
+
+  const result = await pool.query(
+    `
+    SELECT 1
+    FROM public.provider_citizenship
+    WHERE citizenship_front_url = $1 OR citizenship_back_url = $1
+    `,
+    [`/api/admin/provider-citizenship/${filename}`]
+  );
+  if (!result.rowCount) {
+    res.status(404).json({ error: 'Citizenship image not found' });
+    return;
+  }
+
+  const image = await readCitizenshipImage(filename);
+  if (!image) {
+    res.status(404).json({ error: 'Citizenship image not found' });
+    return;
+  }
+
+  const fileType = await fileTypeFromBuffer(image);
+  if (!fileType || !fileType.mime.startsWith('image/')) {
+    res.status(500).json({ error: 'Stored citizenship image is invalid' });
+    return;
+  }
+  res.type(fileType.mime).send(image);
+}
+
 export async function listUsers(req: AuthenticatedRequest, res: Response): Promise<void> {
   const { page, limit } = adminUsersQuerySchema.parse(req.query);
   const isAdmin = req.user!.role === 'admin';
@@ -357,23 +491,25 @@ export async function listUsers(req: AuthenticatedRequest, res: Response): Promi
     pool.query(
       `
       SELECT
-        id,
-        email,
-        location,
-        latitude,
-        longitude,
-        role,
-        is_email_verified,
-        citizenship_photo_url,
-        verification_status,
-        verified_by_admin_id,
-        verified_at,
-        rejection_reason,
-        created_at,
-        last_login_at
-      FROM public.users
-      ${isAdmin ? '' : 'WHERE id = $3'}
-      ORDER BY created_at DESC, id DESC
+        u.id,
+        u.email,
+        u.location,
+        u.latitude,
+        u.longitude,
+        u.role,
+        u.is_email_verified,
+        pc.citizenship_front_url,
+        pc.citizenship_back_url,
+        pc.verification_status,
+        pc.rejection_reason,
+        pc.created_at AS citizenship_created_at,
+        pc.updated_at AS citizenship_updated_at,
+        u.created_at,
+        u.last_login_at
+      FROM public.users AS u
+      LEFT JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
+      ${isAdmin ? '' : 'WHERE u.id = $3'}
+      ORDER BY u.created_at DESC, u.id DESC
       LIMIT $1 OFFSET $2
       `,
       isAdmin ? [resultLimit, offset] : [resultLimit, offset, req.user!.id]
