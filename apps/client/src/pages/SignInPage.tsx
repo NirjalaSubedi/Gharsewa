@@ -173,9 +173,6 @@ export default function SignInPage() {
     getCurrentCoordinates()
       .then((currentCoordinates) => {
         setCoordinates(currentCoordinates);
-        setLocation(
-          `${currentCoordinates.latitude.toFixed(5)}, ${currentCoordinates.longitude.toFixed(5)}`
-        );
       })
       .catch((locationFailure: unknown) => {
         setLocationError(locationFailure instanceof Error ? locationFailure.message : 'Unable to get your location.');
@@ -327,6 +324,7 @@ export default function SignInPage() {
                 maxLength={255}
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
+                placeholder="e.g. Itahari-9, Jhumka"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
               />
 
@@ -340,13 +338,13 @@ export default function SignInPage() {
                 {isLocating
                   ? 'Getting location...'
                   : coordinates
-                    ? 'Current location added'
+                    ? 'Coordinates captured'
                     : 'Use my current location'}
               </button>
               {locationError && <p role="alert" className="mt-2 text-sm text-red-600">{locationError}</p>}
               {coordinates && (
                 <p role="status" className="mt-2 text-sm text-emerald-700">
-                  Your current location will be shared when you create your account.
+                  Coordinates are ready to include with your account.
                 </p>
               )}
 
