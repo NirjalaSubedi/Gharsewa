@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Loader2, MapPin, Menu, MessageSquare, RefreshCw, UserRound, X } from 'lucide-react';
+import { Loader2, MapPin, Menu, MessageSquare, UserRound, X } from 'lucide-react';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 
 interface UserProfile {
@@ -34,8 +34,7 @@ export default function NavigationBar() {
   const {
     city: detectedCity,
     loading: locationLoading,
-    error: detectedLocationError,
-    refresh: refreshLocation
+    error: detectedLocationError
   } = useCurrentLocation();
   const [profileOpen, setProfileOpen] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -109,66 +108,35 @@ export default function NavigationBar() {
     }
   }
 
-  function handleLocationRefresh() {
-    setLocationError('');
-    void refreshLocation()
-      .then(({ city }) => {
-        if (!city) return;
-        setSelectedLocation('');
-        try {
-          localStorage.removeItem('gharsewaLocation');
-        } catch {
-          setLocationError('Unable to update your saved location in this browser.');
-        }
-      })
-      .catch(() => undefined);
-  }
-
   function renderLocationSelector(mobile = false) {
     const inputId = mobile ? 'mobile-service-location' : 'service-location';
 
     return (
       <div className={`relative ${mobile ? 'w-full' : 'shrink-0'}`}>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              setLocationDraft(selectedLocation || detectedCity || '');
-              setLocationError('');
-              setLocationOpen(!locationOpen);
-            }}
-            aria-expanded={locationOpen}
-            aria-controls={`${inputId}-form`}
-            title={detectedLocationError || undefined}
-            className={`flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5] ${
-              mobile ? 'flex-1 justify-start' : 'max-w-44'
-            }`}
-          >
-            <MapPin size={18} aria-hidden="true" className="shrink-0" />
-            {locationLoading && (
-              <Loader2 size={14} aria-hidden="true" className="shrink-0 animate-spin" />
-            )}
-            <span className="truncate" aria-live="polite">
-              {selectedLocation ||
-                detectedCity ||
-                (locationLoading ? 'Detecting location...' : detectedLocationError ? 'Location unavailable' : 'Set location')}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={handleLocationRefresh}
-            disabled={locationLoading}
-            aria-label="Refresh current location"
-            title={detectedLocationError || 'Refresh current location'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#2148b5] hover:text-[#2148b5] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {locationLoading ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
-            ) : (
-              <RefreshCw size={16} aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setLocationDraft(selectedLocation || detectedCity || '');
+            setLocationError('');
+            setLocationOpen(!locationOpen);
+          }}
+          aria-expanded={locationOpen}
+          aria-controls={`${inputId}-form`}
+          title={detectedLocationError || undefined}
+          className={`flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5] ${
+            mobile ? 'w-full justify-start' : 'max-w-44'
+          }`}
+        >
+          <MapPin size={18} aria-hidden="true" className="shrink-0" />
+          {locationLoading && (
+            <Loader2 size={14} aria-hidden="true" className="shrink-0 animate-spin" />
+          )}
+          <span className="truncate" aria-live="polite">
+            {selectedLocation ||
+              detectedCity ||
+              (locationLoading ? 'Detecting location...' : detectedLocationError ? 'Location unavailable' : 'Set location')}
+          </span>
+        </button>
         {locationOpen && (
           <form
             id={`${inputId}-form`}
