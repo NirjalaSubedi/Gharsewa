@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
 import type { ProviderMessage } from '../../providers/types.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
@@ -13,6 +13,13 @@ import {
 } from '../api.js';
 
 export default function TakerMessagesPage() {
+  const [providerFilterId] = useState(() => {
+    const rawProviderId = new URLSearchParams(window.location.search).get('providerId');
+    const parsedProviderId = Number(rawProviderId);
+    return rawProviderId && Number.isSafeInteger(parsedProviderId) && parsedProviderId > 0
+      ? parsedProviderId
+      : null;
+  });
   const [token, setToken] = useState('');
   const [takerId, setTakerId] = useState<number | null>(null);
   const [conversations, setConversations] = useState<TakerConversation[]>([]);
@@ -23,6 +30,13 @@ export default function TakerMessagesPage() {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const visibleConversations = useMemo(
+    () =>
+      providerFilterId === null
+        ? conversations
+        : conversations.filter((conversation) => conversation.provider_id === providerFilterId),
+    [conversations, providerFilterId]
+  );
 
   useEffect(() => {
     const accessToken = localStorage.getItem('gharsewaToken');
@@ -47,7 +61,11 @@ export default function TakerMessagesPage() {
         setToken(validatedToken);
         setTakerId(profile.id);
         setConversations(bookings);
-        setSelectedId(bookings[0]?.id ?? null);
+        const selectedConversation =
+          providerFilterId === null
+            ? bookings[0]
+            : bookings.find((booking) => booking.provider_id === providerFilterId);
+        setSelectedId(selectedConversation?.id ?? null);
       } catch (failure) {
         if (!active) return;
         if (failure instanceof TakerApiError && failure.status === 401) {
@@ -65,13 +83,13 @@ export default function TakerMessagesPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [providerFilterId]);
 
   useEffect(() => {
-    if (!conversations.some((conversation) => conversation.id === selectedId)) {
-      setSelectedId(conversations[0]?.id ?? null);
+    if (!visibleConversations.some((conversation) => conversation.id === selectedId)) {
+      setSelectedId(visibleConversations[0]?.id ?? null);
     }
-  }, [conversations, selectedId]);
+  }, [visibleConversations, selectedId]);
 
   useEffect(() => {
     if (!token || !selectedId) {
@@ -123,7 +141,7 @@ export default function TakerMessagesPage() {
     }
   }
 
-  const selectedConversation = conversations.find(
+  const selectedConversation = visibleConversations.find(
     (conversation) => conversation.id === selectedId
   );
 
@@ -153,11 +171,17 @@ export default function TakerMessagesPage() {
             <p role="status" className="p-8 text-center text-sm text-slate-500">
               Loading conversations...
             </p>
-          ) : conversations.length === 0 ? (
+          ) : visibleConversations.length === 0 ? (
             <div className="p-8 text-center">
-              <p className="font-semibold text-slate-800">No conversations yet</p>
+              <p className="font-semibold text-slate-800">
+                {providerFilterId === null
+                  ? 'No conversations yet'
+                  : 'No active conversation with this provider'}
+              </p>
               <p className="mt-2 text-sm text-slate-500">
-                Messages become available after a provider accepts your request.
+                {providerFilterId === null
+                  ? 'Messages become available after a provider accepts your request.'
+                  : 'Chat is available after you book and the provider accepts the request.'}
               </p>
             </div>
           ) : (
@@ -166,7 +190,7 @@ export default function TakerMessagesPage() {
                 aria-label="Conversations"
                 className="border-b border-slate-100 p-2 md:border-b-0 md:border-r"
               >
-                {conversations.map((conversation) => (
+                {visibleConversations.map((conversation) => (
                   <button
                     key={conversation.id}
                     type="button"

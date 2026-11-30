@@ -208,7 +208,7 @@ export default function HomePage() {
                         <a
                           key={provider.id}
                           href={`/providers/${provider.id}`}
-                          className="rounded-2xl border border-white/15 bg-white p-4 text-slate-800 shadow-lg"
+                          className="rounded-2xl border border-white/15 bg-white p-4 text-slate-800 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
                         >
                           <div className="flex items-center gap-3">
                             <ProviderAvatar

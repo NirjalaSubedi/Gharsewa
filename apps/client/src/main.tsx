@@ -9,6 +9,7 @@ import ProviderDashboard from './providers/ProviderDashboard.js';
 import ProviderProfilePage from './providers/ProviderProfilePage.js';
 import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
 import TakerProfilePage from './taker/pages/TakerProfilePage.js';
+import ProviderDetailPage from './taker/pages/ProviderDetailPage.js';
 
 function getStoredRole(): string | null {
   const token = localStorage.getItem('gharsewaToken');
@@ -58,6 +59,16 @@ function App() {
       <div className="min-h-screen">
         <NavigationBar />
         <TakerMessagesPage />
+      </div>
+    );
+  }
+
+  const providerDetailMatch = window.location.pathname.match(/^\/providers\/([1-9]\d*)$/);
+  if (providerDetailMatch) {
+    return (
+      <div className="min-h-screen">
+        <NavigationBar />
+        <ProviderDetailPage providerId={Number(providerDetailMatch[1])} />
       </div>
     );
   }

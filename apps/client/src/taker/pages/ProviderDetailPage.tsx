@@ -1,0 +1,476 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, BadgeCheck, MapPin, MessageCircle, Star } from 'lucide-react';
+import ProviderAvatar from '../../providers/ProviderAvatar.js';
+import { resolveImageUrl } from '../../providers/api.js';
+import {
+  createTakerBooking,
+  fetchTakerBookings,
+  fetchTakerProfile,
+  submitTakerBookingReview,
+  TakerApiError,
+  type TakerConversation
+} from '../api.js';
+import {
+  fetchProviderDetails,
+  type ProviderPublicReview,
+  type PublicProviderDetails
+} from '../providerSearchApi.js';
+
+export default function ProviderDetailPage({ providerId }: { providerId: number }) {
+  const [provider, setProvider] = useState<PublicProviderDetails | null>(null);
+  const [reviews, setReviews] = useState<ProviderPublicReview[]>([]);
+  const [bookings, setBookings] = useState<TakerConversation[]>([]);
+  const [token, setToken] = useState('');
+  const [isTaker, setIsTaker] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [taskDescription, setTaskDescription] = useState('');
+  const [totalPrice, setTotalPrice] = useState('');
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [reviewRating, setReviewRating] = useState('5');
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [bookingSuccess, setBookingSuccess] = useState('');
+  const [reviewSuccess, setReviewSuccess] = useState('');
+  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProvider() {
+      try {
+        try {
+          const details = await fetchProviderDetails(providerId);
+          if (!active) return;
+          setProvider(details.provider);
+          setReviews(details.reviews);
+        } catch (failure) {
+          if (active) {
+            setError(
+              failure instanceof Error ? failure.message : 'Unable to load provider details.'
+            );
+          }
+          return;
+        }
+
+        const accessToken = localStorage.getItem('gharsewaToken');
+        if (!accessToken) return;
+
+        try {
+          const profile = await fetchTakerProfile(accessToken);
+          if (!active || profile.role !== 'taker') return;
+          setToken(accessToken);
+          setIsTaker(true);
+          setBookings(await fetchTakerBookings(accessToken));
+        } catch (failure) {
+          if (!active) return;
+          if (failure instanceof TakerApiError && failure.status === 401) {
+            localStorage.removeItem('gharsewaToken');
+          }
+          setActionError(
+            failure instanceof Error ? failure.message : 'Unable to load your booking history.'
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadProvider();
+    return () => {
+      active = false;
+    };
+  }, [providerId]);
+
+  const providerBookings = bookings.filter((booking) => booking.provider_id === providerId);
+  const reviewableBooking = providerBookings.find(
+    (booking) => booking.status === 'completed' && !booking.has_review
+  );
+  async function handleBookingSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!provider || !token) {
+      setActionError('Sign in with a customer account to book this provider.');
+      return;
+    }
+
+    setBookingSubmitting(true);
+    setActionError('');
+    setBookingSuccess('');
+    try {
+      await createTakerBooking(token, {
+        provider_id: provider.id,
+        task_description: taskDescription.trim(),
+        total_price: Number(totalPrice),
+        scheduled_at: new Date(scheduledAt).toISOString()
+      });
+      setBookingSuccess('Booking request sent. Chat will be available after the provider accepts.');
+      setTaskDescription('');
+      setTotalPrice('');
+      setScheduledAt('');
+      setBookingOpen(false);
+    } catch (failure) {
+      setActionError(failure instanceof Error ? failure.message : 'Unable to create the booking.');
+    } finally {
+      setBookingSubmitting(false);
+    }
+  }
+
+  async function handleReviewSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!token || !reviewableBooking) {
+      setActionError('A completed booking is required before you can review this provider.');
+      return;
+    }
+
+    setReviewSubmitting(true);
+    setActionError('');
+    setReviewSuccess('');
+    try {
+      await submitTakerBookingReview(
+        token,
+        reviewableBooking.id,
+        Number(reviewRating),
+        reviewComment.trim()
+      );
+      setReviewSuccess('Your review has been submitted.');
+      setReviewComment('');
+      const [details, updatedBookings] = await Promise.all([
+        fetchProviderDetails(providerId),
+        fetchTakerBookings(token)
+      ]);
+      setProvider(details.provider);
+      setReviews(details.reviews);
+      setBookings(updatedBookings);
+    } catch (failure) {
+      setActionError(failure instanceof Error ? failure.message : 'Unable to submit your review.');
+    } finally {
+      setReviewSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="flex min-h-[calc(100vh-4.25rem)] items-center justify-center bg-slate-50 text-slate-600">
+        Loading provider details...
+      </main>
+    );
+  }
+
+  if (!provider) {
+    return (
+      <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-12">
+        <section className="mx-auto max-w-xl rounded-2xl bg-white p-6 text-center shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">Provider not found</h1>
+          <p role="alert" className="mt-3 text-sm text-red-600">
+            {error || 'This provider is unavailable.'}
+          </p>
+          <a href="/" className="mt-5 inline-flex font-semibold text-[#2148b5]">
+            Return to search
+          </a>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <a
+          href="/"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2148b5]"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to search
+        </a>
+
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="bg-gradient-to-r from-blue-950 to-[#2148b5] px-6 py-7 text-white sm:px-8">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
+                <ProviderAvatar
+                  name={provider.name}
+                  photoUrl={resolveImageUrl(provider.profile_pic)}
+                  className="h-20 w-20 shrink-0 border-4 border-white/80 text-xl"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-2xl font-bold">{provider.name}</h1>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold text-blue-50">
+                      <BadgeCheck size={14} aria-hidden="true" />
+                      Verified
+                    </span>
+                  </div>
+                  <p className="mt-1 text-blue-100">{provider.category_name}</p>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm text-blue-100">
+                    <MapPin size={15} aria-hidden="true" />
+                    {provider.location || 'Location not listed'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {isTaker ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBookingOpen(!bookingOpen);
+                      setActionError('');
+                    }}
+                    disabled={!provider.is_available}
+                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-[#2148b5] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {provider.is_available ? 'Book provider' : 'Not accepting requests'}
+                  </button>
+                ) : (
+                  <a
+                    href="/signin"
+                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-[#2148b5] transition hover:bg-blue-50"
+                  >
+                    Sign in to book
+                  </a>
+                )}
+                <a
+                  href={`/messages?providerId=${provider.id}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  Chat
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-6 p-6 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.65fr)] sm:p-8">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">About this provider</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
+                {provider.category_description || `${provider.category_name} services.`}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-blue-50 p-5">
+              <p className="text-sm font-semibold text-slate-600">Customer rating</p>
+              <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
+                <Star size={20} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+                {provider.average_rating.toFixed(1)}
+                <span className="text-sm font-medium text-slate-500">
+                  ({provider.total_reviews} reviews)
+                </span>
+              </p>
+              <p
+                className={`mt-3 text-sm font-semibold ${
+                  provider.is_available ? 'text-emerald-700' : 'text-slate-500'
+                }`}
+              >
+                {provider.is_available ? 'Currently accepting requests' : 'Currently offline'}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {actionError && (
+          <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            {actionError}
+          </p>
+        )}
+        {bookingSuccess && (
+          <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+            {bookingSuccess}
+          </p>
+        )}
+
+        {bookingOpen && (
+          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <h2 className="text-xl font-bold text-slate-900">Request a booking</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Add a short description, your offer, and a preferred date and time.
+            </p>
+            <form onSubmit={handleBookingSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="booking-task-description"
+                  className="mb-1.5 block text-sm font-semibold text-slate-700"
+                >
+                  What do you need help with?
+                </label>
+                <textarea
+                  id="booking-task-description"
+                  required
+                  minLength={2}
+                  maxLength={2000}
+                  rows={3}
+                  value={taskDescription}
+                  onChange={(event) => setTaskDescription(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="booking-total-price"
+                  className="mb-1.5 block text-sm font-semibold text-slate-700"
+                >
+                  Your offer (रू)
+                </label>
+                <input
+                  id="booking-total-price"
+                  type="number"
+                  required
+                  min="1"
+                  max="10000000"
+                  step="any"
+                  value={totalPrice}
+                  onChange={(event) => setTotalPrice(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="booking-scheduled-at"
+                  className="mb-1.5 block text-sm font-semibold text-slate-700"
+                >
+                  Preferred date and time
+                </label>
+                <input
+                  id="booking-scheduled-at"
+                  type="datetime-local"
+                  required
+                  value={scheduledAt}
+                  onChange={(event) => setScheduledAt(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div className="flex justify-end gap-3 sm:col-span-2">
+                <button
+                  type="button"
+                  onClick={() => setBookingOpen(false)}
+                  className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={bookingSubmitting || !provider.is_available}
+                  className="rounded-xl bg-[#2148b5] px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                >
+                  {bookingSubmitting ? 'Sending...' : 'Send booking request'}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <section id="provider-reviews" className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">
+                Reviews ({provider.total_reviews})
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Feedback from customers who booked this provider.
+              </p>
+            </div>
+            {reviewableBooking ? (
+              <form onSubmit={handleReviewSubmit} className="w-full rounded-xl bg-slate-50 p-4 sm:max-w-sm">
+                <label
+                  htmlFor="provider-review-rating"
+                  className="mb-1.5 block text-sm font-semibold text-slate-700"
+                >
+                  Your rating
+                </label>
+                <select
+                  id="provider-review-rating"
+                  value={reviewRating}
+                  onChange={(event) => setReviewRating(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  <option value="5">5 - Excellent</option>
+                  <option value="4">4 - Good</option>
+                  <option value="3">3 - Average</option>
+                  <option value="2">2 - Poor</option>
+                  <option value="1">1 - Very poor</option>
+                </select>
+                <label
+                  htmlFor="provider-review-comment"
+                  className="mb-1.5 mt-3 block text-sm font-semibold text-slate-700"
+                >
+                  Comment (optional)
+                </label>
+                <textarea
+                  id="provider-review-comment"
+                  maxLength={1500}
+                  rows={3}
+                  value={reviewComment}
+                  onChange={(event) => setReviewComment(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={reviewSubmitting}
+                  className="mt-3 w-full rounded-lg bg-[#2148b5] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                >
+                  {reviewSubmitting ? 'Submitting...' : 'Submit review'}
+                </button>
+              </form>
+            ) : isTaker && providerBookings.some((booking) => booking.status === 'completed') ? (
+              <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                You have already reviewed this provider.
+              </p>
+            ) : isTaker ? (
+              <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                You can review this provider after a booking is completed.
+              </p>
+            ) : null}
+          </div>
+          {reviewSuccess && (
+            <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+              {reviewSuccess}
+            </p>
+          )}
+          {reviews.length === 0 ? (
+            <p className="mt-6 text-sm text-slate-500">No reviews yet.</p>
+          ) : (
+            <div className="mt-6 space-y-4">
+              {reviews.map((review) => (
+                <article key={review.id} className="border-t border-slate-100 pt-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <ProviderAvatar
+                        name={review.customer_name}
+                        photoUrl={resolveImageUrl(review.customer_profile_pic)}
+                        className="h-9 w-9 shrink-0 text-xs"
+                      />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">
+                          {review.customer_name}
+                        </p>
+                        <time
+                          dateTime={review.created_at}
+                          className="text-xs text-slate-500"
+                        >
+                          {new Date(review.created_at).toLocaleDateString()}
+                        </time>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700">
+                      <Star
+                        size={14}
+                        aria-hidden="true"
+                        className="fill-amber-400 text-amber-500"
+                      />
+                      {review.rating}
+                    </span>
+                  </div>
+                  {review.comment && (
+                    <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
+                      {review.comment}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
