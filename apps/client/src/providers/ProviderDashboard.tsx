@@ -242,7 +242,7 @@ export default function ProviderDashboard() {
           token={token}
           profile={profile}
           onProfileUpdated={(updatedProfile) =>
-            setProfile((current) => (current ? { ...current, ...updatedProfile } : current))
+            setProfile(updatedProfile)
           }
           onCitizenshipUpdated={handleProfileRefresh}
         />

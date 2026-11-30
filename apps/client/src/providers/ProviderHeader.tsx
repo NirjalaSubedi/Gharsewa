@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, LogOut, MapPin, Menu, RefreshCw, X } from 'lucide-react';
+import { LogOut, MapPin, Menu, X } from 'lucide-react';
 import { useCurrentLocation } from '../hooks/useCurrentLocation.js';
 import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderProfile } from './types.js';
@@ -27,31 +27,19 @@ export default function ProviderHeader({
   onSignOut
 }: ProviderHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [refreshError, setRefreshError] = useState('');
   const {
     city,
     coordinates,
     loading: locationLoading,
-    error: locationError,
-    refresh
+    error: locationError
   } = useCurrentLocation();
   const displayName = profile.name || profile.email;
-  const locationMessage = refreshError || locationError;
-
-  async function refreshLocation() {
-    setRefreshError('');
-    try {
-      await refresh();
-    } catch (failure) {
-      setRefreshError(failure instanceof Error ? failure.message : 'Unable to detect location.');
-    }
-  }
 
   function renderLocationBadge() {
     return (
       <div
         className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5"
-        title={locationMessage || undefined}
+        title={locationError || undefined}
       >
         <MapPin size={17} aria-hidden="true" className="shrink-0 text-[#2148b5]" />
         <span className="min-w-0 text-xs leading-tight">
@@ -62,20 +50,6 @@ export default function ProviderHeader({
             Saved: {profile.location || 'Not set'}
           </span>
         </span>
-        <button
-          type="button"
-          onClick={() => void refreshLocation()}
-          disabled={locationLoading}
-          aria-label="Refresh current location"
-          title={locationMessage || 'Refresh current location'}
-          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white hover:text-[#2148b5] disabled:opacity-50"
-        >
-          {locationLoading ? (
-            <Loader2 size={16} aria-hidden="true" className="animate-spin" />
-          ) : (
-            <RefreshCw size={15} aria-hidden="true" />
-          )}
-        </button>
         {coordinates && (
           <span className="sr-only">
             Coordinates {coordinates.latitude.toFixed(5)}, {coordinates.longitude.toFixed(5)}

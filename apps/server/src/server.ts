@@ -20,7 +20,11 @@ app.use(cors({
   origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   credentials: true
 }));
-app.use('/uploads', express.static(profilePhotoUploadDirectory, { index: false, dotfiles: 'deny' }));
+app.use(
+  '/uploads',
+  helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
+  express.static(profilePhotoUploadDirectory, { index: false, dotfiles: 'deny' })
+);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'gharsewa-api' });

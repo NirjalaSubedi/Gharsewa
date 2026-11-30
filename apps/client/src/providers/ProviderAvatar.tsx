@@ -10,7 +10,7 @@ export default function ProviderAvatar({
   profile: ProviderProfile;
   className: string;
 }) {
-  const imageUrl = resolveImageUrl(profile.profile_pic ?? profile.profile_photo_url);
+  const imageUrl = resolveImageUrl(profile.profile_photo_url || profile.profile_pic);
   const [imageFailed, setImageFailed] = useState(false);
   const displayName = profile.name?.trim() || profile.email;
 
