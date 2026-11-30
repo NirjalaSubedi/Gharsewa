@@ -1,8 +1,14 @@
-import { useState, type FormEvent } from 'react';
-import { Loader2, MapPin } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Loader2, MapPin, MessageCircle } from 'lucide-react';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
+import ProviderAvatar from '../../providers/ProviderAvatar.js';
+import { resolveImageUrl } from '../../providers/api.js';
+import { fetchTakerProfile, TakerApiError, type TakerProfile } from '../api.js';
 
 export default function NavigationBar() {
+  const [token, setToken] = useState(() => localStorage.getItem('gharsewaToken') ?? '');
+  const [profile, setProfile] = useState<TakerProfile | null>(null);
+  const [profileError, setProfileError] = useState('');
   const [selectedLocation, setSelectedLocation] = useState(
     () => localStorage.getItem('gharsewaLocation') ?? ''
   );
@@ -14,6 +20,32 @@ export default function NavigationBar() {
     loading: locationLoading,
     error: detectedLocationError
   } = useCurrentLocation();
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const user = await fetchTakerProfile(token);
+        if (!active) return;
+        if (user.role === 'taker') setProfile(user);
+      } catch (failure) {
+        if (!active) return;
+        if (failure instanceof TakerApiError && failure.status === 401) {
+          localStorage.removeItem('gharsewaToken');
+          setToken('');
+          window.location.replace('/signin');
+        }
+        setProfileError(failure instanceof Error ? failure.message : 'Unable to load profile.');
+      }
+    }
+
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   function handleLocationSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +80,7 @@ export default function NavigationBar() {
           aria-expanded={locationOpen}
           aria-controls={`${inputId}-form`}
           title={detectedLocationError || undefined}
-          className="flex max-w-56 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5]"
+          className="flex max-w-32 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5] sm:max-w-56 sm:px-4"
         >
           <MapPin size={18} aria-hidden="true" className="shrink-0" />
           {locationLoading && (
@@ -106,21 +138,60 @@ export default function NavigationBar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-[#f4f8fc]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 lg:px-6">
-        <a href="/" className="flex shrink-0 items-center gap-2" aria-label="GharSewa home">
-          <img
-            src="/assets/gharsewalogo.png"
-            alt=""
-            className="h-11 w-11 rounded-lg object-contain"
-          />
-          <span className="leading-tight">
-            <span className="block text-lg font-bold tracking-tight text-slate-900">GharSewa</span>
-            <span className="block text-[9px] font-semibold tracking-[0.18em] text-blue-600">
-              GHAR KO SEVA
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <a href="/" className="flex shrink-0 items-center gap-2" aria-label="GharSewa home">
+            <img
+              src="/assets/gharsewalogo.png"
+              alt=""
+              className="h-11 w-11 rounded-lg object-contain"
+            />
+            <span className="leading-tight">
+              <span className="block text-lg font-bold tracking-tight text-slate-900">
+                GharSewa
+              </span>
+              <span className="block text-[9px] font-semibold tracking-[0.18em] text-blue-600">
+                GHAR KO SEVA
+              </span>
             </span>
-          </span>
-        </a>
-        {renderLocationSelector()}
+          </a>
+          {renderLocationSelector()}
+        </div>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          {profile && (
+            <>
+              <a
+                href="/messages"
+                aria-label="Messages"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5]"
+              >
+                <MessageCircle size={18} aria-hidden="true" />
+                <span className="hidden sm:inline">Messages</span>
+              </a>
+              <a
+                href="/taker/profile"
+                aria-label="View profile"
+                title="View profile"
+                className="shrink-0 rounded-full ring-offset-2 transition hover:ring-2 hover:ring-[#2148b5]"
+              >
+                <ProviderAvatar
+                  name={profile.name}
+                  photoUrl={resolveImageUrl(profile.profile_photo_url || profile.profile_pic)}
+                  className="h-10 w-10"
+                />
+              </a>
+            </>
+          )}
+          {profileError && (
+            <span
+              role="alert"
+              title={profileError}
+              className="max-w-24 truncate text-[10px] font-medium text-red-600 sm:max-w-40 sm:text-xs"
+            >
+              Profile unavailable
+            </span>
+          )}
+        </div>
       </div>
     </header>
   );

@@ -7,6 +7,8 @@ import SignInPage from './pages/SignInPage.js';
 import AdminDashboard from './admin/pages/AdminDashboard.js';
 import ProviderDashboard from './providers/ProviderDashboard.js';
 import ProviderProfilePage from './providers/ProviderProfilePage.js';
+import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
+import TakerProfilePage from './taker/pages/TakerProfilePage.js';
 
 function getStoredRole(): string | null {
   const token = localStorage.getItem('gharsewaToken');
@@ -40,6 +42,24 @@ function App() {
 
   if (window.location.pathname === '/provider/profile') {
     return <ProviderProfilePage />;
+  }
+
+  if (window.location.pathname === '/taker/profile') {
+    return (
+      <div className="min-h-screen">
+        <NavigationBar />
+        <TakerProfilePage />
+      </div>
+    );
+  }
+
+  if (window.location.pathname === '/messages') {
+    return (
+      <div className="min-h-screen">
+        <NavigationBar />
+        <TakerMessagesPage />
+      </div>
+    );
   }
 
   if (window.location.pathname.startsWith('/provider')) {

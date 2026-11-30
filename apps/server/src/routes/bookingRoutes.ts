@@ -3,6 +3,7 @@ import type { AuthenticatedRequest } from '../controllers/authController.js';
 import {
   createBooking,
   createBookingReview,
+  getTakerBookings,
   getBookingMessages,
   sendBookingMessage
 } from '../controllers/bookingController.js';
@@ -19,6 +20,7 @@ function asyncHandler(
 }
 
 router.post('/', authMiddleware, requireRole('taker'), asyncHandler(createBooking));
+router.get('/', authMiddleware, requireRole('taker'), asyncHandler(getTakerBookings));
 router.get(
   '/:id/messages',
   authMiddleware,

@@ -91,6 +91,42 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
   }
 }
 
+export async function getTakerBookings(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const result = await pool.query(
+    `
+    SELECT
+      b.id,
+      COALESCE(
+        NULLIF(to_jsonb(b)->>'title', ''),
+        NULLIF(
+          LEFT(
+            BTRIM(COALESCE(to_jsonb(b)->>'task_description', to_jsonb(b)->>'description', '')),
+            80
+          ),
+          ''
+        ),
+        'Service request'
+      ) AS title,
+      b.status,
+      b.scheduled_at,
+      b.created_at,
+      COALESCE(NULLIF(p.name, ''), p.email, 'Provider') AS provider_name,
+      p.profile_pic AS provider_profile_pic,
+      p.location AS provider_location
+    FROM public.bookings AS b
+    JOIN public.users AS p ON p.id = b.provider_id
+    WHERE COALESCE(to_jsonb(b)->>'customer_id', to_jsonb(b)->>'taker_id') = $1::text
+      AND b.status = ANY($2::text[])
+    ORDER BY b.created_at DESC
+    `,
+    [req.user!.id, ['accepted', 'in_progress', 'completed']]
+  );
+  res.json({ bookings: result.rows });
+}
+
 export async function getProviderBookings(
   req: AuthenticatedRequest,
   res: Response
