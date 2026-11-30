@@ -1,9 +1,9 @@
 import { BriefcaseBusiness, House, MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { getRegistrationCategories, registerAccount, type ProviderCategory } from '../services/authService.js';
+import { useCurrentLocation, type Coordinates } from '../hooks/useCurrentLocation.js';
 
 type UserRole = 'taker' | 'provider' | 'admin';
-type Coordinates = { latitude: number; longitude: number };
 
 type LoginResponse = {
   token: string;
@@ -32,44 +32,6 @@ function isLoginResponse(value: unknown): value is LoginResponse {
   );
 }
 
-function getCurrentCoordinates(): Promise<Coordinates> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('Geolocation is not supported by this browser.'));
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
-      (geolocationError) => {
-        const message =
-          geolocationError.code === geolocationError.PERMISSION_DENIED
-            ? 'Location permission was denied.'
-            : geolocationError.code === geolocationError.POSITION_UNAVAILABLE
-              ? 'Your current location is unavailable.'
-              : geolocationError.code === geolocationError.TIMEOUT
-                ? 'Location request timed out.'
-                : 'Unable to get your location.';
-        reject(new Error(message));
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
-  });
-}
-
-function getPlaceName(value: unknown): string | null {
-  if (typeof value !== 'object' || value === null || !('address' in value)) return null;
-  const address = value.address;
-  if (typeof address !== 'object' || address === null) return null;
-
-  const fields = ['city', 'town', 'municipality', 'suburb', 'village'] as const;
-  for (const field of fields) {
-    const placeName = Reflect.get(address, field);
-    if (typeof placeName === 'string' && placeName.trim()) return placeName.trim();
-  }
-  return null;
-}
-
 function requireProviderCitizenshipFiles(
   front: File | null,
   back: File | null
@@ -91,8 +53,13 @@ export default function SignInPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [location, setLocation] = useState('');
   const locationEdited = useRef(false);
-  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
-  const [isLocating, setIsLocating] = useState(false);
+  const {
+    city: detectedCity,
+    coordinates: detectedCoordinates,
+    loading: isLocating,
+    error: detectedLocationError,
+    refresh: refreshLocation
+  } = useCurrentLocation();
   const [locationError, setLocationError] = useState('');
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
@@ -113,57 +80,9 @@ export default function SignInPage() {
   const [successMessage, setSuccessMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function detectCurrentLocation(signal?: AbortSignal, isActive: () => boolean = () => true) {
-    setLocationError('');
-    setIsLocating(true);
-
-    try {
-      const currentCoordinates = await getCurrentCoordinates();
-      if (!isActive()) return;
-      setCoordinates(currentCoordinates);
-
-      const query = new URLSearchParams({
-        format: 'json',
-        lat: String(currentCoordinates.latitude),
-        lon: String(currentCoordinates.longitude),
-        'accept-language': 'en'
-      });
-      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${query}`, {
-        headers: { Accept: 'application/json' },
-        signal
-      });
-      if (!response.ok) {
-        throw new Error(`Location lookup failed (HTTP ${response.status})`);
-      }
-
-      const placeName = getPlaceName(await response.json());
-      if (!placeName) {
-        throw new Error('Could not determine a city or municipality for your location.');
-      }
-      if (isActive() && !locationEdited.current) setLocation(placeName);
-    } catch (locationFailure) {
-      if (
-        isActive() &&
-        !(locationFailure instanceof Error && locationFailure.name === 'AbortError')
-      ) {
-        setLocationError(
-          locationFailure instanceof Error ? locationFailure.message : 'Unable to detect your location.'
-        );
-      }
-    } finally {
-      if (isActive()) setIsLocating(false);
-    }
-  }
-
   useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    void detectCurrentLocation(controller.signal, () => active);
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, []);
+    if (detectedCity && !locationEdited.current) setLocation(detectedCity);
+  }, [detectedCity]);
 
   useEffect(() => {
     if (
@@ -248,11 +167,14 @@ export default function SignInPage() {
     try {
       let coordinates: Coordinates | undefined;
       try {
-        coordinates = await getCurrentCoordinates();
+        coordinates = (await refreshLocation()).coordinates;
       } catch (locationFailure) {
-        setLocationError(
-          `${locationFailure instanceof Error ? locationFailure.message : 'Unable to get your location.'} Continuing without location.`
-        );
+        coordinates = detectedCoordinates ?? undefined;
+        if (!coordinates) {
+          setLocationError(
+            `${locationFailure instanceof Error ? locationFailure.message : 'Unable to get your location.'} Continuing without location.`
+          );
+        }
       }
 
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
@@ -326,7 +248,7 @@ export default function SignInPage() {
         role: selectedRole,
         ...(selectedRole === 'provider' ? { categoryId: Number(selectedCategoryId) } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),
-        ...(coordinates ? { coordinates } : {}),
+        ...(detectedCoordinates ? { coordinates: detectedCoordinates } : {}),
         ...(profilePhoto ? { profilePhoto } : {}),
         ...(selectedRole === 'provider'
           ? requireProviderCitizenshipFiles(citizenshipFront, citizenshipBack)
@@ -569,14 +491,25 @@ export default function SignInPage() {
 
                   <button
                     type="button"
-                    onClick={() => void detectCurrentLocation()}
+                    onClick={() => {
+                      locationEdited.current = false;
+                      void refreshLocation()
+                        .then(({ city }) => {
+                          if (city) setLocation(city);
+                        })
+                        .catch(() => undefined);
+                    }}
                     disabled={isLocating}
                     className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#2148b5] hover:underline disabled:opacity-60"
                   >
                     <MapPin aria-hidden="true" size={16} />
                     {isLocating ? 'Detecting location...' : 'Use my current location'}
                   </button>
-                  {locationError && <p role="alert" className="mt-2 text-sm text-red-600">{locationError}</p>}
+                  {(locationError || detectedLocationError) && (
+                    <p role="alert" className="mt-2 text-sm text-red-600">
+                      {locationError || detectedLocationError}
+                    </p>
+                  )}
                   <p className="mt-2 text-xs text-slate-500">
                     Location lookup by OpenStreetMap contributors.
                   </p>
@@ -905,9 +838,8 @@ export default function SignInPage() {
                   setSignupPassword('');
                   setConfirmPassword('');
                   setSelectedCategoryId('');
-                  setLocation('');
                   locationEdited.current = false;
-                  setCoordinates(null);
+                  setLocation(detectedCity ?? '');
                   setLocationError('');
                   setProfilePhoto(null);
                   setCitizenshipFront(null);

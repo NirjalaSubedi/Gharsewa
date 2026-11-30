@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Menu, MessageSquare, UserRound, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Loader2, MapPin, Menu, MessageSquare, RefreshCw, UserRound, X } from 'lucide-react';
+import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 
 interface UserProfile {
   id: number;
@@ -31,6 +32,18 @@ const links = [
 export default function NavigationBar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [authToken, setAuthToken] = useState(() => localStorage.getItem('gharsewaToken'));
+  const [selectedLocation, setSelectedLocation] = useState(
+    () => localStorage.getItem('gharsewaLocation') ?? ''
+  );
+  const [locationDraft, setLocationDraft] = useState(selectedLocation);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const {
+    city: detectedCity,
+    loading: locationLoading,
+    error: detectedLocationError,
+    refresh: refreshLocation
+  } = useCurrentLocation();
   const [profileOpen, setProfileOpen] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -83,6 +96,130 @@ export default function NavigationBar() {
     setAuthToken(null);
     setProfile(null);
     setProfileOpen(false);
+  }
+
+  function handleLocationSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const location = locationDraft.trim();
+    if (!location) {
+      setLocationError('Enter a city or municipality.');
+      return;
+    }
+
+    try {
+      localStorage.setItem('gharsewaLocation', location);
+      setSelectedLocation(location);
+      setLocationOpen(false);
+      setLocationError('');
+    } catch {
+      setLocationError('Unable to save your location in this browser.');
+    }
+  }
+
+  function handleLocationRefresh() {
+    setLocationError('');
+    void refreshLocation()
+      .then(({ city }) => {
+        if (!city) return;
+        setSelectedLocation('');
+        try {
+          localStorage.removeItem('gharsewaLocation');
+        } catch {
+          setLocationError('Unable to update your saved location in this browser.');
+        }
+      })
+      .catch(() => undefined);
+  }
+
+  function renderLocationSelector(mobile = false) {
+    const inputId = mobile ? 'mobile-service-location' : 'service-location';
+
+    return (
+      <div className={`relative ${mobile ? 'w-full' : 'shrink-0'}`}>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setLocationDraft(selectedLocation || detectedCity || '');
+              setLocationError('');
+              setLocationOpen(!locationOpen);
+            }}
+            aria-expanded={locationOpen}
+            aria-controls={`${inputId}-form`}
+            title={detectedLocationError || undefined}
+            className={`flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5] ${
+              mobile ? 'flex-1 justify-start' : 'max-w-44'
+            }`}
+          >
+            <MapPin size={18} aria-hidden="true" className="shrink-0" />
+            {locationLoading && (
+              <Loader2 size={14} aria-hidden="true" className="shrink-0 animate-spin" />
+            )}
+            <span className="truncate" aria-live="polite">
+              {selectedLocation ||
+                detectedCity ||
+                (locationLoading ? 'Detecting location...' : detectedLocationError ? 'Location unavailable' : 'Set location')}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLocationRefresh}
+            disabled={locationLoading}
+            aria-label="Refresh current location"
+            title={detectedLocationError || 'Refresh current location'}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#2148b5] hover:text-[#2148b5] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {locationLoading ? (
+              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+            ) : (
+              <RefreshCw size={16} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+        {locationOpen && (
+          <form
+            id={`${inputId}-form`}
+            onSubmit={handleLocationSubmit}
+            className={`z-30 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-xl ${
+              mobile ? 'mt-2 w-full' : 'absolute left-0 top-full mt-2 w-72'
+            }`}
+          >
+            <label htmlFor={inputId} className="mb-1 block font-semibold text-slate-800">
+              Service location
+            </label>
+            <input
+              id={inputId}
+              type="text"
+              required
+              value={locationDraft}
+              onChange={(event) => setLocationDraft(event.target.value)}
+              placeholder="City or municipality"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+            />
+            {(locationError || detectedLocationError) && (
+              <p role="alert" className="mt-2 text-xs text-red-600">
+                {locationError || detectedLocationError}
+              </p>
+            )}
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setLocationOpen(false)}
+                className="rounded-lg px-3 py-2 font-semibold text-slate-600 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-[#2148b5] px-3 py-2 font-semibold text-white hover:bg-blue-800"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    );
   }
 
   function renderProfileDropdown() {
@@ -150,6 +287,7 @@ export default function NavigationBar() {
         </a>
 
         <nav className="hidden items-center gap-6 text-base font-semibold text-slate-700 lg:flex">
+          {renderLocationSelector()}
           {links.map((link) => (
             <a key={link.label} href={link.href} className="transition hover:text-[#2148b5]">
               {link.label}
@@ -205,6 +343,7 @@ export default function NavigationBar() {
       {menuOpen && (
         <nav className="border-t border-slate-200 px-4 py-2 lg:hidden">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-1">
+            {renderLocationSelector(true)}
             {links.map((link) => (
               <a
                 key={link.label}
