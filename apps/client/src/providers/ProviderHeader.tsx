@@ -102,11 +102,13 @@ export default function ProviderHeader({
             <span className="hidden truncate text-[11px] text-slate-500 md:block">
               {profile.category_name || 'Service provider'}
               {' · '}
-              {profile.verification_status === 'approved'
-                ? 'Verified'
-                : profile.verification_status === 'rejected'
-                  ? 'Verification rejected'
-                  : 'Verification pending'}
+              <span className={profile.verification_status === 'approved' ? 'text-blue-600' : ''}>
+                {profile.verification_status === 'approved'
+                  ? 'Verified'
+                  : profile.verification_status === 'rejected'
+                    ? 'Verification rejected'
+                    : 'Verification pending'}
+              </span>
             </span>
           </span>
           <button
