@@ -1,0 +1,338 @@
+import type { Response } from 'express';
+import { z } from 'zod';
+import { pool } from '../config/db.js';
+import type { AuthenticatedRequest } from './authController.js';
+
+const bookingIdSchema = z.object({
+  id: z.union([z.string().uuid(), z.string().regex(/^[1-9]\d*$/)])
+});
+
+const createBookingSchema = z.object({
+  provider_id: z.coerce.number().int().positive(),
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(2000).default(''),
+  location: z.string().trim().min(2).max(255),
+  service_address: z.string().trim().min(3).max(500),
+  customer_phone: z.string().trim().min(5).max(30),
+  scheduled_at: z.string().datetime().nullable().optional()
+});
+
+const bookingActionSchema = z.object({
+  action: z.enum(['accept', 'decline', 'complete'])
+});
+
+const messageSchema = z.object({
+  body: z.string().trim().min(1).max(2000)
+});
+
+const reviewSchema = z.object({
+  rating: z.coerce.number().int().min(1).max(5),
+  comment: z.string().trim().max(1500).default('')
+});
+
+export async function createBooking(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const body = createBookingSchema.parse(req.body);
+  const client = await pool.connect();
+  let transactionStarted = false;
+  try {
+    await client.query('BEGIN');
+    transactionStarted = true;
+    const provider = await client.query(
+      `
+      SELECT u.id
+      FROM public.users AS u
+      JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
+      WHERE u.id = $1
+        AND u.role = 'provider'
+        AND u.is_available = TRUE
+        AND u.is_blocked = FALSE
+        AND u.is_deleted = FALSE
+        AND pc.verification_status = 'approved'
+      FOR UPDATE OF u, pc
+      `,
+      [body.provider_id]
+    );
+    if (!provider.rowCount) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      res.status(409).json({ error: 'This provider is not currently accepting requests.' });
+      return;
+    }
+
+    const result = await client.query(
+      `
+      INSERT INTO public.bookings (
+        provider_id, customer_id, title, description, location,
+        service_address, customer_phone, scheduled_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id, provider_id, customer_id, title, description, location,
+        service_address, customer_phone, scheduled_at, status, created_at
+      `,
+      [
+        body.provider_id,
+        req.user!.id,
+        body.title,
+        body.description,
+        body.location,
+        body.service_address,
+        body.customer_phone,
+        body.scheduled_at ?? null
+      ]
+    );
+    await client.query('COMMIT');
+    transactionStarted = false;
+    res.status(201).json({ booking: result.rows[0] });
+  } catch (error) {
+    if (transactionStarted) await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function getProviderBookings(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const result = await pool.query(
+    `
+    SELECT
+      b.id,
+      COALESCE(
+        NULLIF(to_jsonb(b)->>'title', ''),
+        NULLIF(to_jsonb(b)->>'task_description', ''),
+        'Service request'
+      ) AS title,
+      COALESCE(to_jsonb(b)->>'description', '') AS description,
+      COALESCE(NULLIF(to_jsonb(b)->>'location', ''), c.location, '') AS location,
+      CASE
+        WHEN b.status = 'pending' THEN NULL
+        ELSE to_jsonb(b)->>'service_address'
+      END AS service_address,
+      CASE
+        WHEN b.status = 'pending' THEN NULL
+        ELSE to_jsonb(b)->>'customer_phone'
+      END AS customer_phone,
+      b.scheduled_at,
+      b.status,
+      b.created_at,
+      to_jsonb(b)->>'accepted_at' AS accepted_at,
+      to_jsonb(b)->>'completed_at' AS completed_at,
+      COALESCE(NULLIF(c.name, ''), c.email, 'Customer') AS customer_name,
+      COALESCE(c.email, '') AS customer_email,
+      review.rating,
+      review.comment AS review_comment,
+      review.created_at AS review_created_at
+    FROM public.bookings AS b
+    LEFT JOIN public.users AS c
+      ON c.id::text = COALESCE(
+        to_jsonb(b)->>'customer_id',
+        to_jsonb(b)->>'taker_id'
+      )
+    LEFT JOIN public.provider_reviews AS review ON review.booking_id = b.id
+    WHERE b.provider_id = $1
+      AND b.status <> 'declined'
+      AND b.status = ANY($2::text[])
+    ORDER BY
+      CASE b.status
+        WHEN 'pending' THEN 0
+        WHEN 'accepted' THEN 1
+        WHEN 'in_progress' THEN 1
+        ELSE 2
+      END,
+      b.created_at DESC
+    `,
+    [req.user!.id, ['pending', 'accepted', 'in_progress', 'completed']]
+  );
+  res.json({ bookings: result.rows });
+}
+
+export async function updateProviderBooking(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { id } = bookingIdSchema.parse(req.params);
+  const { action } = bookingActionSchema.parse(req.body);
+  const nextStatus =
+    action === 'accept' ? 'accepted' : action === 'decline' ? 'declined' : 'completed';
+  const allowedStatuses = action === 'complete' ? ['accepted', 'in_progress'] : ['pending'];
+
+  const result = await pool.query(
+    `
+    UPDATE public.bookings
+    SET
+      status = $3,
+      accepted_at = CASE WHEN $3 = 'accepted' THEN NOW() ELSE accepted_at END,
+      completed_at = CASE WHEN $3 = 'completed' THEN NOW() ELSE completed_at END,
+      updated_at = NOW()
+    WHERE id = $1 AND provider_id = $2 AND status = ANY($4::text[])
+    RETURNING id, status, accepted_at, completed_at, updated_at
+    `,
+    [id, req.user!.id, nextStatus, allowedStatuses]
+  );
+  if (!result.rowCount) {
+    res.status(409).json({ error: 'The booking is not available for this action.' });
+    return;
+  }
+  res.json({ booking: result.rows[0] });
+}
+
+async function getVisibleBooking(
+  bookingId: string,
+  userId: number,
+  role: 'provider' | 'taker'
+): Promise<{ id: string; status: string } | null> {
+  const result = await pool.query<{ id: string; status: string }>(
+    `
+    SELECT b.id, b.status
+    FROM public.bookings AS b
+    WHERE b.id = $1
+      AND (
+        ($3 = 'provider' AND b.provider_id = $2)
+        OR (
+          $3 = 'taker'
+          AND COALESCE(to_jsonb(b)->>'customer_id', to_jsonb(b)->>'taker_id') = $2::text
+        )
+      )
+    `,
+    [bookingId, userId, role]
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function getBookingMessages(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { id } = bookingIdSchema.parse(req.params);
+  const booking = await getVisibleBooking(id, req.user!.id, req.user!.role as 'provider' | 'taker');
+  if (!booking) {
+    res.status(404).json({ error: 'Booking not found.' });
+    return;
+  }
+  if (!['accepted', 'in_progress', 'completed'].includes(booking.status)) {
+    res.status(409).json({ error: 'Messages are available after a request is accepted.' });
+    return;
+  }
+
+  const result = await pool.query(
+    `
+    SELECT m.id, m.body, m.created_at, m.sender_id,
+      COALESCE(NULLIF(u.name, ''), u.email) AS sender_name
+    FROM public.booking_messages AS m
+    JOIN public.users AS u ON u.id = m.sender_id
+    WHERE m.booking_id = $1
+    ORDER BY m.created_at ASC, m.id ASC
+    `,
+    [id]
+  );
+  res.json({ messages: result.rows });
+}
+
+export async function sendBookingMessage(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { id } = bookingIdSchema.parse(req.params);
+  const { body } = messageSchema.parse(req.body);
+  const booking = await getVisibleBooking(id, req.user!.id, req.user!.role as 'provider' | 'taker');
+  if (!booking) {
+    res.status(404).json({ error: 'Booking not found.' });
+    return;
+  }
+  if (!['accepted', 'in_progress', 'completed'].includes(booking.status)) {
+    res.status(409).json({ error: 'Messages are available after a request is accepted.' });
+    return;
+  }
+
+  const result = await pool.query(
+    `
+    INSERT INTO public.booking_messages (booking_id, sender_id, body)
+    VALUES ($1, $2, $3)
+    RETURNING id, body, created_at, sender_id
+    `,
+    [id, req.user!.id, body]
+  );
+  res.status(201).json({ message: result.rows[0] });
+}
+
+export async function getProviderReviews(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const [reviewsResult, summaryResult] = await Promise.all([
+    pool.query(
+      `
+      SELECT r.id, r.rating, r.comment, r.created_at,
+        COALESCE(NULLIF(c.name, ''), c.email) AS customer_name,
+        COALESCE(
+          NULLIF(to_jsonb(b)->>'title', ''),
+          NULLIF(to_jsonb(b)->>'task_description', ''),
+          'Service request'
+        ) AS booking_title
+      FROM public.provider_reviews AS r
+      JOIN public.users AS c ON c.id = r.customer_id
+      JOIN public.bookings AS b ON b.id = r.booking_id
+      WHERE r.provider_id = $1
+      ORDER BY r.created_at DESC, r.id DESC
+      `,
+      [req.user!.id]
+    ),
+    pool.query<{ average_rating: string | null; total_reviews: string }>(
+      `
+      SELECT COALESCE(AVG(rating), 0)::text AS average_rating, COUNT(*)::text AS total_reviews
+      FROM public.provider_reviews
+      WHERE provider_id = $1
+      `,
+      [req.user!.id]
+    )
+  ]);
+  res.json({
+    reviews: reviewsResult.rows,
+    average_rating: Number(summaryResult.rows[0].average_rating ?? 0),
+    total_reviews: Number(summaryResult.rows[0].total_reviews)
+  });
+}
+
+export async function createBookingReview(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { id } = bookingIdSchema.parse(req.params);
+  const review = reviewSchema.parse(req.body);
+  const result = await pool.query(
+    `
+    INSERT INTO public.provider_reviews (booking_id, provider_id, customer_id, rating, comment)
+    SELECT
+      b.id,
+      b.provider_id,
+      COALESCE(
+        NULLIF(to_jsonb(b)->>'customer_id', ''),
+        NULLIF(to_jsonb(b)->>'taker_id', '')
+      )::integer,
+      $3,
+      $4
+    FROM public.bookings AS b
+    WHERE b.id = $1
+      AND COALESCE(to_jsonb(b)->>'customer_id', to_jsonb(b)->>'taker_id') = $2::text
+      AND b.status = 'completed'
+    ON CONFLICT (booking_id) DO NOTHING
+    RETURNING id, booking_id, rating, comment, created_at
+    `,
+    [id, req.user!.id, review.rating, review.comment]
+  );
+  if (!result.rowCount) {
+    const existing = await pool.query(
+      'SELECT 1 FROM public.provider_reviews WHERE booking_id = $1',
+      [id]
+    );
+    if (existing.rowCount) {
+      res.status(409).json({ error: 'A review has already been submitted for this booking.' });
+      return;
+    }
+    res.status(404).json({ error: 'Completed booking not found.' });
+    return;
+  }
+  res.status(201).json({ review: result.rows[0] });
+}

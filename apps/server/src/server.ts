@@ -5,8 +5,11 @@ import helmet from 'helmet';
 import multer from 'multer';
 import { z } from 'zod';
 import { pool } from './config/db.js';
+import { profilePhotoUploadDirectory } from './services/profilePhotoStorage.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import bookingRoutes from './routes/bookingRoutes.js';
+import providerRoutes from './routes/providerRoutes.js';
 import { UploadValidationError } from './middleware/providerCitizenshipUpload.js';
 
 const app = express();
@@ -17,6 +20,7 @@ app.use(cors({
   origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   credentials: true
 }));
+app.use('/uploads', express.static(profilePhotoUploadDirectory, { index: false, dotfiles: 'deny' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'gharsewa-api' });
@@ -24,6 +28,8 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/provider', providerRoutes);
+app.use('/api/bookings', bookingRoutes);
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof multer.MulterError) {

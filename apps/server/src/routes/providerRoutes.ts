@@ -1,0 +1,94 @@
+import { Router, type RequestHandler, type Response } from 'express';
+import { me, type AuthenticatedRequest } from '../controllers/authController.js';
+import {
+  getProviderCitizenshipImage,
+  reuploadProviderCitizenship,
+  updateProviderAvailability,
+  updateProviderProfile
+} from '../controllers/providerController.js';
+import {
+  getBookingMessages,
+  getProviderBookings,
+  getProviderReviews,
+  sendBookingMessage,
+  updateProviderBooking
+} from '../controllers/bookingController.js';
+import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
+import { providerCitizenshipUpload } from '../middleware/providerCitizenshipUpload.js';
+import { requireApprovedProvider } from '../middleware/requireApprovedProvider.js';
+
+const router = Router();
+
+function asyncHandler(
+  handler: (req: AuthenticatedRequest, res: Response) => Promise<void>
+): RequestHandler {
+  return (req, res, next) => {
+    void handler(req as AuthenticatedRequest, res).catch(next);
+  };
+}
+
+router.get('/profile', authMiddleware, requireRole('provider'), asyncHandler(me));
+router.patch(
+  '/profile',
+  authMiddleware,
+  requireRole('provider'),
+  providerCitizenshipUpload,
+  asyncHandler(updateProviderProfile)
+);
+router.patch(
+  '/availability',
+  authMiddleware,
+  requireRole('provider'),
+  requireApprovedProvider,
+  asyncHandler(updateProviderAvailability)
+);
+router.patch(
+  '/citizenship',
+  authMiddleware,
+  requireRole('provider'),
+  providerCitizenshipUpload,
+  asyncHandler(reuploadProviderCitizenship)
+);
+router.get(
+  '/citizenship/:filename',
+  authMiddleware,
+  requireRole('provider'),
+  asyncHandler(getProviderCitizenshipImage)
+);
+router.get(
+  '/bookings',
+  authMiddleware,
+  requireRole('provider'),
+  requireApprovedProvider,
+  asyncHandler(getProviderBookings)
+);
+router.patch(
+  '/bookings/:id',
+  authMiddleware,
+  requireRole('provider'),
+  requireApprovedProvider,
+  asyncHandler(updateProviderBooking)
+);
+router.get(
+  '/bookings/:id/messages',
+  authMiddleware,
+  requireRole('provider'),
+  requireApprovedProvider,
+  asyncHandler(getBookingMessages)
+);
+router.post(
+  '/bookings/:id/messages',
+  authMiddleware,
+  requireRole('provider'),
+  requireApprovedProvider,
+  asyncHandler(sendBookingMessage)
+);
+router.get(
+  '/reviews',
+  authMiddleware,
+  requireRole('provider'),
+  requireApprovedProvider,
+  asyncHandler(getProviderReviews)
+);
+
+export default router;

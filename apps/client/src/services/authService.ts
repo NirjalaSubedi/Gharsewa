@@ -5,6 +5,7 @@ type RegisterAccountInput = {
   email: string;
   password: string;
   role: UserRole;
+  name?: string;
   categoryId?: number;
   location?: string;
   coordinates?: Coordinates;
@@ -65,6 +66,7 @@ export async function registerAccount(input: RegisterAccountInput): Promise<{ em
   formData.append('email', input.email);
   formData.append('password', input.password);
   formData.append('role', input.role);
+  if (input.name) formData.append('name', input.name);
 
   if (input.role === 'provider') {
     if (!input.categoryId) {

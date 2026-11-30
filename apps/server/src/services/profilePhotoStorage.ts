@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 
-const uploadDirectory = resolve(
+export const profilePhotoUploadDirectory = resolve(
   process.env.PROFILE_PHOTO_UPLOAD_DIR ?? join(process.cwd(), 'uploads', 'profile-photos')
 );
 
@@ -13,12 +13,12 @@ export type StoredProfilePhoto = {
 
 export async function storeProfilePhoto(buffer: Buffer, extension: string): Promise<StoredProfilePhoto> {
   const filename = `${randomUUID()}.${extension}`;
-  const path = join(uploadDirectory, filename);
-  await mkdir(uploadDirectory, { recursive: true });
+  const path = join(profilePhotoUploadDirectory, filename);
+  await mkdir(profilePhotoUploadDirectory, { recursive: true });
   await writeFile(path, buffer, { flag: 'wx' });
 
   return {
-    url: `/api/auth/profile-photo/${filename}`,
+    url: `/uploads/${filename}`,
     path
   };
 }
@@ -33,7 +33,7 @@ export async function readProfilePhoto(filename: string): Promise<Buffer | null>
   }
 
   try {
-    return await readFile(join(uploadDirectory, filename));
+    return await readFile(join(profilePhotoUploadDirectory, filename));
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
       return null;

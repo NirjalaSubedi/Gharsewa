@@ -34,6 +34,7 @@ const registerSchema = z
   .object({
     email: z.string().trim().email().toLowerCase().max(255),
     password: z.string().min(8).max(72),
+    name: z.string().trim().min(2).max(100).optional(),
     location: z.string().trim().min(2).max(255).optional(),
     latitude: z.preprocess(
       (value) => (value === '' || value === null ? undefined : value),
@@ -62,6 +63,13 @@ const registerSchema = z
         code: 'custom',
         path: ['category_id'],
         message: 'A provider category is required.'
+      });
+    }
+    if (value.role === 'provider' && !value.name) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['name'],
+        message: 'A provider name is required.'
       });
     }
     if (value.role === 'taker' && value.category_id !== undefined) {
@@ -217,6 +225,7 @@ export async function register(req: Request, res: Response): Promise<void> {
       INSERT INTO public.users (
         email,
         password,
+        name,
         role,
         category_id,
         location,
@@ -227,12 +236,13 @@ export async function register(req: Request, res: Response): Promise<void> {
         otp_expires_at,
         created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, NOW() + INTERVAL '10 minutes', NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE, $9, NOW() + INTERVAL '10 minutes', NOW())
       RETURNING id
       `,
       [
         body.email,
         passwordHash,
+        body.name ?? null,
         body.role,
         body.category_id ?? null,
         body.location ?? null,
@@ -489,11 +499,6 @@ export async function login(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  if (user.role === 'provider' && user.verification_status !== 'approved') {
-    res.status(403).json({ error: 'Provider account is awaiting admin verification' });
-    return;
-  }
-
   await pool.query(
     `
     UPDATE public.users
@@ -521,15 +526,20 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
     SELECT
       u.id,
       u.email,
+      u.name,
       u.location,
+      u.profile_pic,
       u.profile_pic AS profile_photo_url,
-      u.latitude,
-      u.longitude,
+      u.category_id,
+      c.name AS category_name,
+      u.latitude::double precision AS latitude,
+      u.longitude::double precision AS longitude,
       u.role,
+      u.is_available,
       u.is_email_verified,
       pc.citizenship_front_url,
       pc.citizenship_back_url,
-      pc.verification_status,
+      COALESCE(pc.verification_status, 'pending') AS verification_status,
       pc.rejection_reason,
       pc.created_at AS citizenship_created_at,
       pc.updated_at AS citizenship_updated_at,
@@ -537,6 +547,7 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
       u.last_login_at
     FROM public.users AS u
     LEFT JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
+    LEFT JOIN public.categories c ON u.category_id = c.id
     WHERE u.id = $1
     `,
     [req.user!.id]
@@ -577,6 +588,10 @@ export async function updateProviderVerification(
   if (!result.rowCount) {
     res.status(404).json({ error: 'Provider not found' });
     return;
+  }
+
+  if (body.status !== 'approved') {
+    await pool.query('UPDATE public.users SET is_available = FALSE WHERE id = $1', [id]);
   }
 
   res.json({

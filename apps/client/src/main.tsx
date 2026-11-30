@@ -5,6 +5,28 @@ import NavigationBar from './taker/components/NavigationBar.js';
 import HomePage from './taker/pages/HomePage.js';
 import SignInPage from './pages/SignInPage.js';
 import AdminDashboard from './admin/pages/AdminDashboard.js';
+import ProviderDashboard from './providers/ProviderDashboard.js';
+
+function getStoredRole(): string | null {
+  const token = localStorage.getItem('gharsewaToken');
+  const payload = token?.split('.')[1];
+  if (!payload) return null;
+
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded: unknown = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+    if (typeof decoded === 'object' && decoded !== null && 'role' in decoded) {
+      return typeof decoded.role === 'string' ? decoded.role : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+if (window.location.pathname === '/' && getStoredRole() === 'provider') {
+  window.history.replaceState(null, '', '/provider/dashboard');
+}
 
 function App() {
   if (window.location.pathname === '/signin') {
@@ -13,6 +35,10 @@ function App() {
 
   if (window.location.pathname === '/admin') {
     return <AdminDashboard />;
+  }
+
+  if (window.location.pathname.startsWith('/provider')) {
+    return <ProviderDashboard />;
   }
 
   return (

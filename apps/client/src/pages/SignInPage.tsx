@@ -49,6 +49,7 @@ export default function SignInPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
+  const [signupName, setSignupName] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [location, setLocation] = useState('');
@@ -198,7 +199,13 @@ export default function SignInPage() {
       }
 
       localStorage.setItem('gharsewaToken', payload.token);
-      window.location.assign(payload.user.role === 'admin' ? '/admin' : '/');
+      window.location.assign(
+        payload.user.role === 'admin'
+          ? '/admin'
+          : payload.user.role === 'provider'
+            ? '/provider/dashboard'
+            : '/'
+      );
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Unable to sign in');
     } finally {
@@ -246,6 +253,7 @@ export default function SignInPage() {
         email: signupEmail,
         password: signupPassword,
         role: selectedRole,
+        ...(selectedRole === 'provider' ? { name: signupName.trim() } : {}),
         ...(selectedRole === 'provider' ? { categoryId: Number(selectedCategoryId) } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),
         ...(detectedCoordinates ? { coordinates: detectedCoordinates } : {}),
@@ -424,6 +432,24 @@ export default function SignInPage() {
 
               {registrationDetailsStep === 1 && (
                 <>
+                  {selectedRole === 'provider' && (
+                    <>
+                      <label htmlFor="signup-name" className="block text-sm font-medium text-slate-700">
+                        Full name
+                      </label>
+                      <input
+                        id="signup-name"
+                        type="text"
+                        autoComplete="name"
+                        minLength={2}
+                        maxLength={100}
+                        required
+                        value={signupName}
+                        onChange={(event) => setSignupName(event.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                      />
+                    </>
+                  )}
                   <label htmlFor="signup-email" className="block text-sm font-medium text-slate-700">
                     Email
                   </label>
@@ -835,6 +861,7 @@ export default function SignInPage() {
                   setError('');
                   setSuccessMessage('');
                   setSignupEmail('');
+                  setSignupName('');
                   setSignupPassword('');
                   setConfirmPassword('');
                   setSelectedCategoryId('');

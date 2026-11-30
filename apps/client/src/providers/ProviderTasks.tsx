@@ -1,0 +1,180 @@
+import { useState } from 'react';
+import { Check, Clock3, MapPin, X } from 'lucide-react';
+import { updateBooking } from './api.js';
+import type { ProviderBooking } from './types.js';
+
+type TaskTab = 'pending' | 'in-progress' | 'completed';
+
+type ProviderTasksProps = {
+  token: string;
+  bookings: ProviderBooking[];
+  onRefresh: () => Promise<void>;
+};
+
+function formatDate(value: string | null) {
+  if (!value) return 'Time not specified';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Time not specified' : date.toLocaleString();
+}
+
+export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTasksProps) {
+  const [activeTab, setActiveTab] = useState<TaskTab>('pending');
+  const [busyBookingId, setBusyBookingId] = useState<number | string | null>(null);
+  const [error, setError] = useState('');
+  const tabs: { id: TaskTab; label: string }[] = [
+    { id: 'pending', label: `New Requests (${bookings.filter((booking) => booking.status === 'pending').length})` },
+    { id: 'in-progress', label: 'In Progress' },
+    { id: 'completed', label: 'Completed' }
+  ];
+  const visibleBookings = bookings.filter((booking) => {
+    if (activeTab === 'pending') return booking.status === 'pending';
+    if (activeTab === 'in-progress') {
+      return booking.status === 'accepted' || booking.status === 'in_progress';
+    }
+    return booking.status === 'completed';
+  });
+
+  async function handleAction(id: number | string, action: 'accept' | 'decline' | 'complete') {
+    setBusyBookingId(id);
+    setError('');
+    try {
+      await updateBooking(token, id, action);
+      await onRefresh();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Unable to update this task.');
+    } finally {
+      setBusyBookingId(null);
+    }
+  }
+
+  return (
+    <section id="provider-tasks" className="card scroll-mt-24 p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">Work management</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Payment is handled directly between you and the customer after work is completed.
+          </p>
+        </div>
+      </div>
+      <div role="tablist" aria-label="Task status" className="mt-5 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              activeTab === tab.id
+                ? 'bg-[#2148b5] text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
+      {visibleBookings.length === 0 ? (
+        <p className="py-10 text-center text-sm text-slate-500">No tasks in this section yet.</p>
+      ) : (
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {visibleBookings.map((booking) => (
+            <article key={booking.id} className="rounded-2xl border border-slate-200 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-slate-900">{booking.title}</h3>
+                  <p className="mt-1 text-sm text-slate-600">{booking.description || 'No description provided.'}</p>
+                </div>
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-800">
+                  {booking.status.replace('_', ' ')}
+                </span>
+              </div>
+              <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Customer</dt>
+                  <dd className="font-medium text-slate-800">{booking.customer_name}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Scheduled</dt>
+                  <dd className="flex items-center gap-1 text-slate-700">
+                    <Clock3 size={14} aria-hidden="true" /> {formatDate(booking.scheduled_at)}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                    {activeTab === 'pending' ? 'Area' : 'Exact address'}
+                  </dt>
+                  <dd className="flex items-center gap-1 text-slate-700">
+                    <MapPin size={14} aria-hidden="true" />
+                    {activeTab === 'pending' ? booking.location : booking.service_address || booking.location}
+                  </dd>
+                </div>
+                {activeTab !== 'pending' && (
+                  <>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Phone</dt>
+                      <dd className="text-slate-700">{booking.customer_phone || 'Not provided'}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Email</dt>
+                      <dd className="break-all text-slate-700">{booking.customer_email}</dd>
+                    </div>
+                  </>
+                )}
+              </dl>
+              {activeTab === 'completed' && (
+                <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
+                  <p className="font-medium text-slate-700">
+                    Completed {formatDate(booking.completed_at)}
+                  </p>
+                  {booking.rating ? (
+                    <p className="mt-1 text-amber-700">
+                      {'★'.repeat(booking.rating)}{'☆'.repeat(5 - booking.rating)}
+                      {booking.review_comment ? ` · ${booking.review_comment}` : ' · No written review'}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-slate-500">No review received.</p>
+                  )}
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {activeTab === 'pending' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busyBookingId === booking.id}
+                      onClick={() => void handleAction(booking.id, 'accept')}
+                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                    >
+                      <Check size={16} aria-hidden="true" /> Accept
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyBookingId === booking.id}
+                      onClick={() => void handleAction(booking.id, 'decline')}
+                      className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    >
+                      <X size={16} aria-hidden="true" /> Decline
+                    </button>
+                  </>
+                )}
+                {activeTab === 'in-progress' && (
+                  <button
+                    type="button"
+                    disabled={busyBookingId === booking.id}
+                    onClick={() => void handleAction(booking.id, 'complete')}
+                    className="rounded-lg bg-[#2148b5] px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                  >
+                    {busyBookingId === booking.id ? 'Updating...' : 'Mark as Completed'}
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
