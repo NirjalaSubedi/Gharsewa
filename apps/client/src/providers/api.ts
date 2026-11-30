@@ -35,7 +35,7 @@ function isNullableNumber(value: unknown): value is number | null {
 function isProviderProfile(value: unknown): value is ProviderProfile {
   return (
     isRecord(value) &&
-    typeof value.id === 'number' &&
+    (typeof value.id === 'number' || typeof value.id === 'string') &&
     (value.role === 'provider' || value.role === 'taker' || value.role === 'admin') &&
     isNullableString(value.name) &&
     typeof value.email === 'string' &&
@@ -65,7 +65,10 @@ function isProviderBooking(value: unknown): value is ProviderBooking {
     (typeof value.id === 'number' || typeof value.id === 'string') &&
     typeof value.title === 'string' &&
     typeof value.description === 'string' &&
+    isNullableString(value.budget) &&
     typeof value.location === 'string' &&
+    isNullableString(value.customer_location) &&
+    isNullableString(value.customer_profile_pic) &&
     isNullableString(value.service_address) &&
     isNullableString(value.customer_phone) &&
     isNullableString(value.scheduled_at) &&
@@ -87,7 +90,7 @@ function isProviderBooking(value: unknown): value is ProviderBooking {
 function isProviderMessage(value: unknown): value is ProviderMessage {
   return (
     isRecord(value) &&
-    typeof value.id === 'number' &&
+    (typeof value.id === 'number' || typeof value.id === 'string') &&
     typeof value.body === 'string' &&
     typeof value.created_at === 'string' &&
     typeof value.sender_id === 'number' &&
@@ -112,6 +115,7 @@ function isProviderReviewSummary(value: unknown): value is ProviderReviewSummary
       typeof review.comment === 'string' &&
       typeof review.created_at === 'string' &&
       typeof review.customer_name === 'string' &&
+      isNullableString(review.customer_profile_pic) &&
       typeof review.booking_title === 'string'
   );
 }

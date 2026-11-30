@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Clock3, MapPin, X } from 'lucide-react';
 import { updateBooking } from './api.js';
+import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderBooking } from './types.js';
 
 type TaskTab = 'pending' | 'in-progress' | 'completed';
@@ -15,6 +16,14 @@ function formatDate(value: string | null) {
   if (!value) return 'Time not specified';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Time not specified' : date.toLocaleString();
+}
+
+function formatBudget(value: string | null) {
+  if (value === null) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? `रू ${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+    : null;
 }
 
 export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTasksProps) {
@@ -85,16 +94,34 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-slate-900">{booking.title}</h3>
+                  <p className="mt-1 text-xs text-slate-400">Booking #{booking.id}</p>
                   <p className="mt-1 text-sm text-slate-600">{booking.description || 'No description provided.'}</p>
                 </div>
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-800">
-                  {booking.status.replace('_', ' ')}
-                </span>
+                <div className="flex flex-col items-end gap-1">
+                  {formatBudget(booking.budget) && (
+                    <span className="font-semibold text-slate-900">
+                      {formatBudget(booking.budget)}
+                    </span>
+                  )}
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-800">
+                    {booking.status.replace('_', ' ')}
+                  </span>
+                </div>
               </div>
               <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Customer</dt>
-                  <dd className="font-medium text-slate-800">{booking.customer_name}</dd>
+                  <dd className="flex items-center gap-2 font-medium text-slate-800">
+                    <ProviderAvatar
+                      name={booking.customer_name}
+                      photoUrl={booking.customer_profile_pic}
+                      className="h-7 w-7 text-xs"
+                    />
+                    {booking.customer_name}
+                  </dd>
+                  {booking.customer_location && (
+                    <dd className="mt-1 text-xs text-slate-500">{booking.customer_location}</dd>
+                  )}
                 </div>
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Scheduled</dt>

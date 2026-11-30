@@ -29,7 +29,10 @@ export type ProviderBooking = {
   id: number | string;
   title: string;
   description: string;
+  budget: string | null;
   location: string;
+  customer_location: string | null;
+  customer_profile_pic: string | null;
   service_address: string | null;
   customer_phone: string | null;
   scheduled_at: string | null;
@@ -45,7 +48,7 @@ export type ProviderBooking = {
 };
 
 export type ProviderMessage = {
-  id: number;
+  id: number | string;
   body: string;
   created_at: string;
   sender_id: number;
@@ -58,6 +61,7 @@ export type ProviderReview = {
   comment: string;
   created_at: string;
   customer_name: string;
+  customer_profile_pic: string | null;
   booking_title: string;
 };
 

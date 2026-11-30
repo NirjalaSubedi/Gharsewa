@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderReviewSummary } from './types.js';
 
 export default function ProviderReviews({ summary }: { summary: ProviderReviewSummary }) {
@@ -22,7 +23,14 @@ export default function ProviderReviews({ summary }: { summary: ProviderReviewSu
           {summary.reviews.map((review) => (
             <li key={review.id} className="py-4 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-slate-900">{review.customer_name}</p>
+                <p className="flex items-center gap-2 font-semibold text-slate-900">
+                  <ProviderAvatar
+                    name={review.customer_name}
+                    photoUrl={review.customer_profile_pic}
+                    className="h-8 w-8 text-xs"
+                  />
+                  {review.customer_name}
+                </p>
                 <time className="text-xs text-slate-500" dateTime={review.created_at}>
                   {new Date(review.created_at).toLocaleDateString()}
                 </time>

@@ -101,11 +101,31 @@ export async function getProviderBookings(
       b.id,
       COALESCE(
         NULLIF(to_jsonb(b)->>'title', ''),
-        NULLIF(to_jsonb(b)->>'task_description', ''),
+        NULLIF(
+          LEFT(
+            BTRIM(COALESCE(to_jsonb(b)->>'task_description', to_jsonb(b)->>'description', '')),
+            80
+          ),
+          ''
+        ),
         'Service request'
       ) AS title,
-      COALESCE(to_jsonb(b)->>'description', '') AS description,
+      COALESCE(
+        NULLIF(to_jsonb(b)->>'description', ''),
+        to_jsonb(b)->>'task_description',
+        ''
+      ) AS description,
+      NULLIF(
+        COALESCE(
+          to_jsonb(b)->>'total_price',
+          to_jsonb(b)->>'price',
+          to_jsonb(b)->>'budget'
+        ),
+        ''
+      ) AS budget,
       COALESCE(NULLIF(to_jsonb(b)->>'location', ''), c.location, '') AS location,
+      c.location AS customer_location,
+      c.profile_pic AS customer_profile_pic,
       CASE
         WHEN b.status = 'pending' THEN NULL
         ELSE to_jsonb(b)->>'service_address'
@@ -220,9 +240,16 @@ export async function getBookingMessages(
     `
     SELECT m.id, m.body, m.created_at, m.sender_id,
       COALESCE(NULLIF(u.name, ''), u.email) AS sender_name
-    FROM public.booking_messages AS m
+    FROM (
+      SELECT id::text AS id, message_text AS body, created_at, sender_id
+      FROM public.messages
+      WHERE booking_id = $1
+      UNION ALL
+      SELECT id::text AS id, body, created_at, sender_id
+      FROM public.booking_messages
+      WHERE booking_id = $1
+    ) AS m
     JOIN public.users AS u ON u.id = m.sender_id
-    WHERE m.booking_id = $1
     ORDER BY m.created_at ASC, m.id ASC
     `,
     [id]
@@ -248,12 +275,37 @@ export async function sendBookingMessage(
 
   const result = await pool.query(
     `
-    INSERT INTO public.booking_messages (booking_id, sender_id, body)
-    VALUES ($1, $2, $3)
-    RETURNING id, body, created_at, sender_id
+    INSERT INTO public.messages (sender_id, receiver_id, booking_id, message_text)
+    SELECT
+      $2,
+      CASE
+        WHEN b.provider_id = $2 THEN
+          COALESCE(
+            NULLIF(to_jsonb(b)->>'customer_id', ''),
+            NULLIF(to_jsonb(b)->>'taker_id', '')
+          )::integer
+        ELSE b.provider_id
+      END,
+      b.id,
+      $3
+    FROM public.bookings AS b
+    WHERE b.id = $1
+      AND b.status = ANY($4::text[])
+      AND (
+        ($5 = 'provider' AND b.provider_id = $2)
+        OR (
+          $5 = 'taker'
+          AND COALESCE(to_jsonb(b)->>'customer_id', to_jsonb(b)->>'taker_id') = $2::text
+        )
+      )
+    RETURNING id::text AS id, message_text AS body, created_at, sender_id
     `,
-    [id, req.user!.id, body]
+    [id, req.user!.id, body, ['accepted', 'in_progress', 'completed'], req.user!.role]
   );
+  if (!result.rowCount) {
+    res.status(409).json({ error: 'Messages are unavailable for this booking.' });
+    return;
+  }
   res.status(201).json({ message: result.rows[0] });
 }
 
@@ -266,6 +318,7 @@ export async function getProviderReviews(
       `
       SELECT r.id, r.rating, r.comment, r.created_at,
         COALESCE(NULLIF(c.name, ''), c.email) AS customer_name,
+        c.profile_pic AS customer_profile_pic,
         COALESCE(
           NULLIF(to_jsonb(b)->>'title', ''),
           NULLIF(to_jsonb(b)->>'task_description', ''),

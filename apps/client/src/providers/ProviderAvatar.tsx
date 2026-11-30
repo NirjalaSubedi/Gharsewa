@@ -5,14 +5,20 @@ import type { ProviderProfile } from './types.js';
 
 export default function ProviderAvatar({
   profile,
+  name,
+  photoUrl,
   className
 }: {
-  profile: ProviderProfile;
+  profile?: ProviderProfile;
+  name?: string | null;
+  photoUrl?: string | null;
   className: string;
 }) {
-  const imageUrl = resolveImageUrl(profile.profile_photo_url || profile.profile_pic);
+  const imageUrl = resolveImageUrl(
+    photoUrl || profile?.profile_photo_url || profile?.profile_pic
+  );
   const [imageFailed, setImageFailed] = useState(false);
-  const displayName = profile.name?.trim() || profile.email;
+  const displayName = name?.trim() || profile?.name?.trim() || profile?.email || 'User';
 
   useEffect(() => setImageFailed(false), [imageUrl]);
 
