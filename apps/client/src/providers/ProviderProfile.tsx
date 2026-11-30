@@ -50,7 +50,6 @@ export default function ProviderProfile({
   const photoInput = useRef<HTMLInputElement>(null);
   const {
     city: detectedCity,
-    coordinates: detectedCoordinates,
     loading: locationLoading,
     error: detectedLocationError,
     refresh: refreshLocation
@@ -292,16 +291,6 @@ export default function ProviderProfile({
           </div>
           {detectedLocationError && (
             <p className="text-xs text-amber-700">{detectedLocationError}</p>
-          )}
-          {detectedCoordinates && (
-            <p className="text-xs text-slate-500">
-              Live GPS: {detectedCoordinates.latitude.toFixed(5)}, {detectedCoordinates.longitude.toFixed(5)}
-            </p>
-          )}
-          {coordinates && (
-            <p className="text-xs text-slate-500">
-              Coordinates: {coordinates.latitude.toFixed(5)}, {coordinates.longitude.toFixed(5)}
-            </p>
           )}
           <button
             type="submit"

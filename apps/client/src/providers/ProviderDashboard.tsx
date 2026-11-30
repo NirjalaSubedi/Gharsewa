@@ -9,7 +9,6 @@ import {
 } from './api.js';
 import ProviderChat from './ProviderChat.js';
 import ProviderHeader from './ProviderHeader.js';
-import ProviderProfile from './ProviderProfile.js';
 import ProviderReviews from './ProviderReviews.js';
 import ProviderTasks from './ProviderTasks.js';
 import type {
@@ -37,16 +36,6 @@ export default function ProviderDashboard() {
   const [dataLoading, setDataLoading] = useState(false);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const [error, setError] = useState('');
-
-  const refreshProfile = useCallback(async (accessToken: string) => {
-    const updatedProfile = await fetchProviderProfile(accessToken);
-    if (updatedProfile.role !== 'provider') {
-      window.location.replace(updatedProfile.role === 'admin' ? '/admin' : '/');
-      return null;
-    }
-    setProfile(updatedProfile);
-    return updatedProfile;
-  }, []);
 
   const refreshDashboardData = useCallback(async (accessToken: string) => {
     setDataLoading(true);
@@ -121,14 +110,6 @@ export default function ProviderDashboard() {
       setError(failure instanceof Error ? failure.message : 'Unable to update availability.');
     } finally {
       setAvailabilityBusy(false);
-    }
-  }
-
-  async function handleProfileRefresh() {
-    if (!token) return;
-    const updatedProfile = await refreshProfile(token);
-    if (updatedProfile && isProviderApproved(updatedProfile)) {
-      await refreshDashboardData(token);
     }
   }
 
@@ -237,15 +218,6 @@ export default function ProviderDashboard() {
             ))}
           </div>
         )}
-
-        <ProviderProfile
-          token={token}
-          profile={profile}
-          onProfileUpdated={(updatedProfile) =>
-            setProfile(updatedProfile)
-          }
-          onCitizenshipUpdated={handleProfileRefresh}
-        />
       </div>
     </main>
   );
