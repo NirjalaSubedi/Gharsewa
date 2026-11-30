@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { LogOut, MapPin, Menu, X } from 'lucide-react';
+import { LogOut, MapPin } from 'lucide-react';
 import { useCurrentLocation } from '../hooks/useCurrentLocation.js';
 import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderProfile } from './types.js';
@@ -12,13 +11,6 @@ type ProviderHeaderProps = {
   onSignOut: () => void;
 };
 
-const navigationLinks = [
-  { label: 'Tasks', href: '#provider-tasks' },
-  { label: 'Messages', href: '#provider-messages' },
-  { label: 'Reviews', href: '#provider-reviews' },
-  { label: 'Profile', href: '#provider-profile' }
-];
-
 export default function ProviderHeader({
   profile,
   approved,
@@ -26,7 +18,6 @@ export default function ProviderHeader({
   onAvailabilityChange,
   onSignOut
 }: ProviderHeaderProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const {
     city,
     coordinates,
@@ -46,9 +37,6 @@ export default function ProviderHeader({
           <span className="block truncate font-semibold text-slate-800" aria-live="polite">
             {locationLoading ? 'Detecting location...' : city || 'Live location unavailable'}
           </span>
-          <span className="block truncate text-slate-500">
-            Saved: {profile.location || 'Not set'}
-          </span>
         </span>
         {coordinates && (
           <span className="sr-only">
@@ -57,19 +45,6 @@ export default function ProviderHeader({
         )}
       </div>
     );
-  }
-
-  function renderNavigation(onNavigate?: () => void) {
-    return navigationLinks.map(({ label, href }) => (
-      <a
-        key={href}
-        href={href}
-        onClick={onNavigate}
-        className="rounded-lg px-2 py-2 text-sm font-semibold text-slate-600 transition hover:bg-blue-50 hover:text-[#2148b5]"
-      >
-        {label}
-      </a>
-    ));
   }
 
   function renderAvailabilityToggle() {
@@ -110,10 +85,6 @@ export default function ProviderHeader({
 
         <div className="hidden min-w-0 xl:block">{renderLocationBadge()}</div>
 
-        <nav aria-label="Provider dashboard" className="hidden items-center lg:flex">
-          {renderNavigation()}
-        </nav>
-
         <div className="ml-auto flex items-center gap-2">
           {renderAvailabilityToggle()}
           <ProviderAvatar
@@ -143,27 +114,11 @@ export default function ProviderHeader({
           >
             <LogOut size={19} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-label={menuOpen ? 'Close dashboard navigation' : 'Open dashboard navigation'}
-            aria-expanded={menuOpen}
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
-          >
-            {menuOpen ? <X size={21} /> : <Menu size={21} />}
-          </button>
         </div>
 
         <div className="w-full xl:hidden">{renderLocationBadge()}</div>
       </div>
 
-      {menuOpen && (
-        <nav aria-label="Provider dashboard" className="border-t border-slate-100 px-4 py-2 lg:hidden">
-          <div className="mx-auto flex max-w-7xl flex-col sm:flex-row sm:flex-wrap">
-            {renderNavigation(() => setMenuOpen(false))}
-          </div>
-        </nav>
-      )}
     </header>
   );
 }
