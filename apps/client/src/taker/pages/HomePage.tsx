@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { MapPin, Search, Zap } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { MapPin, Search, Star, Zap } from 'lucide-react';
+import ProviderAvatar from '../../providers/ProviderAvatar.js';
+import { resolveImageUrl } from '../../providers/api.js';
+import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
+import { searchProviders, type SearchableProvider } from '../providerSearchApi.js';
 
 const popularSearches = ['Leaking tap', 'Deep cleaning', 'Wiring fix', 'Bridal makeup'];
 
@@ -13,6 +17,48 @@ const highlights = [
 export default function HomePage() {
   const [search, setSearch] = useState('');
   const [nearMe, setNearMe] = useState(false);
+  const [providers, setProviders] = useState<SearchableProvider[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const currentLocation = useCurrentLocation();
+
+  async function runProviderSearch(searchText: string, searchNearMe: boolean) {
+    setSearching(true);
+    setSearchError('');
+    setProviders([]);
+    setHasSearched(false);
+
+    try {
+      let coordinates = null;
+      if (searchNearMe) {
+        coordinates =
+          currentLocation.coordinates ?? (await currentLocation.refresh()).coordinates;
+      }
+      const results = await searchProviders(searchText, coordinates);
+      setProviders(results);
+      setHasSearched(true);
+    } catch (failure) {
+      setSearchError(
+        failure instanceof Error ? failure.message : 'Unable to search for providers.'
+      );
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void runProviderSearch(search, nearMe);
+  }
+
+  function handleNearMeToggle() {
+    const nextNearMe = !nearMe;
+    setNearMe(nextNearMe);
+    if (nextNearMe || hasSearched) {
+      void runProviderSearch(search, nextNearMe);
+    }
+  }
 
   return (
     <main className="bg-slate-950 text-white">
@@ -49,7 +95,11 @@ export default function HomePage() {
             id="ai-estimate"
             className="mx-auto mt-5 max-w-4xl rounded-[1.6rem] bg-white p-2 shadow-2xl shadow-black/30 sm:rounded-full"
           >
-            <div role="search" className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <form
+              onSubmit={handleSearchSubmit}
+              role="search"
+              className="flex flex-col gap-2 sm:flex-row sm:items-center"
+            >
               <label htmlFor="home-service-search" className="sr-only">
                 Describe the home service you need
               </label>
@@ -60,6 +110,7 @@ export default function HomePage() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
+                  maxLength={160}
                   placeholder="Fix leaking kitchen sink in Itahari..."
                   className="min-w-0 flex-1 bg-transparent py-3 text-base text-slate-800 outline-none placeholder:text-slate-500 sm:py-3.5"
                 />
@@ -69,7 +120,8 @@ export default function HomePage() {
                 <button
                   type="button"
                   aria-pressed={nearMe}
-                  onClick={() => setNearMe(!nearMe)}
+                  onClick={handleNearMeToggle}
+                  disabled={searching}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-4"
                 >
                   <MapPin size={18} aria-hidden="true" />
@@ -88,14 +140,22 @@ export default function HomePage() {
                   </span>
                 </button>
                 <button
-                  type="button"
+                  type="submit"
+                  disabled={searching}
                   className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#2148b5] px-5 text-sm font-bold text-white shadow-lg shadow-blue-950/25 transition hover:bg-blue-800 sm:px-6 sm:text-base"
                 >
-                  <Zap size={18} fill="currentColor" aria-hidden="true" />
-                  Find taskers
+                  {searching ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-white/40 border-t-white"
+                    />
+                  ) : (
+                    <Zap size={18} fill="currentColor" aria-hidden="true" />
+                  )}
+                  {searching ? 'Searching...' : 'Find taskers'}
                 </button>
               </div>
-            </div>
+            </form>
           </div>
 
           <div id="providers" className="mt-3 flex flex-wrap items-center justify-center gap-2">
@@ -111,6 +171,78 @@ export default function HomePage() {
               </button>
             ))}
           </div>
+
+          {(searching || hasSearched || searchError) && (
+            <section
+              id="provider-results"
+              aria-labelledby="provider-results-title"
+              className="mx-auto mt-6 max-w-5xl scroll-mt-24 text-left"
+            >
+              <div className="rounded-2xl border border-white/20 bg-slate-950/55 p-4 shadow-xl backdrop-blur-md sm:p-6">
+                <h2 id="provider-results-title" className="text-xl font-bold text-white">
+                  {nearMe ? 'Providers near you' : 'Matching providers'}
+                </h2>
+                {searching && (
+                  <p role="status" className="mt-3 text-sm text-blue-100">
+                    Searching verified providers...
+                  </p>
+                )}
+                {searchError && (
+                  <p role="alert" className="mt-3 rounded-xl bg-red-950/60 p-3 text-sm text-red-100">
+                    {searchError}
+                  </p>
+                )}
+                {hasSearched && providers.length === 0 && (
+                  <p className="mt-3 text-sm text-blue-100">
+                    No matching providers found. Try a broader search.
+                  </p>
+                )}
+                {providers.length > 0 && (
+                  <>
+                    <p className="mt-2 text-sm text-blue-100">
+                      Showing {providers.length} provider{providers.length === 1 ? '' : 's'}
+                      {providers.length === 30 ? ' (maximum 30)' : ''}.
+                    </p>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {providers.map((provider) => (
+                        <article
+                          key={provider.id}
+                          className="rounded-2xl border border-white/15 bg-white p-4 text-slate-800 shadow-lg"
+                        >
+                          <div className="flex items-center gap-3">
+                            <ProviderAvatar
+                              name={provider.name}
+                              photoUrl={resolveImageUrl(provider.profile_pic)}
+                              className="h-12 w-12 shrink-0 text-sm"
+                            />
+                            <div className="min-w-0">
+                              <h3 className="truncate font-bold">{provider.name}</h3>
+                              <p className="truncate text-sm text-[#2148b5]">
+                                {provider.category_name}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                            <span className="inline-flex items-center gap-1">
+                              <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+                              {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
+                              {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                            </span>
+                            {nearMe && provider.distance_km !== null && (
+                              <span>{provider.distance_km.toFixed(1)} km away</span>
+                            )}
+                          </div>
+                          <p className="mt-2 truncate text-xs text-slate-500">
+                            {provider.location || 'Location not listed'}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </section>
+          )}
 
           <div
             id="how-it-works"

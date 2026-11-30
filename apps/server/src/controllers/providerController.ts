@@ -1,4 +1,4 @@
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
@@ -38,6 +38,70 @@ const profileSchema = z.object({
 });
 
 const availabilitySchema = z.object({ is_available: z.boolean() });
+const providerSearchSchema = z
+  .object({
+    search: z.string().trim().max(160).optional().default(''),
+    latitude: z.coerce.number().min(-90).max(90).optional(),
+    longitude: z.coerce.number().min(-180).max(180).optional()
+  })
+  .superRefine((query, context) => {
+    if ((query.latitude === undefined) !== (query.longitude === undefined)) {
+      context.addIssue({
+        code: 'custom',
+        path: [query.latitude === undefined ? 'latitude' : 'longitude'],
+        message: 'Latitude and longitude must be provided together.'
+      });
+    }
+  });
+
+const providerSearchStopWords = new Set([
+  'a',
+  'an',
+  'and',
+  'for',
+  'in',
+  'me',
+  'my',
+  'near',
+  'of',
+  'the',
+  'to',
+  'with',
+  'fix',
+  'service',
+  'services'
+]);
+
+const providerSearchAliases = [
+  {
+    pattern: /\b(?:plumb\w*|tap|taps|sink|leak\w*|pipe|water)\b/i,
+    terms: ['plumber', 'plumbing', 'tap', 'sink', 'pipe', 'water']
+  },
+  {
+    pattern: /\b(?:electric\w*|wiring|wire|light|fan)\b/i,
+    terms: ['electrician', 'electrical', 'wiring', 'wire', 'light', 'fan']
+  },
+  {
+    pattern: /\b(?:clean\w*|housekeep\w*|maid)\b/i,
+    terms: ['cleaner', 'cleaning', 'housekeeping', 'maid']
+  },
+  {
+    pattern: /\b(?:bridal|makeup|beauty|salon)\b/i,
+    terms: ['bridal', 'makeup', 'beauty', 'salon']
+  }
+];
+
+function getProviderSearchTerms(search: string): string[] {
+  const normalizedSearch = search.toLocaleLowerCase();
+  const words = normalizedSearch
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 1 && !providerSearchStopWords.has(word));
+  const aliases = providerSearchAliases
+    .filter((alias) => alias.pattern.test(normalizedSearch))
+    .flatMap((alias) => alias.terms);
+  return [...new Set([...words, ...aliases])].slice(0, 20);
+}
 
 function getUploadedFiles(req: AuthenticatedRequest): Record<string, Express.Multer.File[]> {
   return req.files && !Array.isArray(req.files) ? req.files : {};
@@ -48,6 +112,91 @@ function getUploadedImage(
   fieldName: string
 ): Express.Multer.File | undefined {
   return files[fieldName]?.[0];
+}
+
+export async function searchPublicProviders(req: Request, res: Response): Promise<void> {
+  const query = providerSearchSchema.parse(req.query);
+  const searchTerms = getProviderSearchTerms(query.search);
+  const result = await pool.query(
+    `
+    WITH provider_candidates AS (
+      SELECT
+        u.id,
+        COALESCE(NULLIF(u.name, ''), 'Service provider') AS name,
+        c.name AS category_name,
+        u.location,
+        u.profile_pic,
+        review_stats.average_rating,
+        review_stats.total_reviews,
+        CASE
+          WHEN $2::double precision IS NOT NULL
+            AND u.latitude IS NOT NULL
+            AND u.longitude IS NOT NULL
+          THEN 6371 * 2 * ASIN(SQRT(LEAST(
+            1::double precision,
+            POWER(SIN(RADIANS(u.latitude::double precision - $2::double precision) / 2), 2)
+            + COS(RADIANS($2::double precision))
+              * COS(RADIANS(u.latitude::double precision))
+              * POWER(SIN(RADIANS(u.longitude::double precision - $3::double precision) / 2), 2)
+          )))
+          ELSE NULL
+        END AS distance_km,
+        CONCAT_WS(' ', u.name, c.name, c.description, u.location) AS search_text
+      FROM public.users AS u
+      JOIN public.provider_citizenship AS citizenship
+        ON citizenship.user_id = u.id
+        AND citizenship.verification_status = 'approved'
+      JOIN public.categories AS c
+        ON c.id = u.category_id
+        AND c.is_active = TRUE
+      LEFT JOIN LATERAL (
+        SELECT
+          COALESCE(AVG(reviews.rating), 0)::double precision AS average_rating,
+          COUNT(*)::int AS total_reviews
+        FROM public.provider_reviews AS reviews
+        WHERE reviews.provider_id = u.id
+      ) AS review_stats ON TRUE
+      WHERE u.role = 'provider'
+        AND u.is_available = TRUE
+        AND u.is_email_verified = TRUE
+        AND u.is_blocked = FALSE
+        AND u.is_deleted = FALSE
+    ),
+    matched_providers AS (
+      SELECT
+        candidates.*,
+        (
+          SELECT COUNT(*)::int
+          FROM unnest($1::text[]) AS query_terms(term)
+          WHERE candidates.search_text ILIKE '%' || query_terms.term || '%'
+        ) AS match_count
+      FROM provider_candidates AS candidates
+    )
+    SELECT
+      id,
+      name,
+      category_name,
+      location,
+      profile_pic,
+      average_rating,
+      total_reviews,
+      distance_km
+    FROM matched_providers
+    WHERE cardinality($1::text[]) = 0 OR match_count > 0
+    ORDER BY
+      CASE
+        WHEN $2::double precision IS NOT NULL THEN distance_km
+      END ASC NULLS LAST,
+      match_count DESC,
+      distance_km ASC NULLS LAST,
+      average_rating DESC,
+      total_reviews DESC,
+      name ASC
+    LIMIT 30
+    `,
+    [searchTerms, query.latitude ?? null, query.longitude ?? null]
+  );
+  res.json({ providers: result.rows });
 }
 
 export async function updateProviderProfile(

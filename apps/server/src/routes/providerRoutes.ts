@@ -3,6 +3,7 @@ import { me, type AuthenticatedRequest } from '../controllers/authController.js'
 import {
   getProviderCitizenshipImage,
   reuploadProviderCitizenship,
+  searchPublicProviders,
   updateProviderAvailability,
   updateProviderProfile
 } from '../controllers/providerController.js';
@@ -27,6 +28,7 @@ function asyncHandler(
   };
 }
 
+router.get('/directory', asyncHandler(searchPublicProviders));
 router.get('/profile', authMiddleware, requireRole('provider'), asyncHandler(me));
 router.patch(
   '/profile',
