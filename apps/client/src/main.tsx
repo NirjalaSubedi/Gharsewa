@@ -6,6 +6,7 @@ import HomePage from './taker/pages/HomePage.js';
 import SignInPage from './pages/SignInPage.js';
 import AdminDashboard from './admin/pages/AdminDashboard.js';
 import ProviderDashboard from './providers/ProviderDashboard.js';
+import ProviderProfilePage from './providers/ProviderProfilePage.js';
 
 function getStoredRole(): string | null {
   const token = localStorage.getItem('gharsewaToken');
@@ -35,6 +36,10 @@ function App() {
 
   if (window.location.pathname === '/admin') {
     return <AdminDashboard />;
+  }
+
+  if (window.location.pathname === '/provider/profile') {
+    return <ProviderProfilePage />;
   }
 
   if (window.location.pathname.startsWith('/provider')) {

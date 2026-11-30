@@ -87,10 +87,14 @@ export default function ProviderHeader({
 
         <div className="ml-auto flex items-center gap-2">
           {renderAvailabilityToggle()}
-          <ProviderAvatar
-            profile={profile}
-            className="h-10 w-10 text-sm"
-          />
+          <a
+            href="/provider/profile"
+            aria-label="View profile details"
+            title="View profile details"
+            className="rounded-full focus:outline-none focus:ring-2 focus:ring-[#2148b5] focus:ring-offset-2"
+          >
+            <ProviderAvatar profile={profile} className="h-10 w-10 text-sm" />
+          </a>
           <span className="max-w-24 min-w-0 sm:max-w-40">
             <span className="block truncate text-[11px] font-semibold text-slate-800 xl:text-sm">
               {displayName}
