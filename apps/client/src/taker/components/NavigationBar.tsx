@@ -22,13 +22,6 @@ function isUserProfile(value: unknown): value is UserProfile {
   );
 }
 
-const links = [
-  { label: 'Services', href: '#services' },
-  { label: 'AI Estimate', href: '#ai-estimate' },
-  { label: 'Providers', href: '#providers' },
-  { label: 'How it works', href: '#how-it-works' }
-];
-
 export default function NavigationBar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [authToken, setAuthToken] = useState(() => localStorage.getItem('gharsewaToken'));
@@ -288,11 +281,6 @@ export default function NavigationBar() {
 
         <nav className="hidden items-center gap-6 text-base font-semibold text-slate-700 lg:flex">
           {renderLocationSelector()}
-          {links.map((link) => (
-            <a key={link.label} href={link.href} className="transition hover:text-[#2148b5]">
-              {link.label}
-            </a>
-          ))}
           {authToken ? (
             <>
               <a
@@ -344,16 +332,6 @@ export default function NavigationBar() {
         <nav className="border-t border-slate-200 px-4 py-2 lg:hidden">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-1">
             {renderLocationSelector(true)}
-            {links.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="rounded-lg px-3 py-2 font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#2148b5]"
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </a>
-            ))}
             {authToken ? (
               <>
                 <a
