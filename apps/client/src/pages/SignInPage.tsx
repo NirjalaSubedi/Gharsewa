@@ -1,6 +1,6 @@
 import { BriefcaseBusiness, House, MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { registerAccount } from '../services/authService.js';
+import { getRegistrationCategories, registerAccount, type ProviderCategory } from '../services/authService.js';
 
 type UserRole = 'taker' | 'provider' | 'admin';
 type Coordinates = { latitude: number; longitude: number };
@@ -83,7 +83,7 @@ function requireProviderCitizenshipFiles(
 export default function SignInPage() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [signupStep, setSignupStep] = useState<'role' | 'details' | 'verify' | 'complete' | null>(null);
-  const [registrationDetailsStep, setRegistrationDetailsStep] = useState<1 | 2 | 3 | 4>(1);
+  const [registrationDetailsStep, setRegistrationDetailsStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
@@ -97,6 +97,11 @@ export default function SignInPage() {
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
   const profilePhotoInput = useRef<HTMLInputElement>(null);
+  const [providerCategories, setProviderCategories] = useState<ProviderCategory[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [categoryLoadError, setCategoryLoadError] = useState('');
+  const [categoryLoadAttempt, setCategoryLoadAttempt] = useState(0);
   const [citizenshipFront, setCitizenshipFront] = useState<File | null>(null);
   const [citizenshipBack, setCitizenshipBack] = useState<File | null>(null);
   const [citizenshipFrontPreview, setCitizenshipFrontPreview] = useState<string | null>(null);
@@ -159,6 +164,47 @@ export default function SignInPage() {
       controller.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (
+      signupStep !== 'details' ||
+      selectedRole !== 'provider' ||
+      registrationDetailsStep !== 3
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setIsLoadingCategories(true);
+    setCategoryLoadError('');
+
+    void getRegistrationCategories(controller.signal)
+      .then((categories) => {
+        if (!active) return;
+        setProviderCategories(categories);
+        setSelectedCategoryId((current) =>
+          categories.some((category) => String(category.id) === current) ? current : ''
+        );
+      })
+      .catch((categoryFailure) => {
+        if (active && !(categoryFailure instanceof Error && categoryFailure.name === 'AbortError')) {
+          setCategoryLoadError(
+            categoryFailure instanceof Error
+              ? categoryFailure.message
+              : 'Unable to load provider categories.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingCategories(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [signupStep, selectedRole, registrationDetailsStep, categoryLoadAttempt]);
 
   useEffect(() => {
     if (!profilePhoto) {
@@ -266,6 +312,10 @@ export default function SignInPage() {
       setRegistrationDetailsStep(4);
       return;
     }
+    if (registrationDetailsStep === 4 && selectedRole === 'provider') {
+      setRegistrationDetailsStep(5);
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -274,6 +324,7 @@ export default function SignInPage() {
         email: signupEmail,
         password: signupPassword,
         role: selectedRole,
+        ...(selectedRole === 'provider' ? { categoryId: Number(selectedCategoryId) } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),
         ...(coordinates ? { coordinates } : {}),
         ...(profilePhoto ? { profilePhoto } : {}),
@@ -352,6 +403,7 @@ export default function SignInPage() {
                 onClick={() => {
                   setSelectedRole('taker');
                   setRegistrationDetailsStep(1);
+                  setSelectedCategoryId('');
                   setSignupStep('details');
                   setError('');
                 }}
@@ -385,6 +437,7 @@ export default function SignInPage() {
               type="button"
               onClick={() => {
                 setRegistrationDetailsStep(1);
+                setSelectedCategoryId('');
                 setProfilePhoto(null);
                 setCitizenshipFront(null);
                 setCitizenshipBack(null);
@@ -399,21 +452,27 @@ export default function SignInPage() {
               Change account type
             </button>
             <h1 className="text-2xl font-bold text-slate-900">
-              {selectedRole === 'provider' && registrationDetailsStep === 4
+              {selectedRole === 'provider' && registrationDetailsStep === 5
                 ? 'Citizenship details'
                 : registrationDetailsStep === 2
                   ? 'Your location'
-                  : registrationDetailsStep === 3
+                  : selectedRole === 'provider' && registrationDetailsStep === 3
+                    ? 'Service category'
+                    : (selectedRole === 'provider' && registrationDetailsStep === 4) ||
+                        (selectedRole === 'taker' && registrationDetailsStep === 3)
                     ? 'Profile photo'
                     : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              {`Step ${registrationDetailsStep} of ${selectedRole === 'provider' ? 4 : 3}: ${
+              {`Step ${registrationDetailsStep} of ${selectedRole === 'provider' ? 5 : 3}: ${
                 registrationDetailsStep === 1
                   ? 'Enter your account details.'
                   : registrationDetailsStep === 2
                     ? 'Add your location.'
-                    : registrationDetailsStep === 3
+                    : selectedRole === 'provider' && registrationDetailsStep === 3
+                      ? 'Choose the service category you provide.'
+                      : (selectedRole === 'provider' && registrationDetailsStep === 4) ||
+                          (selectedRole === 'taker' && registrationDetailsStep === 3)
                       ? 'Add a profile photo (optional).'
                       : 'Upload both sides of your citizenship document.'
               }`}
@@ -425,7 +484,13 @@ export default function SignInPage() {
                   type="button"
                   onClick={() => {
                     setRegistrationDetailsStep(
-                      registrationDetailsStep === 4 ? 3 : registrationDetailsStep === 3 ? 2 : 1
+                      registrationDetailsStep === 5
+                        ? 4
+                        : registrationDetailsStep === 4
+                          ? 3
+                          : registrationDetailsStep === 3
+                            ? 2
+                            : 1
                     );
                     setError('');
                   }}
@@ -518,7 +583,53 @@ export default function SignInPage() {
                 </>
               )}
 
-              {registrationDetailsStep === 3 && (
+              {selectedRole === 'provider' && registrationDetailsStep === 3 && (
+                <section className="mt-5 space-y-3">
+                  <label htmlFor="signup-category" className="block text-sm font-medium text-slate-700">
+                    Service category
+                  </label>
+                  <select
+                    id="signup-category"
+                    required
+                    value={selectedCategoryId}
+                    disabled={isLoadingCategories || providerCategories.length === 0}
+                    onChange={(event) => {
+                      setSelectedCategoryId(event.target.value);
+                      setError('');
+                    }}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[#2148b5] disabled:bg-slate-100"
+                  >
+                    <option value="">
+                      {isLoadingCategories ? 'Loading categories...' : 'Select a service category'}
+                    </option>
+                    {providerCategories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  {categoryLoadError && (
+                    <div role="alert" className="text-sm text-red-600">
+                      <p>{categoryLoadError}</p>
+                      <button
+                        type="button"
+                        onClick={() => setCategoryLoadAttempt((attempt) => attempt + 1)}
+                        className="mt-1 font-medium text-[#2148b5] hover:underline"
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!isLoadingCategories && !categoryLoadError && providerCategories.length === 0 && (
+                    <p role="status" className="text-sm text-slate-600">
+                      No service categories are available yet.
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {((selectedRole === 'provider' && registrationDetailsStep === 4) ||
+                (selectedRole === 'taker' && registrationDetailsStep === 3)) && (
                 <section className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Profile photo</h2>
@@ -571,7 +682,7 @@ export default function SignInPage() {
                 </section>
               )}
 
-              {selectedRole === 'provider' && registrationDetailsStep === 4 && (
+              {selectedRole === 'provider' && registrationDetailsStep === 5 && (
                 <section
                   className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4"
                 >
@@ -683,12 +794,17 @@ export default function SignInPage() {
 
               <button
                 type="submit"
-                disabled={isSubmitting || isLocating}
+                disabled={
+                  isSubmitting ||
+                  isLocating ||
+                  (selectedRole === 'provider' && registrationDetailsStep === 3 &&
+                    (isLoadingCategories || providerCategories.length === 0))
+                }
                 className="mt-5 w-full rounded-lg bg-[#2148b5] px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Creating account...'
-                  : registrationDetailsStep < (selectedRole === 'provider' ? 4 : 3)
+                  : registrationDetailsStep < (selectedRole === 'provider' ? 5 : 3)
                     ? 'Next'
                     : 'Create account'}
               </button>
@@ -788,6 +904,7 @@ export default function SignInPage() {
                   setSignupEmail('');
                   setSignupPassword('');
                   setConfirmPassword('');
+                  setSelectedCategoryId('');
                   setLocation('');
                   locationEdited.current = false;
                   setCoordinates(null);

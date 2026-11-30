@@ -5,6 +5,7 @@ type RegisterAccountInput = {
   email: string;
   password: string;
   role: UserRole;
+  categoryId?: number;
   location?: string;
   coordinates?: Coordinates;
   profilePhoto?: File;
@@ -12,10 +13,51 @@ type RegisterAccountInput = {
   citizenshipBack?: File;
 };
 
+export type ProviderCategory = {
+  id: number;
+  name: string;
+};
+
+function isProviderCategoriesResponse(value: unknown): value is { categories: ProviderCategory[] } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'categories' in value &&
+    Array.isArray(value.categories) &&
+    value.categories.every(
+      (category) =>
+        typeof category === 'object' &&
+        category !== null &&
+        'id' in category &&
+        typeof category.id === 'number' &&
+        'name' in category &&
+        typeof category.name === 'string'
+    )
+  );
+}
+
 function getApiError(value: unknown, fallback: string): string {
   return typeof value === 'object' && value !== null && 'error' in value
     ? String(value.error)
     : fallback;
+}
+
+export async function getRegistrationCategories(signal?: AbortSignal): Promise<ProviderCategory[]> {
+  const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
+  const response = await fetch(`${apiBaseUrl}/api/auth/categories`, {
+    credentials: 'include',
+    signal
+  });
+  const payload: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new Error(getApiError(payload, 'Unable to load provider categories'));
+  }
+  if (!isProviderCategoriesResponse(payload)) {
+    throw new Error('Invalid categories response from the server');
+  }
+
+  return payload.categories;
 }
 
 export async function registerAccount(input: RegisterAccountInput): Promise<{ email: string }> {
@@ -24,6 +66,12 @@ export async function registerAccount(input: RegisterAccountInput): Promise<{ em
   formData.append('password', input.password);
   formData.append('role', input.role);
 
+  if (input.role === 'provider') {
+    if (!input.categoryId) {
+      throw new Error('Select a category before creating a provider account.');
+    }
+    formData.append('category_id', String(input.categoryId));
+  }
   if (input.location) formData.append('location', input.location);
   if (input.coordinates) {
     formData.append('latitude', String(input.coordinates.latitude));
