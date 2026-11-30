@@ -5,7 +5,8 @@ import { pool } from '../config/db.js';
 
 const migrationFiles = [
   '001_provider_citizenship.sql',
-  '002_admin_account_controls.sql'
+  '002_admin_account_controls.sql',
+  '003_profile_photo.sql'
 ];
 const client = await pool.connect();
 

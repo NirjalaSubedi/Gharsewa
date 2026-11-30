@@ -7,6 +7,7 @@ type RegisterAccountInput = {
   role: UserRole;
   location?: string;
   coordinates?: Coordinates;
+  profilePhoto?: File;
   citizenshipFront?: File;
   citizenshipBack?: File;
 };
@@ -28,6 +29,7 @@ export async function registerAccount(input: RegisterAccountInput): Promise<{ em
     formData.append('latitude', String(input.coordinates.latitude));
     formData.append('longitude', String(input.coordinates.longitude));
   }
+  if (input.profilePhoto) formData.append('profile_photo', input.profilePhoto);
   if (input.role === 'provider') {
     if (!input.citizenshipFront || !input.citizenshipBack) {
       throw new Error('Both citizenship photos are required for provider registration.');

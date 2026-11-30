@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   login,
+  getProfilePhoto,
   me,
   register,
   verifyEmail,
@@ -11,6 +12,7 @@ import { providerCitizenshipUpload } from '../middleware/providerCitizenshipUplo
 
 const router = Router();
 
+router.get('/profile-photo/:filename', getProfilePhoto);
 router.post('/register', providerCitizenshipUpload, register);
 router.post('/verify-email', verifyEmail);
 router.post('/verify-otp', verifyOtp);

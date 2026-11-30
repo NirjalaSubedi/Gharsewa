@@ -83,16 +83,20 @@ function requireProviderCitizenshipFiles(
 export default function SignInPage() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [signupStep, setSignupStep] = useState<'role' | 'details' | 'verify' | 'complete' | null>(null);
-  const [providerDetailsStep, setProviderDetailsStep] = useState<1 | 2>(1);
+  const [registrationDetailsStep, setRegistrationDetailsStep] = useState<1 | 2 | 3 | 4>(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [location, setLocation] = useState('');
   const locationEdited = useRef(false);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
+  const profilePhotoInput = useRef<HTMLInputElement>(null);
   const [citizenshipFront, setCitizenshipFront] = useState<File | null>(null);
   const [citizenshipBack, setCitizenshipBack] = useState<File | null>(null);
   const [citizenshipFrontPreview, setCitizenshipFrontPreview] = useState<string | null>(null);
@@ -155,6 +159,17 @@ export default function SignInPage() {
       controller.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!profilePhoto) {
+      setProfilePhotoPreview(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(profilePhoto);
+    setProfilePhotoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [profilePhoto]);
 
   useEffect(() => {
     if (!citizenshipFront) {
@@ -235,8 +250,20 @@ export default function SignInPage() {
     }
     setError('');
     setLocationError('');
-    if (selectedRole === 'provider' && providerDetailsStep === 1) {
-      setProviderDetailsStep(2);
+    if (registrationDetailsStep === 1) {
+      if (signupPassword !== confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+      setRegistrationDetailsStep(2);
+      return;
+    }
+    if (registrationDetailsStep === 2) {
+      setRegistrationDetailsStep(3);
+      return;
+    }
+    if (registrationDetailsStep === 3 && selectedRole === 'provider') {
+      setRegistrationDetailsStep(4);
       return;
     }
 
@@ -249,6 +276,7 @@ export default function SignInPage() {
         role: selectedRole,
         ...(location.trim() ? { location: location.trim() } : {}),
         ...(coordinates ? { coordinates } : {}),
+        ...(profilePhoto ? { profilePhoto } : {}),
         ...(selectedRole === 'provider'
           ? requireProviderCitizenshipFiles(citizenshipFront, citizenshipBack)
           : {})
@@ -323,7 +351,7 @@ export default function SignInPage() {
                 type="button"
                 onClick={() => {
                   setSelectedRole('taker');
-                  setProviderDetailsStep(1);
+                  setRegistrationDetailsStep(1);
                   setSignupStep('details');
                   setError('');
                 }}
@@ -338,7 +366,7 @@ export default function SignInPage() {
                 type="button"
                 onClick={() => {
                   setSelectedRole('provider');
-                  setProviderDetailsStep(1);
+                  setRegistrationDetailsStep(1);
                   setSignupStep('details');
                   setError('');
                 }}
@@ -356,9 +384,11 @@ export default function SignInPage() {
             <button
               type="button"
               onClick={() => {
-                setProviderDetailsStep(1);
+                setRegistrationDetailsStep(1);
+                setProfilePhoto(null);
                 setCitizenshipFront(null);
                 setCitizenshipBack(null);
+                if (profilePhotoInput.current) profilePhotoInput.current.value = '';
                 if (citizenshipFrontInput.current) citizenshipFrontInput.current.value = '';
                 if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
                 setSignupStep('role');
@@ -369,33 +399,43 @@ export default function SignInPage() {
               Change account type
             </button>
             <h1 className="text-2xl font-bold text-slate-900">
-              {selectedRole === 'provider' && providerDetailsStep === 2
+              {selectedRole === 'provider' && registrationDetailsStep === 4
                 ? 'Citizenship details'
-                : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`}
+                : registrationDetailsStep === 2
+                  ? 'Your location'
+                  : registrationDetailsStep === 3
+                    ? 'Profile photo'
+                    : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              {selectedRole === 'provider'
-                ? providerDetailsStep === 1
-                  ? 'Step 1 of 2: Enter your account details.'
-                  : 'Step 2 of 2: Upload both sides of your citizenship document.'
-                : 'Enter your details to get started.'}
+              {`Step ${registrationDetailsStep} of ${selectedRole === 'provider' ? 4 : 3}: ${
+                registrationDetailsStep === 1
+                  ? 'Enter your account details.'
+                  : registrationDetailsStep === 2
+                    ? 'Add your location.'
+                    : registrationDetailsStep === 3
+                      ? 'Add a profile photo (optional).'
+                      : 'Upload both sides of your citizenship document.'
+              }`}
             </p>
 
             <form onSubmit={handleRegister} className="mt-6">
-              {selectedRole === 'provider' && providerDetailsStep === 2 && (
+              {registrationDetailsStep > 1 && (
                 <button
                   type="button"
                   onClick={() => {
-                    setProviderDetailsStep(1);
+                    setRegistrationDetailsStep(
+                      registrationDetailsStep === 4 ? 3 : registrationDetailsStep === 3 ? 2 : 1
+                    );
                     setError('');
                   }}
                   className="mb-4 text-sm font-medium text-[#2148b5] hover:underline"
                 >
-                  Back to account details
+                  Back
                 </button>
               )}
 
-              {(selectedRole === 'taker' || providerDetailsStep === 1) && (
+              {registrationDetailsStep === 1 && (
                 <>
                   <label htmlFor="signup-email" className="block text-sm font-medium text-slate-700">
                     Email
@@ -425,7 +465,25 @@ export default function SignInPage() {
                     onChange={(event) => setSignupPassword(event.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
                   />
+                  <label htmlFor="signup-confirm-password" className="mt-4 block text-sm font-medium text-slate-700">
+                    Re-enter your password
+                  </label>
+                  <input
+                    id="signup-confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={72}
+                    required
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                  />
+                </>
+              )}
 
+              {registrationDetailsStep === 2 && (
+                <>
                   <label htmlFor="signup-location" className="mt-4 block text-sm font-medium text-slate-700">
                     Location <span className="font-normal text-slate-500">(optional)</span>
                   </label>
@@ -460,9 +518,61 @@ export default function SignInPage() {
                 </>
               )}
 
-              {selectedRole === 'provider' && (
+              {registrationDetailsStep === 3 && (
+                <section className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">Profile photo</h2>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      Choose an image up to 5 MB. You can skip this step.
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="signup-profile-photo" className="block text-sm font-medium text-slate-700">
+                      Profile Photo
+                    </label>
+                    <input
+                      ref={profilePhotoInput}
+                      id="signup-profile-photo"
+                      type="file"
+                      accept="image/*"
+                      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                        const file = event.target.files?.[0] ?? null;
+                        if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+                          setError('Choose an image file no larger than 5 MB.');
+                          event.target.value = '';
+                          return;
+                        }
+                        setError('');
+                        setProfilePhoto(file);
+                      }}
+                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#2148b5] hover:file:bg-blue-100 focus:border-[#2148b5] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                    {profilePhotoPreview && (
+                      <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
+                        <img
+                          src={profilePhotoPreview}
+                          alt="Profile photo preview"
+                          className="h-20 w-20 rounded-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => {
+                            setProfilePhoto(null);
+                            if (profilePhotoInput.current) profilePhotoInput.current.value = '';
+                          }}
+                          className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
+                        >
+                          Remove photo
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {selectedRole === 'provider' && registrationDetailsStep === 4 && (
                 <section
-                  hidden={providerDetailsStep !== 2}
                   className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4"
                 >
                   <div>
@@ -482,7 +592,6 @@ export default function SignInPage() {
                       type="file"
                       accept="image/*"
                       required
-                      disabled={providerDetailsStep !== 2}
                       onChange={(event: ChangeEvent<HTMLInputElement>) => {
                         const file = event.target.files?.[0] ?? null;
                         if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
@@ -530,7 +639,6 @@ export default function SignInPage() {
                       type="file"
                       accept="image/*"
                       required
-                      disabled={providerDetailsStep !== 2}
                       onChange={(event: ChangeEvent<HTMLInputElement>) => {
                         const file = event.target.files?.[0] ?? null;
                         if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
@@ -580,7 +688,7 @@ export default function SignInPage() {
               >
                 {isSubmitting
                   ? 'Creating account...'
-                  : selectedRole === 'provider' && providerDetailsStep === 1
+                  : registrationDetailsStep < (selectedRole === 'provider' ? 4 : 3)
                     ? 'Next'
                     : 'Create account'}
               </button>
@@ -673,18 +781,21 @@ export default function SignInPage() {
                 type="button"
                 onClick={() => {
                   setSelectedRole(null);
-                  setProviderDetailsStep(1);
+                  setRegistrationDetailsStep(1);
                   setSignupStep('role');
                   setError('');
                   setSuccessMessage('');
                   setSignupEmail('');
                   setSignupPassword('');
+                  setConfirmPassword('');
                   setLocation('');
                   locationEdited.current = false;
                   setCoordinates(null);
                   setLocationError('');
+                  setProfilePhoto(null);
                   setCitizenshipFront(null);
                   setCitizenshipBack(null);
+                  if (profilePhotoInput.current) profilePhotoInput.current.value = '';
                   if (citizenshipFrontInput.current) citizenshipFrontInput.current.value = '';
                   if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
                   setOtp('');

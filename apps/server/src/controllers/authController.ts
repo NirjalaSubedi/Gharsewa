@@ -12,6 +12,11 @@ import {
   removeCitizenshipImageByUrl,
   storeCitizenshipImage
 } from '../services/providerCitizenshipStorage.js';
+import {
+  readProfilePhoto,
+  removeProfilePhoto,
+  storeProfilePhoto
+} from '../services/profilePhotoStorage.js';
 
 export type UserRole = 'taker' | 'provider' | 'admin';
 
@@ -50,6 +55,10 @@ const registerSchema = z
     }
 
   });
+
+const profilePhotoSchema = z.custom<Express.Multer.File>(isUploadedFile, {
+  message: 'Profile photo must be an image no larger than 5 MB.'
+});
 
 function isUploadedFile(value: unknown): value is Express.Multer.File {
   if (typeof value !== 'object' || value === null) return false;
@@ -129,14 +138,20 @@ function createToken(user: AuthUserPayload): string {
 export async function register(req: Request, res: Response): Promise<void> {
   const body = registerSchema.parse(req.body);
   const uploadedFiles = req.files as Record<string, Express.Multer.File[]> | undefined;
-  const hasUploadedFiles = Object.values(uploadedFiles ?? {}).some((files) => files.length > 0);
+  const hasCitizenshipFiles = Boolean(
+    uploadedFiles?.citizenship_front?.length || uploadedFiles?.citizenship_back?.length
+  );
+  const uploadedProfilePhoto = uploadedFiles?.profile_photo?.[0];
+  const profilePhoto = uploadedProfilePhoto
+    ? profilePhotoSchema.parse(uploadedProfilePhoto)
+    : undefined;
   let providerFiles: z.infer<typeof providerFilesSchema> | undefined;
   if (body.role === 'provider') {
     providerFiles = providerFilesSchema.parse({
       citizenship_front: uploadedFiles?.citizenship_front?.[0],
       citizenship_back: uploadedFiles?.citizenship_back?.[0]
     });
-  } else if (hasUploadedFiles) {
+  } else if (hasCitizenshipFiles) {
     res.status(400).json({ error: 'Citizenship photos can only be uploaded for provider accounts.' });
     return;
   }
@@ -147,8 +162,13 @@ export async function register(req: Request, res: Response): Promise<void> {
         fileTypeFromBuffer(providerFiles.citizenship_back.buffer)
       ])
     : [];
+  const profilePhotoType = profilePhoto ? await fileTypeFromBuffer(profilePhoto.buffer) : undefined;
   if (detectedTypes.some((type) => !type || !type.mime.startsWith('image/'))) {
     res.status(400).json({ error: 'Both citizenship photos must contain valid image files.' });
+    return;
+  }
+  if (profilePhoto && (!profilePhotoType || !profilePhotoType.mime.startsWith('image/'))) {
+    res.status(400).json({ error: 'Profile photo must contain a valid image file.' });
     return;
   }
 
@@ -156,6 +176,7 @@ export async function register(req: Request, res: Response): Promise<void> {
   const otp = crypto.randomInt(100000, 1000000).toString();
   const client = await pool.connect();
   const storedPaths: string[] = [];
+  const storedProfilePhotoPaths: string[] = [];
   let transactionStarted = false;
   try {
     await client.query('BEGIN');
@@ -189,6 +210,15 @@ export async function register(req: Request, res: Response): Promise<void> {
       ]
     );
     const userId = userResult.rows[0].id;
+
+    if (profilePhoto && profilePhotoType) {
+      const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, profilePhotoType.ext);
+      storedProfilePhotoPaths.push(storedPhoto.path);
+      await client.query(
+        'UPDATE public.users SET profile_photo_url = $2 WHERE id = $1',
+        [userId, storedPhoto.url]
+      );
+    }
 
     if (providerFiles && detectedTypes[0] && detectedTypes[1]) {
       const frontImage = await storeCitizenshipImage(
@@ -232,6 +262,13 @@ export async function register(req: Request, res: Response): Promise<void> {
         console.error('Failed to remove citizenship image after registration failure:', cleanupError);
       }
     }
+    for (const path of storedProfilePhotoPaths) {
+      try {
+        await removeProfilePhoto(path);
+      } catch (cleanupError) {
+        console.error('Failed to remove profile photo after registration failure:', cleanupError);
+      }
+    }
     if (
       typeof error === 'object' &&
       error !== null &&
@@ -256,6 +293,37 @@ export async function register(req: Request, res: Response): Promise<void> {
     message: 'Verification code sent to your email',
     email: body.email
   });
+}
+
+export async function getProfilePhoto(req: Request, res: Response): Promise<void> {
+  const filename = req.params.filename;
+  if (typeof filename !== 'string') {
+    res.status(400).json({ error: 'Invalid profile photo filename' });
+    return;
+  }
+
+  const url = `/api/auth/profile-photo/${filename}`;
+  const result = await pool.query(
+    'SELECT 1 FROM public.users WHERE profile_photo_url = $1',
+    [url]
+  );
+  if (!result.rowCount) {
+    res.status(404).json({ error: 'Profile photo not found' });
+    return;
+  }
+
+  const image = await readProfilePhoto(filename);
+  if (!image) {
+    res.status(404).json({ error: 'Profile photo not found' });
+    return;
+  }
+
+  const fileType = await fileTypeFromBuffer(image);
+  if (!fileType || !fileType.mime.startsWith('image/')) {
+    res.status(500).json({ error: 'Stored profile photo is invalid' });
+    return;
+  }
+  res.type(fileType.mime).send(image);
 }
 
 export async function verifyEmail(req: Request, res: Response): Promise<void> {
@@ -414,6 +482,7 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
       u.id,
       u.email,
       u.location,
+      u.profile_photo_url,
       u.latitude,
       u.longitude,
       u.role,
