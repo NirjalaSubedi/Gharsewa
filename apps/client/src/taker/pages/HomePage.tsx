@@ -205,8 +205,9 @@ export default function HomePage() {
                     </p>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {providers.map((provider) => (
-                        <article
+                        <a
                           key={provider.id}
+                          href={`/providers/${provider.id}`}
                           className="rounded-2xl border border-white/15 bg-white p-4 text-slate-800 shadow-lg"
                         >
                           <div className="flex items-center gap-3">
@@ -235,7 +236,7 @@ export default function HomePage() {
                           <p className="mt-2 truncate text-xs text-slate-500">
                             {provider.location || 'Location not listed'}
                           </p>
-                        </article>
+                        </a>
                       ))}
                     </div>
                   </>

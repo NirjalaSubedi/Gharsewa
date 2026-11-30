@@ -16,13 +16,22 @@ export type TakerProfile = {
 
 export type TakerConversation = {
   id: number | string;
+  provider_id: number;
   title: string;
   status: 'accepted' | 'in_progress' | 'completed';
   scheduled_at: string | null;
   created_at: string;
+  has_review: boolean;
   provider_name: string;
   provider_profile_pic: string | null;
   provider_location: string | null;
+};
+
+export type NewTakerBooking = {
+  provider_id: number;
+  task_description: string;
+  total_price: number;
+  scheduled_at: string;
 };
 
 export class TakerApiError extends Error {
@@ -59,12 +68,14 @@ function isTakerConversation(value: unknown): value is TakerConversation {
   return (
     isRecord(value) &&
     (typeof value.id === 'number' || typeof value.id === 'string') &&
+    typeof value.provider_id === 'number' &&
     typeof value.title === 'string' &&
     (value.status === 'accepted' ||
       value.status === 'in_progress' ||
       value.status === 'completed') &&
     isNullableString(value.scheduled_at) &&
     typeof value.created_at === 'string' &&
+    typeof value.has_review === 'boolean' &&
     typeof value.provider_name === 'string' &&
     isNullableString(value.provider_profile_pic) &&
     isNullableString(value.provider_location)
@@ -123,6 +134,34 @@ export async function fetchTakerBookings(token: string): Promise<TakerConversati
       value.bookings.every(isTakerConversation)
   );
   return response.bookings;
+}
+
+export async function createTakerBooking(
+  token: string,
+  booking: NewTakerBooking
+): Promise<void> {
+  await requestJson(
+    '/api/bookings',
+    token,
+    (value): value is { booking: Record<string, unknown> } =>
+      isRecord(value) && isRecord(value.booking),
+    { method: 'POST', body: JSON.stringify(booking) }
+  );
+}
+
+export async function submitTakerBookingReview(
+  token: string,
+  bookingId: number | string,
+  rating: number,
+  comment: string
+): Promise<void> {
+  await requestJson(
+    `/api/bookings/${bookingId}/review`,
+    token,
+    (value): value is { review: Record<string, unknown> } =>
+      isRecord(value) && isRecord(value.review),
+    { method: 'POST', body: JSON.stringify({ rating, comment }) }
+  );
 }
 
 export async function fetchTakerBookingMessages(

@@ -12,6 +12,21 @@ export type SearchableProvider = {
   distance_km: number | null;
 };
 
+export type ProviderPublicReview = {
+  id: number;
+  rating: number;
+  comment: string;
+  created_at: string;
+  customer_name: string;
+  customer_profile_pic: string | null;
+};
+
+export type PublicProviderDetails = Omit<SearchableProvider, 'distance_km'> & {
+  category_description: string | null;
+  is_available: boolean;
+  verification_status: 'approved';
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -35,6 +50,34 @@ function isSearchableProvider(value: unknown): value is SearchableProvider {
     typeof value.average_rating === 'number' &&
     typeof value.total_reviews === 'number' &&
     isNullableNumber(value.distance_km)
+  );
+}
+
+function isProviderPublicReview(value: unknown): value is ProviderPublicReview {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'number' &&
+    typeof value.rating === 'number' &&
+    typeof value.comment === 'string' &&
+    typeof value.created_at === 'string' &&
+    typeof value.customer_name === 'string' &&
+    isNullableString(value.customer_profile_pic)
+  );
+}
+
+function isPublicProviderDetails(value: unknown): value is PublicProviderDetails {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'number' &&
+    typeof value.name === 'string' &&
+    typeof value.category_name === 'string' &&
+    isNullableString(value.category_description) &&
+    isNullableString(value.location) &&
+    isNullableString(value.profile_pic) &&
+    typeof value.is_available === 'boolean' &&
+    value.verification_status === 'approved' &&
+    typeof value.average_rating === 'number' &&
+    typeof value.total_reviews === 'number'
   );
 }
 
@@ -66,4 +109,27 @@ export async function searchProviders(
     throw new Error('The server returned an invalid provider search response.');
   }
   return payload.providers;
+}
+
+export async function fetchProviderDetails(
+  id: number
+): Promise<{ provider: PublicProviderDetails; reviews: ProviderPublicReview[] }> {
+  const response = await fetch(`${apiBaseUrl}/api/provider/directory/${id}`);
+  const payload: unknown = await response.json();
+  if (!response.ok) {
+    const message =
+      isRecord(payload) && 'error' in payload
+        ? String(payload.error)
+        : `Unable to load provider details (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
+  if (
+    !isRecord(payload) ||
+    !isPublicProviderDetails(payload.provider) ||
+    !Array.isArray(payload.reviews) ||
+    !payload.reviews.every(isProviderPublicReview)
+  ) {
+    throw new Error('The server returned an invalid provider detail response.');
+  }
+  return { provider: payload.provider, reviews: payload.reviews };
 }

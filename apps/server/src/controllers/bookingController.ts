@@ -9,12 +9,9 @@ const bookingIdSchema = z.object({
 
 const createBookingSchema = z.object({
   provider_id: z.coerce.number().int().positive(),
-  title: z.string().trim().min(2).max(160),
-  description: z.string().trim().max(2000).default(''),
-  location: z.string().trim().min(2).max(255),
-  service_address: z.string().trim().min(3).max(500),
-  customer_phone: z.string().trim().min(5).max(30),
-  scheduled_at: z.string().datetime().nullable().optional()
+  task_description: z.string().trim().min(2).max(2000),
+  total_price: z.coerce.number().positive().max(10000000),
+  scheduled_at: z.string().datetime()
 });
 
 const bookingActionSchema = z.object({
@@ -45,6 +42,7 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
       WHERE u.id = $1
         AND u.role = 'provider'
         AND u.is_available = TRUE
+        AND u.is_email_verified = TRUE
         AND u.is_blocked = FALSE
         AND u.is_deleted = FALSE
         AND pc.verification_status = 'approved'
@@ -62,22 +60,18 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
     const result = await client.query(
       `
       INSERT INTO public.bookings (
-        provider_id, customer_id, title, description, location,
-        service_address, customer_phone, scheduled_at
+        taker_id, provider_id, total_price, task_description, status, scheduled_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING id, provider_id, customer_id, title, description, location,
-        service_address, customer_phone, scheduled_at, status, created_at
+      VALUES ($1, $2, $3, $4, 'pending', $5)
+      RETURNING id, taker_id, provider_id, total_price, task_description,
+        scheduled_at, status, created_at
       `,
       [
-        body.provider_id,
         req.user!.id,
-        body.title,
-        body.description,
-        body.location,
-        body.service_address,
-        body.customer_phone,
-        body.scheduled_at ?? null
+        body.provider_id,
+        body.total_price,
+        body.task_description,
+        body.scheduled_at
       ]
     );
     await client.query('COMMIT');
@@ -113,7 +107,13 @@ export async function getTakerBookings(
       b.status,
       b.scheduled_at,
       b.created_at,
-      COALESCE(NULLIF(p.name, ''), p.email, 'Provider') AS provider_name,
+      p.id AS provider_id,
+      EXISTS (
+        SELECT 1
+        FROM public.provider_reviews AS review
+        WHERE review.booking_id = b.id
+      ) AS has_review,
+      COALESCE(NULLIF(p.name, ''), 'Service provider') AS provider_name,
       p.profile_pic AS provider_profile_pic,
       p.location AS provider_location
     FROM public.bookings AS b

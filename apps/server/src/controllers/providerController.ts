@@ -199,6 +199,68 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
   res.json({ providers: result.rows });
 }
 
+export async function getPublicProviderDetails(req: Request, res: Response): Promise<void> {
+  const { id } = z.object({ id: z.coerce.number().int().positive() }).parse(req.params);
+  const providerResult = await pool.query(
+    `
+    SELECT
+      u.id,
+      COALESCE(NULLIF(u.name, ''), 'Service provider') AS name,
+      c.name AS category_name,
+      c.description AS category_description,
+      u.location,
+      u.profile_pic,
+      u.is_available,
+      pc.verification_status,
+      review_stats.average_rating,
+      review_stats.total_reviews
+    FROM public.users AS u
+    JOIN public.provider_citizenship AS pc
+      ON pc.user_id = u.id
+      AND pc.verification_status = 'approved'
+    JOIN public.categories AS c
+      ON c.id = u.category_id
+      AND c.is_active = TRUE
+    LEFT JOIN LATERAL (
+      SELECT
+        COALESCE(AVG(reviews.rating), 0)::double precision AS average_rating,
+        COUNT(*)::int AS total_reviews
+      FROM public.provider_reviews AS reviews
+      WHERE reviews.provider_id = u.id
+    ) AS review_stats ON TRUE
+    WHERE u.id = $1
+      AND u.role = 'provider'
+      AND u.is_email_verified = TRUE
+      AND u.is_blocked = FALSE
+      AND u.is_deleted = FALSE
+    `,
+    [id]
+  );
+  if (!providerResult.rowCount) {
+    res.status(404).json({ error: 'Provider not found.' });
+    return;
+  }
+
+  const reviewsResult = await pool.query(
+    `
+    SELECT
+      reviews.id,
+      reviews.rating,
+      reviews.comment,
+      reviews.created_at,
+      COALESCE(NULLIF(customer.name, ''), 'Customer') AS customer_name,
+      customer.profile_pic AS customer_profile_pic
+    FROM public.provider_reviews AS reviews
+    JOIN public.users AS customer ON customer.id = reviews.customer_id
+    WHERE reviews.provider_id = $1
+    ORDER BY reviews.created_at DESC, reviews.id DESC
+    LIMIT 50
+    `,
+    [id]
+  );
+  res.json({ provider: providerResult.rows[0], reviews: reviewsResult.rows });
+}
+
 export async function updateProviderProfile(
   req: AuthenticatedRequest,
   res: Response
