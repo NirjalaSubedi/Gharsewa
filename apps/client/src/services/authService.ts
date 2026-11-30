@@ -41,6 +41,7 @@ export async function registerAccount(input: RegisterAccountInput): Promise<{ em
   const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
   const response = await fetch(`${apiBaseUrl}/api/auth/register`, {
     method: 'POST',
+    credentials: 'include',
     body: formData
   });
   const payload: unknown = await response.json();

@@ -1,4 +1,4 @@
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
 import type { AuthenticatedRequest } from './authController.js';
@@ -14,6 +14,19 @@ export async function listCategories(_req: AuthenticatedRequest, res: Response):
     SELECT id, name, description, is_active, created_at
     FROM public.categories
     ORDER BY id ASC
+    `
+  );
+
+  res.json({ categories: result.rows });
+}
+
+export async function listActiveCategories(_req: Request, res: Response): Promise<void> {
+  const result = await pool.query(
+    `
+    SELECT id, name
+    FROM public.categories
+    WHERE is_active = TRUE
+    ORDER BY name ASC
     `
   );
 

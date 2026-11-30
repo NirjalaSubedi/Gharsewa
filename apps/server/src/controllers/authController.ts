@@ -44,6 +44,10 @@ const registerSchema = z
       z.coerce.number().min(-180).max(180).optional()
     ),
     role: z.enum(['taker', 'provider']).default('taker'),
+    category_id: z.preprocess(
+      (value) => (value === '' || value === null ? undefined : value),
+      z.coerce.number().int().positive().optional()
+    )
   })
   .superRefine((value, ctx) => {
     if ((value.latitude === undefined) !== (value.longitude === undefined)) {
@@ -53,7 +57,20 @@ const registerSchema = z
         message: 'Latitude and longitude must be provided together'
       });
     }
-
+    if (value.role === 'provider' && value.category_id === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['category_id'],
+        message: 'A provider category is required.'
+      });
+    }
+    if (value.role === 'taker' && value.category_id !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['category_id'],
+        message: 'Categories can only be selected for provider accounts.'
+      });
+    }
   });
 
 const profilePhotoSchema = z.custom<Express.Multer.File>(isUploadedFile, {
@@ -182,12 +199,26 @@ export async function register(req: Request, res: Response): Promise<void> {
     await client.query('BEGIN');
     transactionStarted = true;
 
+    if (body.role === 'provider') {
+      const categoryResult = await client.query(
+        'SELECT id FROM public.categories WHERE id = $1 AND is_active = TRUE FOR SHARE',
+        [body.category_id]
+      );
+      if (!categoryResult.rowCount) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        res.status(400).json({ error: 'The selected provider category is unavailable.' });
+        return;
+      }
+    }
+
     const userResult = await client.query(
       `
       INSERT INTO public.users (
         email,
         password,
         role,
+        category_id,
         location,
         latitude,
         longitude,
@@ -196,13 +227,14 @@ export async function register(req: Request, res: Response): Promise<void> {
         otp_expires_at,
         created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7, NOW() + INTERVAL '10 minutes', NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, NOW() + INTERVAL '10 minutes', NOW())
       RETURNING id
       `,
       [
         body.email,
         passwordHash,
         body.role,
+        body.category_id ?? null,
         body.location ?? null,
         body.latitude ?? null,
         body.longitude ?? null,
@@ -215,7 +247,7 @@ export async function register(req: Request, res: Response): Promise<void> {
       const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, profilePhotoType.ext);
       storedProfilePhotoPaths.push(storedPhoto.path);
       await client.query(
-        'UPDATE public.users SET profile_photo_url = $2 WHERE id = $1',
+        'UPDATE public.users SET profile_pic = $2 WHERE id = $1',
         [userId, storedPhoto.url]
       );
     }
@@ -254,7 +286,13 @@ export async function register(req: Request, res: Response): Promise<void> {
     await client.query('COMMIT');
     transactionStarted = false;
   } catch (error) {
-    if (transactionStarted) await client.query('ROLLBACK');
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Failed to roll back account registration:', rollbackError);
+      }
+    }
     for (const path of storedPaths) {
       try {
         await removeCitizenshipImage(path);
@@ -278,7 +316,9 @@ export async function register(req: Request, res: Response): Promise<void> {
       res.status(409).json({ error: 'An account with this email already exists' });
       return;
     }
-    throw error;
+    console.error('Account registration failed:', error);
+    res.status(500).json({ error: 'Unable to create account. Please try again.' });
+    return;
   } finally {
     client.release();
   }
@@ -304,7 +344,7 @@ export async function getProfilePhoto(req: Request, res: Response): Promise<void
 
   const url = `/api/auth/profile-photo/${filename}`;
   const result = await pool.query(
-    'SELECT 1 FROM public.users WHERE profile_photo_url = $1',
+    'SELECT 1 FROM public.users WHERE profile_pic = $1',
     [url]
   );
   if (!result.rowCount) {
@@ -482,7 +522,7 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
       u.id,
       u.email,
       u.location,
-      u.profile_photo_url,
+      u.profile_pic AS profile_photo_url,
       u.latitude,
       u.longitude,
       u.role,
