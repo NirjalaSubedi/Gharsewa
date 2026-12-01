@@ -556,6 +556,63 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
   res.json(result.rows[0] ?? null);
 }
 
+export async function updateTakerProfile(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const body = z.object({
+    name: z.string().trim().min(2).max(100),
+    location: z.string().trim().max(255).transform((value) => value || null)
+  }).parse(req.body);
+  const profilePhoto = req.file ? profilePhotoSchema.parse(req.file) : undefined;
+  const profilePhotoType = profilePhoto ? await fileTypeFromBuffer(profilePhoto.buffer) : undefined;
+  if (profilePhoto && (!profilePhotoType || !profilePhotoType.mime.startsWith('image/'))) {
+    res.status(400).json({ error: 'Profile photo must contain a valid image file.' });
+    return;
+  }
+
+  let photoUrl: string | null = null;
+  let photoPath: string | null = null;
+  if (profilePhoto && profilePhotoType) {
+    const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, profilePhotoType.ext);
+    photoUrl = storedPhoto.url;
+    photoPath = storedPhoto.path;
+  }
+
+  let result;
+  try {
+    result = await pool.query(
+      `
+      UPDATE public.users
+      SET
+        name = $2,
+        location = $3,
+        profile_pic = COALESCE($4, profile_pic)
+      WHERE id = $1 AND role = 'taker'
+      RETURNING
+        id, email, name, location, profile_pic,
+        profile_pic AS profile_photo_url, role, is_email_verified, created_at
+      `,
+      [req.user!.id, body.name, body.location, photoUrl]
+    );
+  } catch (error) {
+    if (photoPath) {
+      try {
+        await removeProfilePhoto(photoPath);
+      } catch (cleanupError) {
+        console.error('Failed to remove a profile photo after profile update failed:', cleanupError);
+      }
+    }
+    throw error;
+  }
+  if (!result.rowCount) {
+    if (photoPath) await removeProfilePhoto(photoPath);
+    res.status(404).json({ error: 'Taker account not found.' });
+    return;
+  }
+  res.json({ profile: result.rows[0] });
+}
+
 export async function updateProviderVerification(
   req: AuthenticatedRequest,
   res: Response

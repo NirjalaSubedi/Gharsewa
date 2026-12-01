@@ -4,12 +4,17 @@ import {
   getProfilePhoto,
   me,
   register,
+  type AuthenticatedRequest,
+  updateTakerProfile,
   verifyEmail,
   verifyOtp
 } from '../controllers/authController.js';
 import { listActiveCategories } from '../controllers/categoryController.js';
-import { authMiddleware } from '../middleware/authMiddleware.js';
-import { providerCitizenshipUpload } from '../middleware/providerCitizenshipUpload.js';
+import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
+import {
+  profilePhotoUpload,
+  providerCitizenshipUpload
+} from '../middleware/providerCitizenshipUpload.js';
 
 const router = Router();
 
@@ -24,5 +29,14 @@ router.post('/verify-email', verifyEmail);
 router.post('/verify-otp', verifyOtp);
 router.post('/login', login);
 router.get('/me', authMiddleware, me);
+router.patch(
+  '/profile',
+  authMiddleware,
+  requireRole('taker'),
+  profilePhotoUpload,
+  (req, res, next) => {
+    void updateTakerProfile(req as AuthenticatedRequest, res).catch(next);
+  }
+);
 
 export default router;

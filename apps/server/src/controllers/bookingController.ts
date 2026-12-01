@@ -218,9 +218,9 @@ export async function updateProviderBooking(
     `
     UPDATE public.bookings
     SET
-      status = $3,
-      accepted_at = CASE WHEN $3 = 'accepted' THEN NOW() ELSE accepted_at END,
-      completed_at = CASE WHEN $3 = 'completed' THEN NOW() ELSE completed_at END,
+      status = $3::text,
+      accepted_at = CASE WHEN $3::text = 'accepted' THEN NOW() ELSE accepted_at END,
+      completed_at = CASE WHEN $3::text = 'completed' THEN NOW() ELSE completed_at END,
       updated_at = NOW()
     WHERE id = $1 AND provider_id = $2 AND status = ANY($4::text[])
     RETURNING id, status, accepted_at, completed_at, updated_at

@@ -103,7 +103,7 @@ async function requestJson<T>(
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
+      ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' })
     }
   });
   const payload: unknown = await response.json();
@@ -122,6 +122,24 @@ async function requestJson<T>(
 
 export async function fetchTakerProfile(token: string): Promise<TakerProfile> {
   return requestJson('/api/auth/me', token, isTakerProfile);
+}
+
+export async function updateTakerProfile(
+  token: string,
+  profile: { name: string; location: string; profilePhoto?: File }
+): Promise<TakerProfile> {
+  const body = new FormData();
+  body.append('name', profile.name);
+  body.append('location', profile.location);
+  if (profile.profilePhoto) body.append('profile_photo', profile.profilePhoto);
+  const response = await requestJson(
+    '/api/auth/profile',
+    token,
+    (value): value is { profile: TakerProfile } =>
+      isRecord(value) && isTakerProfile(value.profile),
+    { method: 'PATCH', body }
+  );
+  return response.profile;
 }
 
 export async function fetchTakerBookings(token: string): Promise<TakerConversation[]> {

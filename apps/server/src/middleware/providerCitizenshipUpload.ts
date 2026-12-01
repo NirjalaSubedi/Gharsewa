@@ -2,7 +2,7 @@ import multer from 'multer';
 
 export class UploadValidationError extends Error {}
 
-export const providerCitizenshipUpload = multer({
+const imageUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 5 * 1024 * 1024,
@@ -17,8 +17,12 @@ export const providerCitizenshipUpload = multer({
     }
     callback(null, true);
   }
-}).fields([
+});
+
+export const providerCitizenshipUpload = imageUpload.fields([
   { name: 'citizenship_front', maxCount: 1 },
   { name: 'citizenship_back', maxCount: 1 },
   { name: 'profile_photo', maxCount: 1 }
 ]);
+
+export const profilePhotoUpload = imageUpload.single('profile_photo');

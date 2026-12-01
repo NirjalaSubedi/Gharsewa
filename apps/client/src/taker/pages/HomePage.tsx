@@ -1,11 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { MapPin, Search, Star, Zap } from 'lucide-react';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
+import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
 import { searchProviders, type SearchableProvider } from '../providerSearchApi.js';
-
-const popularSearches = ['Leaking tap', 'Deep cleaning', 'Wiring fix', 'Bridal makeup'];
 
 const highlights = [
   { title: 'Verified', detail: 'local service providers' },
@@ -21,7 +20,32 @@ export default function HomePage() {
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [categories, setCategories] = useState<ProviderCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
   const currentLocation = useCurrentLocation();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadCategories() {
+      try {
+        const results = await getRegistrationCategories(controller.signal);
+        if (!controller.signal.aborted) setCategories(results);
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setCategoriesError(
+            failure instanceof Error ? failure.message : 'Unable to load service categories.'
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setCategoriesLoading(false);
+      }
+    }
+
+    void loadCategories();
+    return () => controller.abort();
+  }, []);
 
   async function runProviderSearch(searchText: string, searchNearMe: boolean) {
     setSearching(true);
@@ -158,19 +182,45 @@ export default function HomePage() {
             </form>
           </div>
 
-          <div id="providers" className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="mr-1 text-sm font-semibold text-blue-100">Popular:</span>
-            {popularSearches.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setSearch(item)}
-                className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-blue-50 backdrop-blur transition hover:border-blue-300/60 hover:bg-blue-400/20"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+          <section
+            id="service-categories"
+            aria-labelledby="service-categories-title"
+            className="mx-auto mt-5 max-w-5xl"
+          >
+            <h2
+              id="service-categories-title"
+              className="mb-2 text-sm font-semibold text-blue-100"
+            >
+              Browse service categories
+            </h2>
+            {categoriesLoading && (
+              <p role="status" className="text-sm text-blue-100">
+                Loading categories...
+              </p>
+            )}
+            {categoriesError && (
+              <p role="alert" className="text-sm text-red-200">
+                {categoriesError}
+              </p>
+            )}
+            {!categoriesLoading && !categoriesError && categories.length === 0 && (
+              <p className="text-sm text-blue-100">No service categories available yet.</p>
+            )}
+            {categories.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-2">
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => setSearch(category.name)}
+                    className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-blue-50 backdrop-blur transition hover:border-blue-300/60 hover:bg-blue-400/20"
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
 
           {(searching || hasSearched || searchError) && (
             <section
