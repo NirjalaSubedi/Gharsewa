@@ -12,6 +12,7 @@ import bookingRoutes from './routes/bookingRoutes.js';
 import estimateRoutes from './routes/estimateRoutes.js';
 import providerRoutes from './routes/providerRoutes.js';
 import { UploadValidationError } from './middleware/providerCitizenshipUpload.js';
+import { deleteExpiredBookingMessages } from './services/bookingChatRetention.js';
 
 const app = express();
 
@@ -69,6 +70,14 @@ const port = Number(process.env.PORT ?? 5000);
 
 async function start(): Promise<void> {
   await pool.query('SELECT 1');
+  const cleanExpiredChats = () => {
+    void deleteExpiredBookingMessages().catch((error: unknown) => {
+      console.error('Unable to delete expired booking messages:', error);
+    });
+  };
+  cleanExpiredChats();
+  const chatCleanupTimer = setInterval(cleanExpiredChats, 5 * 60 * 1000);
+  chatCleanupTimer.unref();
   app.listen(port, () => {
     console.log(`GharSewa API listening on http://localhost:${port}`);
   });

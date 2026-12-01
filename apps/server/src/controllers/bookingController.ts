@@ -142,11 +142,18 @@ export async function getTakerBookings(
         FROM public.provider_reviews AS review
         WHERE review.booking_id = b.id
       ) AS has_review,
+      (hidden.user_id IS NOT NULL) AS is_hidden,
+      (
+        b.status = 'completed' AND
+        COALESCE(b.completed_at, b.updated_at, b.created_at) <= NOW() - INTERVAL '24 hours'
+      ) AS chat_expired,
       COALESCE(NULLIF(p.name, ''), 'Service provider') AS provider_name,
       p.profile_pic AS provider_profile_pic,
       p.location AS provider_location
     FROM public.bookings AS b
     JOIN public.users AS p ON p.id = b.provider_id
+    LEFT JOIN public.booking_conversation_hides AS hidden
+      ON hidden.booking_id = b.id AND hidden.user_id = $1
     WHERE COALESCE(to_jsonb(b)->>'customer_id', to_jsonb(b)->>'taker_id') = $1::text
     ORDER BY b.created_at DESC
     `,
@@ -303,6 +310,15 @@ export async function getProviderBookings(
       b.created_at,
       to_jsonb(b)->>'accepted_at' AS accepted_at,
       to_jsonb(b)->>'completed_at' AS completed_at,
+      EXISTS (
+        SELECT 1
+        FROM public.booking_conversation_hides AS hidden
+        WHERE hidden.booking_id = b.id AND hidden.user_id = $1
+      ) AS is_hidden,
+      (
+        b.status = 'completed' AND
+        COALESCE(b.completed_at, b.updated_at, b.created_at) <= NOW() - INTERVAL '24 hours'
+      ) AS chat_expired,
       COALESCE(NULLIF(c.name, ''), c.email, 'Customer') AS customer_name,
       COALESCE(c.email, '') AS customer_email,
       review.rating,
@@ -366,10 +382,16 @@ async function getVisibleBooking(
   bookingId: string,
   userId: number,
   role: 'provider' | 'taker'
-): Promise<{ id: string; status: string } | null> {
-  const result = await pool.query<{ id: string; status: string }>(
+): Promise<{ id: string; status: string; chat_expired: boolean } | null> {
+  const result = await pool.query<{ id: string; status: string; chat_expired: boolean }>(
     `
-    SELECT b.id, b.status
+    SELECT
+      b.id::text AS id,
+      b.status,
+      (
+        b.status = 'completed' AND
+        COALESCE(b.completed_at, b.updated_at, b.created_at) <= NOW() - INTERVAL '24 hours'
+      ) AS chat_expired
     FROM public.bookings AS b
     WHERE b.id = $1
       AND (
@@ -385,6 +407,33 @@ async function getVisibleBooking(
   return result.rows[0] ?? null;
 }
 
+export async function hideBookingConversation(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { id } = bookingIdSchema.parse(req.params);
+  const role = req.user!.role;
+  if (role !== 'provider' && role !== 'taker') {
+    res.status(403).json({ error: 'Only booking participants can hide a conversation.' });
+    return;
+  }
+  const booking = await getVisibleBooking(id, req.user!.id, role);
+  if (!booking) {
+    res.status(404).json({ error: 'Booking not found.' });
+    return;
+  }
+
+  await pool.query(
+    `
+    INSERT INTO public.booking_conversation_hides (booking_id, user_id)
+    VALUES ($1, $2)
+    ON CONFLICT (booking_id, user_id) DO NOTHING
+    `,
+    [id, req.user!.id]
+  );
+  res.json({ hidden: true });
+}
+
 export async function getBookingMessages(
   req: AuthenticatedRequest,
   res: Response
@@ -393,6 +442,10 @@ export async function getBookingMessages(
   const booking = await getVisibleBooking(id, req.user!.id, req.user!.role as 'provider' | 'taker');
   if (!booking) {
     res.status(404).json({ error: 'Booking not found.' });
+    return;
+  }
+  if (booking.chat_expired) {
+    res.status(410).json({ error: 'This chat expired 24 hours after task completion.' });
     return;
   }
   if (!['accepted', 'in_progress', 'completed'].includes(booking.status)) {
@@ -432,6 +485,10 @@ export async function sendBookingMessage(
     res.status(404).json({ error: 'Booking not found.' });
     return;
   }
+  if (booking.chat_expired) {
+    res.status(410).json({ error: 'This chat expired 24 hours after task completion.' });
+    return;
+  }
   if (!['accepted', 'in_progress', 'completed'].includes(booking.status)) {
     res.status(409).json({ error: 'Messages are available after a request is accepted.' });
     return;
@@ -455,6 +512,10 @@ export async function sendBookingMessage(
     FROM public.bookings AS b
     WHERE b.id = $1
       AND b.status = ANY($4::text[])
+      AND (
+        b.status <> 'completed' OR
+        COALESCE(b.completed_at, b.updated_at, b.created_at) > NOW() - INTERVAL '24 hours'
+      )
       AND (
         ($5 = 'provider' AND b.provider_id = $2)
         OR (

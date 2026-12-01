@@ -188,7 +188,17 @@ export default function TakerBookingsPage() {
                     </div>
                   </dl>
                   <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
-                    {booking.status === 'accepted' ||
+                    {booking.chat_expired ? (
+                      <button
+                        type="button"
+                        disabled
+                        title="Chats are permanently deleted 24 hours after task completion."
+                        className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-400"
+                      >
+                        <MessageCircle size={16} aria-hidden="true" />
+                        Chat expired
+                      </button>
+                    ) : booking.status === 'accepted' ||
                     booking.status === 'in_progress' ||
                     booking.status === 'completed' ? (
                       <a

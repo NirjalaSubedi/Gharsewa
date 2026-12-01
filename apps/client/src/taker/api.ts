@@ -23,6 +23,8 @@ export type TakerConversation = {
   status: 'pending' | 'accepted' | 'in_progress' | 'completed' | 'declined';
   scheduled_at: string | null;
   created_at: string;
+  is_hidden: boolean;
+  chat_expired: boolean;
   has_review: boolean;
   provider_name: string;
   provider_profile_pic: string | null;
@@ -86,6 +88,8 @@ function isTakerConversation(value: unknown): value is TakerConversation {
       value.status === 'declined') &&
     isNullableString(value.scheduled_at) &&
     typeof value.created_at === 'string' &&
+    typeof value.is_hidden === 'boolean' &&
+    typeof value.chat_expired === 'boolean' &&
     typeof value.has_review === 'boolean' &&
     typeof value.provider_name === 'string' &&
     isNullableString(value.provider_profile_pic) &&
@@ -204,6 +208,18 @@ export async function fetchTakerBookingMessages(
       isRecord(value) && Array.isArray(value.messages) && value.messages.every(isMessage)
   );
   return response.messages;
+}
+
+export async function hideBookingConversation(
+  token: string,
+  bookingId: number | string
+): Promise<void> {
+  await requestJson(
+    `/api/bookings/${bookingId}/conversation`,
+    token,
+    (value): value is { hidden: true } => isRecord(value) && value.hidden === true,
+    { method: 'DELETE' }
+  );
 }
 
 export async function sendTakerBookingMessage(

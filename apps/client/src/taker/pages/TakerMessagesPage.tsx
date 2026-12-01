@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
+import { ArrowLeft, MessageCircle, MoreHorizontal, Send, Trash2 } from 'lucide-react';
 import type { ProviderMessage } from '../../providers/types.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -7,6 +7,7 @@ import {
   fetchTakerBookingMessages,
   fetchTakerBookings,
   fetchTakerProfile,
+  hideBookingConversation,
   sendTakerBookingMessage,
   TakerApiError,
   type TakerConversation
@@ -32,11 +33,17 @@ export default function TakerMessagesPage() {
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<number | string | null>(null);
+  const [deletingConversationId, setDeletingConversationId] = useState<number | string | null>(null);
   const [error, setError] = useState('');
   const visibleConversations = useMemo(
     () => {
       const messageableConversations = conversations.filter(
-        (conversation) => conversation.status !== 'pending' && conversation.status !== 'declined'
+        (conversation) =>
+          conversation.status !== 'pending' &&
+          conversation.status !== 'declined' &&
+          !conversation.chat_expired &&
+          (bookingFilterId !== null || !conversation.is_hidden)
       );
       if (bookingFilterId !== null) {
         return messageableConversations.filter(
@@ -75,17 +82,19 @@ export default function TakerMessagesPage() {
         setToken(validatedToken);
         setTakerId(profile.id);
         setConversations(bookings);
+        const selectableBookings = bookings.filter(
+          (booking) =>
+            booking.status !== 'pending' &&
+            booking.status !== 'declined' &&
+            !booking.chat_expired &&
+            (bookingFilterId !== null || !booking.is_hidden)
+        );
         const selectedConversation =
           bookingFilterId !== null
-            ? bookings.find(
-                (booking) =>
-                  String(booking.id) === bookingFilterId &&
-                  booking.status !== 'pending' &&
-                  booking.status !== 'declined'
-              )
+            ? selectableBookings.find((booking) => String(booking.id) === bookingFilterId)
             : providerFilterId === null
-            ? bookings[0]
-            : bookings.find((booking) => booking.provider_id === providerFilterId);
+              ? selectableBookings[0]
+              : selectableBookings.find((booking) => booking.provider_id === providerFilterId);
         setSelectedId(selectedConversation?.id ?? null);
       } catch (failure) {
         if (!active) return;
@@ -162,6 +171,25 @@ export default function TakerMessagesPage() {
     }
   }
 
+  async function handleHideConversation(bookingId: number | string) {
+    if (!token) return;
+    setDeletingConversationId(bookingId);
+    setError('');
+    try {
+      await hideBookingConversation(token, bookingId);
+      setConversations((current) =>
+        current.map((conversation) =>
+          conversation.id === bookingId ? { ...conversation, is_hidden: true } : conversation
+        )
+      );
+      setOpenMenuId(null);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Unable to remove this chat.');
+    } finally {
+      setDeletingConversationId(null);
+    }
+  }
+
   const selectedConversation = visibleConversations.find(
     (conversation) => conversation.id === selectedId
   );
@@ -212,30 +240,63 @@ export default function TakerMessagesPage() {
                 className="border-b border-slate-100 p-2 md:border-b-0 md:border-r"
               >
                 {visibleConversations.map((conversation) => (
-                  <button
-                    key={conversation.id}
-                    type="button"
-                    onClick={() => setSelectedId(conversation.id)}
-                    className={`mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
-                      selectedId === conversation.id
-                        ? 'bg-orange-50 text-orange-600'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <ProviderAvatar
-                      name={conversation.provider_name}
-                      photoUrl={resolveImageUrl(conversation.provider_profile_pic)}
-                      className="h-10 w-10 shrink-0 text-xs"
-                    />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">
-                        {conversation.provider_name}
+                  <div key={conversation.id} className="group relative mb-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(conversation.id)}
+                      className={`flex w-full items-center gap-3 rounded-xl py-3 pl-3 pr-10 text-left transition ${
+                        selectedId === conversation.id
+                          ? 'bg-orange-50 text-orange-600'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <ProviderAvatar
+                        name={conversation.provider_name}
+                        photoUrl={resolveImageUrl(conversation.provider_profile_pic)}
+                        className="h-10 w-10 shrink-0 text-xs"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
+                          {conversation.provider_name}
+                        </span>
+                        <span className="block truncate text-xs text-slate-500">
+                          {conversation.title}
+                        </span>
                       </span>
-                      <span className="block truncate text-xs text-slate-500">
-                        {conversation.title}
-                      </span>
-                    </span>
-                  </button>
+                    </button>
+                    <div className="absolute right-1 top-1">
+                      <button
+                        type="button"
+                        aria-label={`More options for chat with ${conversation.provider_name}`}
+                        aria-expanded={openMenuId === conversation.id}
+                        onClick={() =>
+                          setOpenMenuId((current) =>
+                            current === conversation.id ? null : conversation.id
+                          )
+                        }
+                        className="rounded-lg p-2 text-slate-500 opacity-100 hover:bg-white hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                      >
+                        <MoreHorizontal size={18} aria-hidden="true" />
+                      </button>
+                      {openMenuId === conversation.id && (
+                        <div
+                          role="menu"
+                          className="absolute right-0 top-full z-30 mt-1 min-w-36 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={deletingConversationId === conversation.id}
+                            onClick={() => void handleHideConversation(conversation.id)}
+                            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                            {deletingConversationId === conversation.id ? 'Removing...' : 'Delete chat'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 ))}
               </nav>
               <div className="flex min-h-[440px] flex-col">

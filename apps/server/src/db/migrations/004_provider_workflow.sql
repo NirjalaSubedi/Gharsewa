@@ -81,11 +81,27 @@ BEGIN
     user_id_type,
     user_id_type
   );
+
+  EXECUTE format(
+    $create$
+      CREATE TABLE IF NOT EXISTS public.booking_conversation_hides (
+        booking_id %s NOT NULL REFERENCES public.bookings(id) ON DELETE CASCADE,
+        user_id %s NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+        hidden_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (booking_id, user_id)
+      )
+    $create$,
+    booking_id_type,
+    user_id_type
+  );
 END
 $migration$;
 
 CREATE INDEX IF NOT EXISTS bookings_provider_status_created_idx
   ON public.bookings (provider_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS bookings_completed_chat_cleanup_idx
+  ON public.bookings (completed_at)
+  WHERE status = 'completed';
 DO $migration$
 DECLARE
   customer_column TEXT;

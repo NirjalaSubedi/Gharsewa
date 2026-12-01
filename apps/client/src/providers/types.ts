@@ -40,6 +40,8 @@ export type ProviderBooking = {
   created_at: string;
   accepted_at: string | null;
   completed_at: string | null;
+  is_hidden: boolean;
+  chat_expired: boolean;
   customer_name: string;
   customer_email: string;
   rating: number | null;

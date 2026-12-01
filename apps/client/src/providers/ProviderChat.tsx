@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { MessageCircle, Send } from 'lucide-react';
-import { fetchBookingMessages, sendBookingMessage } from './api.js';
+import { MessageCircle, MoreHorizontal, Send, Trash2 } from 'lucide-react';
+import {
+  fetchBookingMessages,
+  hideBookingConversation,
+  sendBookingMessage
+} from './api.js';
 import type { ProviderBooking, ProviderMessage } from './types.js';
 
 type ProviderChatProps = {
@@ -10,15 +14,25 @@ type ProviderChatProps = {
 };
 
 export default function ProviderChat({ token, providerId, bookings }: ProviderChatProps) {
+  const [hiddenConversationIds, setHiddenConversationIds] = useState<Array<number | string>>([]);
   const conversations = useMemo(
-    () => bookings.filter((booking) => ['accepted', 'in_progress', 'completed'].includes(booking.status)),
-    [bookings]
+    () =>
+      bookings.filter(
+        (booking) =>
+          ['accepted', 'in_progress', 'completed'].includes(booking.status) &&
+          !booking.is_hidden &&
+          !hiddenConversationIds.includes(booking.id) &&
+          !booking.chat_expired
+      ),
+    [bookings, hiddenConversationIds]
   );
   const [selectedId, setSelectedId] = useState<number | string | null>(conversations[0]?.id ?? null);
   const [messages, setMessages] = useState<ProviderMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<number | string | null>(null);
+  const [deletingConversationId, setDeletingConversationId] = useState<number | string | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -77,6 +91,20 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
     }
   }
 
+  async function handleHideConversation(id: number | string) {
+    setDeletingConversationId(id);
+    setError('');
+    try {
+      await hideBookingConversation(token, id);
+      setHiddenConversationIds((current) => [...current, id]);
+      setOpenMenuId(null);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Unable to remove this chat.');
+    } finally {
+      setDeletingConversationId(null);
+    }
+  }
+
   const selectedBooking = conversations.find((booking) => booking.id === selectedId);
 
   return (
@@ -86,23 +114,59 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
           <MessageCircle size={20} aria-hidden="true" /> Customer messages
         </h2>
       </div>
+      {error && (
+        <p role="alert" className="border-b border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
       {conversations.length === 0 ? (
         <p className="p-6 text-sm text-slate-500">Chats are available after you accept a task.</p>
       ) : (
         <div className="grid min-h-[360px] md:grid-cols-[minmax(150px,0.8fr)_2fr]">
           <nav aria-label="Customer conversations" className="border-b border-slate-100 p-2 md:border-b-0 md:border-r">
             {conversations.map((booking) => (
-              <button
-                key={booking.id}
-                type="button"
-                onClick={() => setSelectedId(booking.id)}
-                className={`mb-1 w-full rounded-xl px-3 py-2 text-left text-sm ${
-                  selectedId === booking.id ? 'bg-orange-50 text-orange-600' : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <span className="block truncate font-semibold">{booking.customer_name}</span>
-                <span className="block truncate text-xs">{booking.title}</span>
-              </button>
+              <div key={booking.id} className="group relative mb-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(booking.id)}
+                  className={`w-full rounded-xl py-2 pl-3 pr-10 text-left text-sm ${
+                    selectedId === booking.id ? 'bg-orange-50 text-orange-600' : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="block truncate font-semibold">{booking.customer_name}</span>
+                  <span className="block truncate text-xs">{booking.title}</span>
+                </button>
+                <div className="absolute right-1 top-0.5">
+                  <button
+                    type="button"
+                    aria-label={`More options for chat with ${booking.customer_name}`}
+                    aria-expanded={openMenuId === booking.id}
+                    onClick={() =>
+                      setOpenMenuId((current) => (current === booking.id ? null : booking.id))
+                    }
+                    className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                  >
+                    <MoreHorizontal size={18} aria-hidden="true" />
+                  </button>
+                  {openMenuId === booking.id && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full z-30 mt-1 min-w-36 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={deletingConversationId === booking.id}
+                        onClick={() => void handleHideConversation(booking.id)}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        {deletingConversationId === booking.id ? 'Removing...' : 'Delete chat'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             ))}
           </nav>
           <div className="flex min-h-[360px] flex-col">
@@ -133,7 +197,6 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
                 </div>
               ))}
             </div>
-            {error && <p role="alert" className="px-4 pb-2 text-sm text-red-600">{error}</p>}
             <form onSubmit={handleSend} className="flex gap-2 border-t border-slate-100 p-3">
               <label className="sr-only" htmlFor="provider-message">Message customer</label>
               <input

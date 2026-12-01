@@ -79,6 +79,8 @@ function isProviderBooking(value: unknown): value is ProviderBooking {
     typeof value.created_at === 'string' &&
     isNullableString(value.accepted_at) &&
     isNullableString(value.completed_at) &&
+    typeof value.is_hidden === 'boolean' &&
+    typeof value.chat_expired === 'boolean' &&
     typeof value.customer_name === 'string' &&
     typeof value.customer_email === 'string' &&
     (typeof value.rating === 'number' || value.rating === null) &&
@@ -283,6 +285,18 @@ export async function sendBookingMessage(
     (value): value is { message: Record<string, unknown> } =>
       isRecord(value) && isRecord(value.message),
     { method: 'POST', body: JSON.stringify({ body }) }
+  );
+}
+
+export async function hideBookingConversation(
+  token: string,
+  id: number | string
+): Promise<void> {
+  await requestJson(
+    `/api/bookings/${id}/conversation`,
+    token,
+    (value): value is { hidden: true } => isRecord(value) && value.hidden === true,
+    { method: 'DELETE' }
   );
 }
 
