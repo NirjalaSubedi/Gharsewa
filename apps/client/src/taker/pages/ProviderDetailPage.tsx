@@ -30,10 +30,9 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   const [customerPhone, setCustomerPhone] = useState('');
   const [totalPrice, setTotalPrice] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
-  const [reviewRating, setReviewRating] = useState('5');
+  const [reviewRating, setReviewRating] = useState('');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [bookingSuccess, setBookingSuccess] = useState('');
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
 
@@ -98,7 +97,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
 
     setBookingSubmitting(true);
     setActionError('');
-    setBookingSuccess('');
     try {
       await createTakerBooking(token, {
         provider_id: provider.id,
@@ -107,7 +105,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
         total_price: Number(totalPrice),
         scheduled_at: new Date(scheduledAt).toISOString()
       });
-      setBookingSuccess('Booking request sent. Chat will be available after the provider accepts.');
+      toast.success('Booking request sent. Chat will be available after the provider accepts.');
       setTaskDescription('');
       setCustomerPhone('');
       setTotalPrice('');
@@ -122,8 +120,12 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
 
   async function handleReviewSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !reviewableBooking) {
-      setActionError('A completed booking is required before you can review this provider.');
+    if (!token || !reviewableBooking || !reviewRating) {
+      setActionError(
+        !reviewRating
+          ? 'Select a star rating before submitting your review.'
+          : 'A completed booking is required before you can review this provider.'
+      );
       return;
     }
 
@@ -137,6 +139,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
         reviewComment.trim()
       );
       toast.success('Your review has been submitted.');
+      setReviewRating('');
       setReviewComment('');
       try {
         const [details, updatedBookings] = await Promise.all([
@@ -283,12 +286,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
             {actionError}
           </p>
         )}
-        {bookingSuccess && (
-          <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-            {bookingSuccess}
-          </p>
-        )}
-
         {bookingOpen && (
           <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <h2 className="text-xl font-bold text-slate-900">Request a booking</h2>
@@ -330,7 +327,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   minLength={7}
                   maxLength={20}
                   pattern="^\+?[0-9][0-9\s()-]{6,18}$"
-                  title="Enter a phone number with 7 to 20 digits, spaces, or hyphens."
+                  title="Use 7 to 20 digits with optional spaces, parentheses, or hyphens."
                   value={customerPhone}
                   onChange={(event) => setCustomerPhone(event.target.value)}
                   placeholder="e.g. 98XXXXXXXX"
@@ -404,24 +401,40 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
             </div>
             {reviewableBooking ? (
               <form onSubmit={handleReviewSubmit} className="w-full rounded-xl bg-slate-50 p-4 sm:max-w-sm">
-                <label
-                  htmlFor="provider-review-rating"
-                  className="mb-1.5 block text-sm font-semibold text-slate-700"
-                >
-                  Your rating
-                </label>
-                <select
-                  id="provider-review-rating"
-                  value={reviewRating}
-                  onChange={(event) => setReviewRating(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                >
-                  <option value="5">5 - Excellent</option>
-                  <option value="4">4 - Good</option>
-                  <option value="3">3 - Average</option>
-                  <option value="2">2 - Poor</option>
-                  <option value="1">1 - Very poor</option>
-                </select>
+                <fieldset>
+                  <legend className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    Your rating
+                  </legend>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((rating) => (
+                      <label key={rating} className="group cursor-pointer">
+                        <input
+                          type="radio"
+                          name="provider-review-rating"
+                          value={rating}
+                          checked={reviewRating === String(rating)}
+                          onChange={(event) => setReviewRating(event.target.value)}
+                          aria-label={`${rating} ${rating === 1 ? 'star' : 'stars'}`}
+                          required
+                          className="peer sr-only"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`inline-flex rounded p-1 text-[42px] leading-none peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500 ${
+                            Number(reviewRating) >= rating
+                              ? 'text-amber-400'
+                              : 'text-slate-300 group-hover:text-amber-300'
+                          }`}
+                        >
+                          ★
+                        </span>
+                      </label>
+                    ))}
+                    <span className="ml-2 text-sm text-slate-500">
+                      {reviewRating ? `${reviewRating}/5` : 'Select a rating'}
+                    </span>
+                  </div>
+                </fieldset>
                 <label
                   htmlFor="provider-review-comment"
                   className="mb-1.5 mt-3 block text-sm font-semibold text-slate-700"

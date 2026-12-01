@@ -10,6 +10,12 @@ const bookingIdSchema = z.object({
 const createBookingSchema = z.object({
   provider_id: z.coerce.number().int().positive(),
   task_description: z.string().trim().min(2).max(2000),
+  customer_phone: z
+    .string()
+    .trim()
+    .min(7)
+    .max(20)
+    .regex(/^\+?[0-9][0-9\s()-]{6,18}$/, 'Enter a valid phone number.'),
   total_price: z.coerce.number().positive().max(10000000),
   scheduled_at: z.string().datetime()
 });
@@ -69,17 +75,18 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
     const result = await client.query(
       `
       INSERT INTO public.bookings (
-        taker_id, provider_id, total_price, task_description, status, scheduled_at
+        taker_id, provider_id, total_price, task_description, customer_phone, status, scheduled_at
       )
-      VALUES ($1, $2, $3, $4, 'pending', $5)
+      VALUES ($1, $2, $3, $4, $5, 'pending', $6)
       RETURNING id, taker_id, provider_id, total_price, task_description,
-        scheduled_at, status, created_at
+        customer_phone, scheduled_at, status, created_at
       `,
       [
         req.user!.id,
         body.provider_id,
         body.total_price,
         body.task_description,
+        body.customer_phone,
         body.scheduled_at
       ]
     );
