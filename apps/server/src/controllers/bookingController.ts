@@ -27,6 +27,15 @@ const reviewSchema = z.object({
   comment: z.string().trim().max(1500).default('')
 });
 
+const adminBookingsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  status: z
+    .enum(['all', 'pending', 'accepted', 'in_progress', 'completed', 'cancelled'])
+    .default('all'),
+  last24Hours: z.enum(['true', 'false']).default('false').transform((value) => value === 'true')
+});
+
 export async function createBooking(req: AuthenticatedRequest, res: Response): Promise<void> {
   const body = createBookingSchema.parse(req.body);
   const client = await pool.connect();
@@ -137,6 +146,106 @@ export async function getTakerBookings(
     [req.user!.id]
   );
   res.json({ bookings: result.rows });
+}
+
+export async function getAdminBookings(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { page, limit, status, last24Hours } = adminBookingsQuerySchema.parse(req.query);
+  const offset = (page - 1) * limit;
+  const [bookingsResult, countResult, last24HoursResult] = await Promise.all([
+    pool.query(
+      `
+      SELECT
+        b.id::text AS id,
+        COALESCE(
+          NULLIF(to_jsonb(b)->>'title', ''),
+          NULLIF(
+            LEFT(
+              BTRIM(COALESCE(to_jsonb(b)->>'task_description', to_jsonb(b)->>'description', '')),
+              80
+            ),
+            ''
+          ),
+          'Service request'
+        ) AS title,
+        COALESCE(
+          NULLIF(to_jsonb(b)->>'task_description', ''),
+          NULLIF(to_jsonb(b)->>'description', ''),
+          ''
+        ) AS description,
+        NULLIF(
+          COALESCE(
+            to_jsonb(b)->>'total_price',
+            to_jsonb(b)->>'price',
+            to_jsonb(b)->>'budget'
+          ),
+          ''
+        ) AS total_price,
+        NULLIF(to_jsonb(b)->>'location', '') AS location,
+        NULLIF(to_jsonb(b)->>'service_address', '') AS service_address,
+        NULLIF(to_jsonb(b)->>'customer_phone', '') AS customer_phone,
+        b.status,
+        b.scheduled_at,
+        b.created_at,
+        COALESCE(NULLIF(provider.name, ''), provider.email, 'Unknown provider') AS provider_name,
+        COALESCE(provider.email, '') AS provider_email,
+        COALESCE(NULLIF(customer.name, ''), customer.email, 'Unknown customer') AS customer_name,
+        COALESCE(customer.email, '') AS customer_email
+      FROM public.bookings AS b
+      JOIN public.users AS provider ON provider.id = b.provider_id
+      LEFT JOIN public.users AS customer
+        ON customer.id::text = COALESCE(
+          NULLIF(to_jsonb(b)->>'customer_id', ''),
+          NULLIF(to_jsonb(b)->>'taker_id', '')
+        )
+      WHERE
+        ($3::text = 'all' OR
+          ($3::text = 'cancelled' AND b.status IN ('declined', 'cancelled', 'canceled')) OR
+          b.status = $3::text)
+        AND (NOT $4::boolean OR b.created_at >= NOW() - INTERVAL '24 hours')
+      ORDER BY b.created_at DESC, b.id DESC
+      LIMIT $1 OFFSET $2
+      `,
+      [limit, offset, status, last24Hours]
+    ),
+    pool.query<{ total: number }>(
+      `
+      SELECT COUNT(*)::int AS total
+      FROM public.bookings AS b
+      WHERE
+        ($1::text = 'all' OR
+          ($1::text = 'cancelled' AND b.status IN ('declined', 'cancelled', 'canceled')) OR
+          b.status = $1::text)
+        AND (NOT $2::boolean OR b.created_at >= NOW() - INTERVAL '24 hours')
+      `,
+      [status, last24Hours]
+    ),
+    pool.query(
+      `
+      SELECT
+        COUNT(*) FILTER (WHERE status = 'completed')::int AS completed,
+        COUNT(*) FILTER (WHERE status = 'in_progress')::int AS in_progress,
+        COUNT(*) FILTER (WHERE status = 'pending')::int AS pending,
+        COUNT(*) FILTER (WHERE status IN ('declined', 'cancelled', 'canceled'))::int AS cancelled
+      FROM public.bookings
+      WHERE created_at >= NOW() - INTERVAL '24 hours'
+      `
+    )
+  ]);
+  const total = countResult.rows[0].total;
+
+  res.json({
+    bookings: bookingsResult.rows,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit)
+    },
+    last24Hours: last24HoursResult.rows[0]
+  });
 }
 
 export async function getProviderBookings(

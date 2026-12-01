@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { toast, ToastContainer, type Id } from 'react-toastify';
 import { useEffect, useState, type FormEvent } from 'react';
 import AdminNavbar, { type AdminSection } from '../components/AdminNavbar.js';
+import AdminBookingsSection from './AdminBookingsSection.js';
 import 'react-toastify/dist/ReactToastify.css';
 
 type AdminUser = {
@@ -875,6 +876,8 @@ export default function AdminDashboard() {
               )}
             </section>
           )}
+
+          {activeSection === 'bookings' && <AdminBookingsSection />}
         </div>
       </main>
     </div>

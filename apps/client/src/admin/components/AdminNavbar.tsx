@@ -1,4 +1,4 @@
-export type AdminSection = 'overview' | 'categories' | 'accounts';
+export type AdminSection = 'overview' | 'categories' | 'accounts' | 'bookings';
 
 type AdminNavbarProps = {
   activeSection: AdminSection;
@@ -9,7 +9,8 @@ type AdminNavbarProps = {
 const adminSections = [
   { label: 'Overview', id: 'overview' as const },
   { label: 'Provider categories', id: 'categories' as const },
-  { label: 'Accounts', id: 'accounts' as const }
+  { label: 'Accounts', id: 'accounts' as const },
+  { label: 'View bookings', id: 'bookings' as const }
 ];
 
 export default function AdminNavbar({
@@ -42,7 +43,7 @@ export default function AdminNavbar({
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-4 rounded-lg border border-slate-300 px-3 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="mt-4 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-orange-700 transition hover:bg-orange-50"
           >
             Sign out
           </button>

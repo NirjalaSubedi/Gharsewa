@@ -6,11 +6,13 @@ import {
   updateProviderBlockStatus,
   updateProviderVerification
 } from '../controllers/authController.js';
+import { getAdminBookings } from '../controllers/bookingController.js';
 import { createCategory, deleteCategory, listCategories } from '../controllers/categoryController.js';
 import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
+router.get('/bookings', authMiddleware, requireRole('admin'), getAdminBookings);
 router.get('/users', authMiddleware, requireRole('admin'), listUsers);
 router.patch(
   '/providers/:id/block',

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, BadgeCheck, MapPin, MessageCircle, Star } from 'lucide-react';
+import { toast } from 'react-toastify';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import {
@@ -26,13 +27,13 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [taskDescription, setTaskDescription] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [totalPrice, setTotalPrice] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [reviewRating, setReviewRating] = useState('5');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState('');
-  const [reviewSuccess, setReviewSuccess] = useState('');
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
 
@@ -102,11 +103,13 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
       await createTakerBooking(token, {
         provider_id: provider.id,
         task_description: taskDescription.trim(),
+        customer_phone: customerPhone.trim(),
         total_price: Number(totalPrice),
         scheduled_at: new Date(scheduledAt).toISOString()
       });
       setBookingSuccess('Booking request sent. Chat will be available after the provider accepts.');
       setTaskDescription('');
+      setCustomerPhone('');
       setTotalPrice('');
       setScheduledAt('');
       setBookingOpen(false);
@@ -126,7 +129,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
 
     setReviewSubmitting(true);
     setActionError('');
-    setReviewSuccess('');
     try {
       await submitTakerBookingReview(
         token,
@@ -134,15 +136,23 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
         Number(reviewRating),
         reviewComment.trim()
       );
-      setReviewSuccess('Your review has been submitted.');
+      toast.success('Your review has been submitted.');
       setReviewComment('');
-      const [details, updatedBookings] = await Promise.all([
-        fetchProviderDetails(providerId),
-        fetchTakerBookings(token)
-      ]);
-      setProvider(details.provider);
-      setReviews(details.reviews);
-      setBookings(updatedBookings);
+      try {
+        const [details, updatedBookings] = await Promise.all([
+          fetchProviderDetails(providerId),
+          fetchTakerBookings(token)
+        ]);
+        setProvider(details.provider);
+        setReviews(details.reviews);
+        setBookings(updatedBookings);
+      } catch (failure) {
+        setActionError(
+          failure instanceof Error
+            ? `Your review was submitted, but the provider details could not be refreshed: ${failure.message}`
+            : 'Your review was submitted, but the provider details could not be refreshed.'
+        );
+      }
     } catch (failure) {
       setActionError(failure instanceof Error ? failure.message : 'Unable to submit your review.');
     } finally {
@@ -304,6 +314,29 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                 />
               </div>
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="booking-customer-phone"
+                  className="mb-1.5 block text-sm font-semibold text-slate-700"
+                >
+                  Your phone number
+                </label>
+                <input
+                  id="booking-customer-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  minLength={7}
+                  maxLength={20}
+                  pattern="^\+?[0-9][0-9\s()-]{6,18}$"
+                  title="Enter a phone number with 7 to 20 digits, spaces, or hyphens."
+                  value={customerPhone}
+                  onChange={(event) => setCustomerPhone(event.target.value)}
+                  placeholder="e.g. 98XXXXXXXX"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                />
+              </div>
               <div>
                 <label
                   htmlFor="booking-total-price"
@@ -411,21 +444,13 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   {reviewSubmitting ? 'Submitting...' : 'Submit review'}
                 </button>
               </form>
-            ) : isTaker && providerBookings.some((booking) => booking.status === 'completed') ? (
-              <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                You have already reviewed this provider.
-              </p>
-            ) : isTaker ? (
+            ) : isTaker &&
+              !providerBookings.some((booking) => booking.status === 'completed') ? (
               <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
                 You can review this provider after a booking is completed.
               </p>
             ) : null}
           </div>
-          {reviewSuccess && (
-            <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-              {reviewSuccess}
-            </p>
-          )}
           {reviews.length === 0 ? (
             <p className="mt-6 text-sm text-slate-500">No reviews yet.</p>
           ) : (
