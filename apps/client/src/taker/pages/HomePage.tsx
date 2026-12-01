@@ -1,5 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { MapPin, Search, Star, Zap } from 'lucide-react';
+import {
+  Facebook,
+  Instagram,
+  MapPin,
+  MessageCircle,
+  Music2,
+  Phone,
+  Search,
+  Star,
+  Zap
+} from 'lucide-react';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
@@ -313,32 +323,105 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <footer className="border-t border-white/10 bg-slate-950 px-4 py-8 text-blue-100 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-          <div className="max-w-sm">
-            <a href="/" className="inline-flex items-center gap-2" aria-label="GharSewa home">
+      <footer className="bg-[#020a2b] px-4 pb-8 pt-12 text-blue-50 sm:px-6 sm:pt-16 lg:px-8">
+        <div className="mx-auto grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr] lg:gap-8">
+          <div className="max-w-md">
+            <a href="/" className="inline-flex items-center gap-3" aria-label="GharSewa home">
               <img
                 src="/assets/gharsewalogo.png"
                 alt=""
-                className="h-10 w-10 rounded-lg object-contain"
+                className="h-12 w-12 rounded-xl bg-blue-500 p-2 object-contain"
               />
-              <span className="text-lg font-bold text-white">GharSewa</span>
+              <span className="text-2xl font-bold tracking-tight text-white">GharSewa</span>
             </a>
-            <p className="mt-2 text-sm text-blue-100/70">
-              Trusted home services, close to you.
+            <p className="mt-4 max-w-md text-base leading-relaxed text-blue-100/90">
+              Hyper-local home service marketplace built for Nepali households. Verified taskers,
+              transparent pricing, and a dispute desk that actually answers.
             </p>
+            <address className="mt-5 space-y-2 not-italic text-sm font-medium text-blue-50">
+              <p className="flex items-center gap-2">
+                <MapPin size={17} className="shrink-0 text-blue-400" aria-hidden="true" />
+                Main Road, Itahari, Sunsari
+              </p>
+              <a
+                href="tel:+9779800000000"
+                className="flex items-center gap-2 transition hover:text-white"
+              >
+                <Phone size={16} className="shrink-0 text-blue-400" aria-hidden="true" />
+                +977 9800 000 000
+              </a>
+            </address>
+            <div className="mt-6 flex gap-2.5" aria-label="Social media">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <Facebook size={18} aria-hidden="true" />
+                <span className="sr-only">Facebook</span>
+              </span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <Instagram size={18} aria-hidden="true" />
+                <span className="sr-only">Instagram</span>
+              </span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <Music2 size={18} aria-hidden="true" />
+                <span className="sr-only">TikTok</span>
+              </span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <MessageCircle size={18} aria-hidden="true" />
+                <span className="sr-only">WhatsApp</span>
+              </span>
+            </div>
           </div>
-          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <a href="/" className="transition hover:text-white">Home</a>
-            <a href="#service-categories" className="transition hover:text-white">
-              Categories
-            </a>
-            <a href="/messages" className="transition hover:text-white">Messages</a>
-            <a href="/taker/profile" className="transition hover:text-white">My profile</a>
+
+          <nav aria-label="Popular services">
+            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-blue-300">
+              Popular services
+            </h2>
+            <ul className="mt-5 space-y-4 text-base font-medium">
+              {['Plumbing', 'Cooking / Chef', 'Home Cleaning', 'Beautician'].map((service) => (
+                <li key={service}>
+                  <a
+                    href="/#service-categories"
+                    className="transition hover:text-white"
+                  >
+                    {service}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-label="For taskers">
+            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-blue-300">
+              For taskers
+            </h2>
+            <ul className="mt-5 space-y-4 text-base font-medium">
+              <li><a href="/signin" className="transition hover:text-white">Become a tasker</a></li>
+              <li><a href="/provider/dashboard" className="transition hover:text-white">Provider dashboard</a></li>
+              <li><a href="/provider/profile" className="transition hover:text-white">Verification &amp; KYC</a></li>
+              <li><a href="/provider/dashboard" className="transition hover:text-white">Payout schedule</a></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Contact support">
+            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-blue-300">
+              Contact support
+            </h2>
+            <ul className="mt-5 space-y-4 text-base font-medium">
+              <li><a href="/#how-it-works" className="transition hover:text-white">How it works</a></li>
+              <li><a href="/#how-it-works" className="transition hover:text-white">Trust &amp; safety</a></li>
+              <li><a href="/admin" className="transition hover:text-white">Admin console</a></li>
+              <li><a href="tel:+9779800000000" className="transition hover:text-white">Contact support</a></li>
+            </ul>
           </nav>
         </div>
-        <div className="mx-auto mt-6 max-w-6xl border-t border-white/10 pt-4 text-xs text-blue-100/60">
-          © {new Date().getFullYear()} GharSewa
+
+        <div className="mx-auto mt-12 flex flex-col gap-4 border-t border-white/15 pt-6 text-sm sm:mt-14 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} GharSewa Pvt. Ltd. · All rights reserved.</p>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
+            <a href="/privacy" className="transition hover:text-white">Privacy</a>
+            <a href="/terms" className="transition hover:text-white">Terms</a>
+            <a href="/refund-policy" className="transition hover:text-white">Refund policy</a>
+            <a href="/sitemap" className="transition hover:text-white">Sitemap</a>
+          </nav>
         </div>
       </footer>
     </main>
