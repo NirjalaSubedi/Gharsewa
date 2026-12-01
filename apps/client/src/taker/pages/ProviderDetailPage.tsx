@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, BadgeCheck, MapPin, MessageCircle, Star } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, MapPin, MessageCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -264,7 +264,9 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
             <div className="rounded-2xl bg-orange-50 p-5">
               <p className="text-sm font-semibold text-slate-600">Customer rating</p>
               <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
-                <Star size={20} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+                <span aria-hidden="true" className="text-2xl leading-none text-amber-400">
+                  ★
+                </span>
                 {provider.average_rating.toFixed(1)}
                 <span className="text-sm font-medium text-slate-500">
                   ({provider.total_reviews} reviews)
@@ -490,11 +492,9 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                       </div>
                     </div>
                     <span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700">
-                      <Star
-                        size={14}
-                        aria-hidden="true"
-                        className="fill-amber-400 text-amber-500"
-                      />
+                      <span aria-hidden="true" className="text-base leading-none text-amber-400">
+                        ★
+                      </span>
                       {review.rating}
                     </span>
                   </div>
