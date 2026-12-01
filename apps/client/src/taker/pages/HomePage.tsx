@@ -313,6 +313,34 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <footer className="border-t border-white/10 bg-slate-950 px-4 py-8 text-blue-100 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-sm">
+            <a href="/" className="inline-flex items-center gap-2" aria-label="GharSewa home">
+              <img
+                src="/assets/gharsewalogo.png"
+                alt=""
+                className="h-10 w-10 rounded-lg object-contain"
+              />
+              <span className="text-lg font-bold text-white">GharSewa</span>
+            </a>
+            <p className="mt-2 text-sm text-blue-100/70">
+              Trusted home services, close to you.
+            </p>
+          </div>
+          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <a href="/" className="transition hover:text-white">Home</a>
+            <a href="#service-categories" className="transition hover:text-white">
+              Categories
+            </a>
+            <a href="/messages" className="transition hover:text-white">Messages</a>
+            <a href="/taker/profile" className="transition hover:text-white">My profile</a>
+          </nav>
+        </div>
+        <div className="mx-auto mt-6 max-w-6xl border-t border-white/10 pt-4 text-xs text-blue-100/60">
+          © {new Date().getFullYear()} GharSewa
+        </div>
+      </footer>
     </main>
   );
 }
