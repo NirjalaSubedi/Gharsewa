@@ -2,10 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   Facebook,
   Instagram,
+  Mail,
   MapPin,
   MessageCircle,
   Music2,
-  Phone,
   Search,
   Star,
   Zap
@@ -330,7 +330,7 @@ export default function HomePage() {
               <img
                 src="/assets/gharsewalogo.png"
                 alt=""
-                className="h-12 w-12 rounded-xl bg-blue-500 p-2 object-contain"
+                className="h-12 w-12 rounded-xl bg-white p-2 object-contain"
               />
               <span className="text-2xl font-bold tracking-tight text-white">GharSewa</span>
             </a>
@@ -338,37 +338,6 @@ export default function HomePage() {
               Hyper-local home service marketplace built for Nepali households. Verified taskers,
               transparent pricing, and a dispute desk that actually answers.
             </p>
-            <address className="mt-5 space-y-2 not-italic text-sm font-medium text-blue-50">
-              <p className="flex items-center gap-2">
-                <MapPin size={17} className="shrink-0 text-blue-400" aria-hidden="true" />
-                Main Road, Itahari, Sunsari
-              </p>
-              <a
-                href="tel:+9779800000000"
-                className="flex items-center gap-2 transition hover:text-white"
-              >
-                <Phone size={16} className="shrink-0 text-blue-400" aria-hidden="true" />
-                +977 9800 000 000
-              </a>
-            </address>
-            <div className="mt-6 flex gap-2.5" aria-label="Social media">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
-                <Facebook size={18} aria-hidden="true" />
-                <span className="sr-only">Facebook</span>
-              </span>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
-                <Instagram size={18} aria-hidden="true" />
-                <span className="sr-only">Instagram</span>
-              </span>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
-                <Music2 size={18} aria-hidden="true" />
-                <span className="sr-only">TikTok</span>
-              </span>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
-                <MessageCircle size={18} aria-hidden="true" />
-                <span className="sr-only">WhatsApp</span>
-              </span>
-            </div>
           </div>
 
           <nav aria-label="Popular services">
@@ -405,12 +374,37 @@ export default function HomePage() {
             <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-blue-300">
               Contact support
             </h2>
-            <ul className="mt-5 space-y-4 text-base font-medium">
-              <li><a href="/#how-it-works" className="transition hover:text-white">How it works</a></li>
-              <li><a href="/#how-it-works" className="transition hover:text-white">Trust &amp; safety</a></li>
-              <li><a href="/admin" className="transition hover:text-white">Admin console</a></li>
-              <li><a href="tel:+9779800000000" className="transition hover:text-white">Contact support</a></li>
-            </ul>
+            <address className="mt-5 space-y-4 not-italic text-base font-medium text-blue-50">
+              <p className="flex items-center gap-2">
+                <MapPin size={17} className="shrink-0 text-blue-400" aria-hidden="true" />
+                Jhumka, Sunsari
+              </p>
+              <a
+                href="mailto:gharsewa24@gmail.com"
+                className="flex items-center gap-2 transition hover:text-white"
+              >
+                <Mail size={17} className="shrink-0 text-blue-400" aria-hidden="true" />
+                gharsewa24@gmail.com
+              </a>
+            </address>
+            <div role="group" aria-label="Social media" className="mt-6 flex gap-2.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <Facebook size={18} aria-hidden="true" />
+                <span className="sr-only">Facebook</span>
+              </span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <Instagram size={18} aria-hidden="true" />
+                <span className="sr-only">Instagram</span>
+              </span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <Music2 size={18} aria-hidden="true" />
+                <span className="sr-only">TikTok</span>
+              </span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white">
+                <MessageCircle size={18} aria-hidden="true" />
+                <span className="sr-only">WhatsApp</span>
+              </span>
+            </div>
           </nav>
         </div>
 
@@ -420,7 +414,6 @@ export default function HomePage() {
             <a href="/privacy" className="transition hover:text-white">Privacy</a>
             <a href="/terms" className="transition hover:text-white">Terms</a>
             <a href="/refund-policy" className="transition hover:text-white">Refund policy</a>
-            <a href="/sitemap" className="transition hover:text-white">Sitemap</a>
           </nav>
         </div>
       </footer>
