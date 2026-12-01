@@ -272,13 +272,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   ({provider.total_reviews} reviews)
                 </span>
               </p>
-              <p
-                className={`mt-3 text-sm font-semibold ${
-                  provider.is_available ? 'text-emerald-700' : 'text-slate-500'
-                }`}
-              >
-                {provider.is_available ? 'Currently accepting requests' : 'Currently offline'}
-              </p>
             </div>
           </div>
         </section>
