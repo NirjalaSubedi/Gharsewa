@@ -31,10 +31,16 @@ export default function TakerMessagesPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const visibleConversations = useMemo(
-    () =>
-      providerFilterId === null
-        ? conversations
-        : conversations.filter((conversation) => conversation.provider_id === providerFilterId),
+    () => {
+      const messageableConversations = conversations.filter(
+        (conversation) => conversation.status !== 'pending' && conversation.status !== 'declined'
+      );
+      return providerFilterId === null
+        ? messageableConversations
+        : messageableConversations.filter(
+            (conversation) => conversation.provider_id === providerFilterId
+          );
+    },
     [conversations, providerFilterId]
   );
 

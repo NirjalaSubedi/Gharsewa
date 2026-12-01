@@ -8,6 +8,7 @@ import AdminDashboard from './admin/pages/AdminDashboard.js';
 import ProviderDashboard from './providers/ProviderDashboard.js';
 import ProviderProfilePage from './providers/ProviderProfilePage.js';
 import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
+import TakerBookingsPage from './taker/pages/TakerBookingsPage.js';
 import TakerProfilePage from './taker/pages/TakerProfilePage.js';
 import ProviderDetailPage from './taker/pages/ProviderDetailPage.js';
 
@@ -59,6 +60,15 @@ function App() {
       <div className="min-h-screen">
         <NavigationBar />
         <TakerMessagesPage />
+      </div>
+    );
+  }
+
+  if (window.location.pathname === '/taker/bookings') {
+    return (
+      <div className="min-h-screen">
+        <NavigationBar />
+        <TakerBookingsPage />
       </div>
     );
   }

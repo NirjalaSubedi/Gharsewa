@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Camera, Loader2, LogOut, MapPin, MessageCircle } from 'lucide-react';
+import { Camera, ClipboardList, Loader2, LogOut, MapPin, MessageCircle } from 'lucide-react';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
@@ -229,6 +229,14 @@ export default function NavigationBar() {
               >
                 <MessageCircle size={18} aria-hidden="true" />
                 <span className="hidden sm:inline">Messages</span>
+              </a>
+              <a
+                href="/taker/bookings"
+                aria-label="My bookings"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-orange-600 bg-white px-3 text-sm font-semibold text-orange-600 transition hover:border-orange-700 hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+              >
+                <ClipboardList size={18} aria-hidden="true" />
+                <span className="hidden sm:inline">Bookings</span>
               </a>
               <div className="group relative shrink-0">
                 <button

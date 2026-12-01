@@ -104,6 +104,19 @@ export async function getTakerBookings(
         ),
         'Service request'
       ) AS title,
+      COALESCE(
+        NULLIF(to_jsonb(b)->>'task_description', ''),
+        NULLIF(to_jsonb(b)->>'description', ''),
+        ''
+      ) AS task_description,
+      NULLIF(
+        COALESCE(
+          to_jsonb(b)->>'total_price',
+          to_jsonb(b)->>'price',
+          to_jsonb(b)->>'budget'
+        ),
+        ''
+      ) AS total_price,
       b.status,
       b.scheduled_at,
       b.created_at,
@@ -119,10 +132,9 @@ export async function getTakerBookings(
     FROM public.bookings AS b
     JOIN public.users AS p ON p.id = b.provider_id
     WHERE COALESCE(to_jsonb(b)->>'customer_id', to_jsonb(b)->>'taker_id') = $1::text
-      AND b.status = ANY($2::text[])
     ORDER BY b.created_at DESC
     `,
-    [req.user!.id, ['accepted', 'in_progress', 'completed']]
+    [req.user!.id]
   );
   res.json({ bookings: result.rows });
 }
