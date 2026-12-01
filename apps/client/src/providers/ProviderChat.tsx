@@ -97,7 +97,7 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
                 type="button"
                 onClick={() => setSelectedId(booking.id)}
                 className={`mb-1 w-full rounded-xl px-3 py-2 text-left text-sm ${
-                  selectedId === booking.id ? 'bg-blue-50 text-[#2148b5]' : 'text-slate-700 hover:bg-slate-50'
+                  selectedId === booking.id ? 'bg-orange-50 text-orange-600' : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <span className="block truncate font-semibold">{booking.customer_name}</span>
@@ -122,7 +122,7 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
                   key={message.id}
                   className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
                     message.sender_id === providerId
-                      ? 'ml-auto bg-[#2148b5] text-white'
+                      ? 'ml-auto bg-orange-200 text-orange-950'
                       : 'bg-slate-100 text-slate-800'
                   }`}
                 >
@@ -142,13 +142,13 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
                 onChange={(event) => setDraft(event.target.value)}
                 maxLength={2000}
                 placeholder="Write a message..."
-                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#2148b5]"
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-orange-600"
               />
               <button
                 type="submit"
                 disabled={sending || !draft.trim()}
                 aria-label="Send message"
-                className="rounded-xl bg-[#2148b5] px-3 text-white hover:bg-blue-800 disabled:opacity-50"
+                className="rounded-xl bg-orange-600 px-3 text-white hover:bg-orange-700 disabled:opacity-50"
               >
                 <Send size={17} aria-hidden="true" />
               </button>

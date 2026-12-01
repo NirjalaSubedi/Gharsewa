@@ -128,7 +128,7 @@ export default function ProviderDashboard() {
         <div className="card p-6 text-center">
           <h1 className="text-xl font-bold text-slate-900">Unable to open provider dashboard</h1>
           <p role="alert" className="mt-3 text-sm text-red-600">{error || 'Provider profile not found.'}</p>
-          <button type="button" onClick={signOut} className="mt-5 rounded-lg bg-[#2148b5] px-4 py-2 text-sm font-semibold text-white">
+          <button type="button" onClick={signOut} className="mt-5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700">
             Back to sign in
           </button>
         </div>
@@ -176,8 +176,8 @@ export default function ProviderDashboard() {
           <>
             <section aria-label="Provider summary statistics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
-                { label: 'New Requests', value: pendingCount, icon: ClipboardList, color: 'text-blue-700 bg-blue-50' },
-                { label: 'In Progress Tasks', value: inProgressCount, icon: Activity, color: 'text-violet-700 bg-violet-50' },
+                { label: 'New Requests', value: pendingCount, icon: ClipboardList, color: 'text-amber-700 bg-amber-50' },
+                { label: 'In Progress Tasks', value: inProgressCount, icon: Activity, color: 'text-orange-700 bg-orange-50' },
                 { label: 'Completed Tasks', value: completedCount, icon: CheckCircle2, color: 'text-emerald-700 bg-emerald-50' },
                 { label: 'Average Rating', value: `${reviews.average_rating.toFixed(1)} / 5`, icon: Star, color: 'text-amber-700 bg-amber-50' }
               ].map(({ label, value, icon: Icon, color }) => (

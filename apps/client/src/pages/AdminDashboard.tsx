@@ -250,7 +250,7 @@ export default function AdminDashboard() {
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-700">GharSewa</p>
+            <p className="text-sm font-semibold uppercase tracking-widest text-orange-700">GharSewa</p>
             <h1 className="mt-1 text-3xl font-bold">Admin dashboard</h1>
             <p className="mt-2 text-slate-600">Manage accounts and review provider applications.</p>
           </div>
@@ -309,7 +309,7 @@ export default function AdminDashboard() {
             <button
               type="submit"
               disabled={isCreatingCategory}
-              className="rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+              className="rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
             >
               {isCreatingCategory ? 'Adding...' : 'Add category'}
             </button>
@@ -322,7 +322,7 @@ export default function AdminDashboard() {
                 <li
                   key={category.id}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    category.is_active ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-500'
+                    category.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                   }`}
                   title={category.description ?? undefined}
                 >

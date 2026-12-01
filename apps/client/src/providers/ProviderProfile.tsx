@@ -236,7 +236,7 @@ export default function ProviderProfile({
               maxLength={100}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">
@@ -266,7 +266,7 @@ export default function ProviderProfile({
                   setLocation(event.target.value);
                   setCoordinates(null);
                 }}
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 outline-none focus:border-[#2148b5]"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 outline-none focus:border-orange-600"
                 placeholder="City or address"
               />
             </span>
@@ -295,7 +295,7 @@ export default function ProviderProfile({
           <button
             type="submit"
             disabled={savingProfile}
-            className="rounded-lg bg-[#2148b5] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+            className="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
           >
             {savingProfile ? 'Saving...' : 'Save profile'}
           </button>
@@ -357,7 +357,7 @@ export default function ProviderProfile({
               <button
                 type="submit"
                 disabled={savingCitizenship || !frontFile || !backFile}
-                className="rounded-lg bg-[#2148b5] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
               >
                 {savingCitizenship ? 'Uploading...' : 'Submit for review'}
               </button>

@@ -141,7 +141,7 @@ export default function NavigationBar() {
           aria-expanded={locationOpen}
           aria-controls={`${inputId}-form`}
           title={detectedLocationError || undefined}
-          className="flex max-w-32 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5] sm:max-w-56 sm:px-4"
+          className="flex max-w-32 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-orange-600 hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 sm:max-w-56 sm:px-4"
         >
           <MapPin size={18} aria-hidden="true" className="shrink-0" />
           {locationLoading && (
@@ -169,7 +169,7 @@ export default function NavigationBar() {
               value={locationDraft}
               onChange={(event) => setLocationDraft(event.target.value)}
               placeholder="City or municipality"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
             />
             {(locationError || detectedLocationError) && (
               <p role="alert" className="mt-2 text-xs text-red-600">
@@ -186,7 +186,7 @@ export default function NavigationBar() {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#2148b5] px-3 py-2 font-semibold text-white hover:bg-blue-800"
+                className="rounded-lg bg-orange-600 px-3 py-2 font-semibold text-white hover:bg-orange-700"
               >
                 Save
               </button>
@@ -199,7 +199,7 @@ export default function NavigationBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-slate-200 bg-[#f4f8fc]/95 backdrop-blur">
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-slate-50/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <a href="/" className="flex shrink-0 items-center gap-2" aria-label="GharSewa home">
@@ -212,7 +212,7 @@ export default function NavigationBar() {
               <span className="block text-lg font-bold tracking-tight text-slate-900">
                 GharSewa
               </span>
-              <span className="block text-[9px] font-semibold tracking-[0.18em] text-blue-600">
+              <span className="block text-[9px] font-semibold tracking-[0.18em] text-orange-600">
                 GHAR KO SEVA
               </span>
             </span>
@@ -225,7 +225,7 @@ export default function NavigationBar() {
               <a
                 href="/messages"
                 aria-label="Messages"
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-[#2148b5] hover:text-[#2148b5]"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-orange-600 bg-white px-3 text-sm font-semibold text-orange-600 transition hover:border-orange-700 hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
               >
                 <MessageCircle size={18} aria-hidden="true" />
                 <span className="hidden sm:inline">Messages</span>
@@ -236,7 +236,7 @@ export default function NavigationBar() {
                   aria-label="Open profile menu"
                   aria-haspopup="true"
                   title="Profile"
-                  className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-[#2148b5] focus:outline-none focus:ring-2 focus:ring-[#2148b5]"
+                  className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <ProviderAvatar
                     name={profile.name}
@@ -305,7 +305,7 @@ export default function NavigationBar() {
                               minLength={2}
                               maxLength={100}
                               required
-                              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                             />
                           </div>
                           <div>
@@ -322,7 +322,7 @@ export default function NavigationBar() {
                               onChange={(event) => setProfileAddress(event.target.value)}
                               maxLength={255}
                               placeholder="Enter your address"
-                              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                             />
                           </div>
                         </div>
@@ -343,7 +343,7 @@ export default function NavigationBar() {
                           <button
                             type="submit"
                             disabled={profileSaving}
-                            className="rounded-lg bg-[#2148b5] px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                            className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
                           >
                             {profileSaving ? 'Saving...' : 'Save'}
                           </button>
@@ -376,7 +376,7 @@ export default function NavigationBar() {
                           <button
                             type="button"
                             onClick={startProfileEdit}
-                            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-[#2148b5]"
+                            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-orange-600"
                           >
                             Edit profile
                           </button>

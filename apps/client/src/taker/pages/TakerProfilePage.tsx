@@ -72,13 +72,13 @@ export default function TakerProfilePage() {
       <div className="mx-auto max-w-3xl">
         <a
           href="/"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2148b5]"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to home
         </a>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="bg-gradient-to-r from-blue-950 to-[#2148b5] px-6 py-7 text-white sm:px-8">
+          <div className="bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 px-6 py-7 text-white sm:px-8">
             <div className="flex items-center gap-4">
               <ProviderAvatar
                 name={profile.name}
@@ -87,7 +87,7 @@ export default function TakerProfilePage() {
               />
               <div className="min-w-0">
                 <h1 className="truncate text-2xl font-bold">{profile.name || 'GharSewa user'}</h1>
-                <p className="mt-1 text-sm text-blue-100">Customer profile</p>
+                <p className="mt-1 text-sm text-orange-100">Customer profile</p>
               </div>
             </div>
           </div>
@@ -95,7 +95,7 @@ export default function TakerProfilePage() {
             <h2 className="text-lg font-bold text-slate-900">Profile information</h2>
             <dl className="mt-5 divide-y divide-slate-100">
               <div className="flex gap-3 py-4">
-                <Mail size={18} className="mt-0.5 shrink-0 text-[#2148b5]" aria-hidden="true" />
+                <Mail size={18} className="mt-0.5 shrink-0 text-orange-600" aria-hidden="true" />
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Email
@@ -106,7 +106,7 @@ export default function TakerProfilePage() {
                 </div>
               </div>
               <div className="flex gap-3 py-4">
-                <MapPin size={18} className="mt-0.5 shrink-0 text-[#2148b5]" aria-hidden="true" />
+                <MapPin size={18} className="mt-0.5 shrink-0 text-orange-600" aria-hidden="true" />
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Location
@@ -117,7 +117,7 @@ export default function TakerProfilePage() {
                 </div>
               </div>
               <div className="flex gap-3 py-4">
-                <BadgeCheck size={18} className="mt-0.5 shrink-0 text-[#2148b5]" aria-hidden="true" />
+                <BadgeCheck size={18} className="mt-0.5 shrink-0 text-orange-600" aria-hidden="true" />
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Email verification
@@ -128,7 +128,7 @@ export default function TakerProfilePage() {
                 </div>
               </div>
               <div className="flex gap-3 py-4">
-                <CalendarDays size={18} className="mt-0.5 shrink-0 text-[#2148b5]" aria-hidden="true" />
+                <CalendarDays size={18} className="mt-0.5 shrink-0 text-orange-600" aria-hidden="true" />
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Member since

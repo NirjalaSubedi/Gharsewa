@@ -103,7 +103,7 @@ export default function ProviderProfilePage() {
           <button
             type="button"
             onClick={signOut}
-            className="mt-5 rounded-lg bg-[#2148b5] px-4 py-2 text-sm font-semibold text-white"
+            className="mt-5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
           >
             Back to sign in
           </button>
@@ -124,7 +124,7 @@ export default function ProviderProfilePage() {
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
         <a
           href="/provider/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2148b5]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to dashboard

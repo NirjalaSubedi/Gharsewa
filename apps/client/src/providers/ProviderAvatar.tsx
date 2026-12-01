@@ -45,7 +45,7 @@ export default function ProviderAvatar({
     <span
       role="img"
       aria-label={`${displayName} profile`}
-      className={`${className} flex items-center justify-center rounded-full bg-blue-100 font-bold text-[#2148b5]`}
+      className={`${className} flex items-center justify-center rounded-full bg-orange-100 font-bold text-orange-600`}
     >
       {initials || <UserRound aria-hidden="true" />}
     </span>

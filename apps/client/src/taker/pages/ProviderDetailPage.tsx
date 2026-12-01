@@ -166,7 +166,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
           <p role="alert" className="mt-3 text-sm text-red-600">
             {error || 'This provider is unavailable.'}
           </p>
-          <a href="/" className="mt-5 inline-flex font-semibold text-[#2148b5]">
+          <a href="/" className="mt-5 inline-flex font-semibold text-orange-600">
             Return to search
           </a>
         </section>
@@ -179,14 +179,14 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
       <div className="mx-auto max-w-5xl">
         <a
           href="/"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2148b5]"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to search
         </a>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="bg-gradient-to-r from-blue-950 to-[#2148b5] px-6 py-7 text-white sm:px-8">
+          <div className="bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 px-6 py-7 text-white sm:px-8">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
                 <ProviderAvatar
@@ -197,13 +197,13 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-bold">{provider.name}</h1>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold text-blue-50">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-50">
                       <BadgeCheck size={14} aria-hidden="true" />
                       Verified
                     </span>
                   </div>
-                  <p className="mt-1 text-blue-100">{provider.category_name}</p>
-                  <p className="mt-2 flex items-center gap-1.5 text-sm text-blue-100">
+                  <p className="mt-1 text-orange-100">{provider.category_name}</p>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm text-orange-100">
                     <MapPin size={15} aria-hidden="true" />
                     {provider.location || 'Location not listed'}
                   </p>
@@ -218,14 +218,14 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                       setActionError('');
                     }}
                     disabled={!provider.is_available}
-                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-[#2148b5] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {provider.is_available ? 'Book provider' : 'Not accepting requests'}
                   </button>
                 ) : (
                   <a
                     href="/signin"
-                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-[#2148b5] transition hover:bg-blue-50"
+                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-orange-600 transition hover:bg-orange-50"
                   >
                     Sign in to book
                   </a>
@@ -248,7 +248,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 {provider.category_description || `${provider.category_name} services.`}
               </p>
             </div>
-            <div className="rounded-2xl bg-blue-50 p-5">
+            <div className="rounded-2xl bg-orange-50 p-5">
               <p className="text-sm font-semibold text-slate-600">Customer rating</p>
               <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
                 <Star size={20} aria-hidden="true" className="fill-amber-400 text-amber-500" />
@@ -301,7 +301,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   rows={3}
                   value={taskDescription}
                   onChange={(event) => setTaskDescription(event.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                 />
               </div>
               <div>
@@ -320,7 +320,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   step="any"
                   value={totalPrice}
                   onChange={(event) => setTotalPrice(event.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                 />
               </div>
               <div>
@@ -336,7 +336,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   required
                   value={scheduledAt}
                   onChange={(event) => setScheduledAt(event.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#2148b5] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                 />
               </div>
               <div className="flex justify-end gap-3 sm:col-span-2">
@@ -350,7 +350,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 <button
                   type="submit"
                   disabled={bookingSubmitting || !provider.is_available}
-                  className="rounded-xl bg-[#2148b5] px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="rounded-xl bg-orange-600 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
                 >
                   {bookingSubmitting ? 'Sending...' : 'Send booking request'}
                 </button>
@@ -406,7 +406,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 <button
                   type="submit"
                   disabled={reviewSubmitting}
-                  className="mt-3 w-full rounded-lg bg-[#2148b5] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="mt-3 w-full rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
                 >
                   {reviewSubmitting ? 'Submitting...' : 'Submit review'}
                 </button>

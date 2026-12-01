@@ -9,8 +9,7 @@ import {
   Music2,
   Search,
   Sparkles,
-  Star,
-  Zap
+  Star
 } from 'lucide-react';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -34,6 +33,7 @@ const nprFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }
 
 export default function HomePage() {
   const [search, setSearch] = useState('');
+  const [estimateDescription, setEstimateDescription] = useState('');
   const [nearMe, setNearMe] = useState(false);
   const [providers, setProviders] = useState<SearchableProvider[]>([]);
   const [recentProviders, setRecentProviders] = useState<SearchableProvider[]>([]);
@@ -123,8 +123,9 @@ export default function HomePage() {
     void runProviderSearch(search, nearMe);
   }
 
-  async function handleEstimateRequest() {
-    const description = search.trim();
+  async function handleEstimateRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const description = estimateDescription.trim();
     if (description.length < 5) {
       setEstimateError('Describe the service you need in a little more detail.');
       setEstimate(null);
@@ -157,26 +158,25 @@ export default function HomePage() {
     <main className="bg-slate-50 text-slate-900">
       <section
         id="services"
-        className="relative flex min-h-[calc(100svh-6.125rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 px-4 py-10 sm:px-6 lg:px-8"
+        className="relative flex min-h-[calc(100svh-6.125rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-orange-50 to-amber-50 px-4 py-10 sm:px-6 lg:px-8"
       >
         <div className="relative z-10 mx-auto w-full max-w-6xl text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-sm font-semibold text-blue-800 shadow-sm">
-            <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white px-4 py-2 text-sm font-semibold text-orange-800 shadow-sm">
+            <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
             Trusted home services near you
           </div>
 
           <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl md:text-6xl">
             Ghar ko kaam,
             <br />
-            <span className="text-[#2148b5]">bharosa sahit.</span>
+            <span className="text-orange-600">bharosa sahit.</span>
           </h1>
           <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Nepal&apos;s hyper-local home service marketplace. Describe the job in Nepali or English,
-            get an indicative price estimate, and find trusted local professionals.
+            Nepal&apos;s hyper-local home service marketplace. Find trusted local professionals and
+            explore indicative price estimates for home services.
           </p>
 
           <div
-            id="ai-estimate"
             className="mx-auto mt-7 max-w-5xl rounded-3xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-200/70 sm:rounded-full"
           >
             <form
@@ -195,8 +195,6 @@ export default function HomePage() {
                   value={search}
                   onChange={(event) => {
                     setSearch(event.target.value);
-                    setEstimate(null);
-                    setEstimateError('');
                   }}
                   maxLength={160}
                   placeholder="Fix leaking kitchen sink in Itahari..."
@@ -216,7 +214,7 @@ export default function HomePage() {
                   Near Me
                   <span
                     className={`relative h-5 w-9 rounded-full transition ${
-                      nearMe ? 'bg-[#2148b5]' : 'bg-slate-300'
+                      nearMe ? 'bg-orange-600' : 'bg-slate-300'
                     }`}
                     aria-hidden="true"
                   >
@@ -228,66 +226,20 @@ export default function HomePage() {
                   </span>
                 </button>
                 <button
-                  type="button"
-                  onClick={() => void handleEstimateRequest()}
-                  disabled={estimating}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 text-sm font-bold text-[#2148b5] transition hover:bg-blue-100 disabled:opacity-60"
-                >
-                  {estimating ? (
-                    <span
-                      aria-hidden="true"
-                      className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-blue-300 border-t-[#2148b5]"
-                    />
-                  ) : (
-                    <Sparkles size={17} aria-hidden="true" />
-                  )}
-                  {estimating ? 'Estimating...' : 'Get estimate'}
-                </button>
-                <button
                   type="submit"
                   disabled={searching}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#2148b5] px-5 text-sm font-bold text-white shadow-lg shadow-blue-950/25 transition hover:bg-blue-800 sm:px-6 sm:text-base"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-orange-600 px-5 text-sm font-bold text-white shadow-lg shadow-orange-950/25 transition hover:bg-orange-700 sm:px-6 sm:text-base"
                 >
                   {searching ? (
                     <span
                       aria-hidden="true"
                       className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-white/40 border-t-white"
                     />
-                  ) : (
-                    <Zap size={18} fill="currentColor" aria-hidden="true" />
                   )}
                   {searching ? 'Searching...' : 'Find taskers'}
                 </button>
               </div>
             </form>
-            {(estimate || estimateError) && (
-              <div
-                role={estimateError ? 'alert' : 'status'}
-                className={`mt-2 rounded-2xl p-4 text-left ${
-                  estimateError ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-slate-800'
-                }`}
-              >
-                {estimateError ? (
-                  <p className="text-sm font-medium">{estimateError}</p>
-                ) : estimate ? (
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-blue-800">
-                        Indicative {estimate.category} estimate
-                      </p>
-                      <p className="mt-1 text-2xl font-bold text-slate-950">
-                        NPR {nprFormatter.format(estimate.minimum)} –{' '}
-                        {nprFormatter.format(estimate.maximum)}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{estimate.note}</p>
-                    </div>
-                    <span className="w-fit rounded-full bg-white px-3 py-1 text-xs font-semibold text-blue-700">
-                      Price guide
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-            )}
           </div>
 
           <section
@@ -322,10 +274,8 @@ export default function HomePage() {
                     type="button"
                     onClick={() => {
                       setSearch(category.name);
-                      setEstimate(null);
-                      setEstimateError('');
                     }}
-                    className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
+                    className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800"
                   >
                     {category.name}
                   </button>
@@ -370,7 +320,7 @@ export default function HomePage() {
                         <a
                           key={provider.id}
                           href={`/providers/${provider.id}`}
-                          className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
+                          className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
                         >
                           <div className="flex items-center gap-3">
                             <ProviderAvatar
@@ -380,7 +330,7 @@ export default function HomePage() {
                             />
                             <div className="min-w-0">
                               <h3 className="truncate font-bold">{provider.name}</h3>
-                              <p className="truncate text-sm text-[#2148b5]">
+                              <p className="truncate text-sm text-orange-600">
                                 {provider.category_name}
                               </p>
                             </div>
@@ -433,7 +383,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-700">
+              <p className="text-sm font-bold uppercase tracking-[0.12em] text-orange-700">
                 Meet local professionals
               </p>
               <h2
@@ -449,7 +399,7 @@ export default function HomePage() {
             </div>
             <a
               href="/#services"
-              className="inline-flex w-fit items-center rounded-full border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800 transition hover:bg-blue-50"
+              className="inline-flex w-fit items-center rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
             >
               Search all services
             </a>
@@ -476,7 +426,7 @@ export default function HomePage() {
                 <a
                   key={provider.id}
                   href={`/providers/${provider.id}`}
-                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -487,7 +437,7 @@ export default function HomePage() {
                       />
                       <div className="min-w-0">
                         <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
-                        <p className="mt-0.5 truncate text-sm font-medium text-blue-700">
+                        <p className="mt-0.5 truncate text-sm font-medium text-orange-700">
                           {provider.category_name}
                         </p>
                       </div>
@@ -518,7 +468,7 @@ export default function HomePage() {
                       {provider.location || 'Location not listed'}
                     </span>
                   </div>
-                  <p className="mt-4 text-sm font-semibold text-blue-700 group-hover:text-blue-900">
+                  <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
                     View provider profile
                   </p>
                 </a>
@@ -527,7 +477,94 @@ export default function HomePage() {
           )}
         </div>
       </section>
-      <footer className="bg-[#020a2b] px-4 pb-8 pt-12 text-blue-50 sm:px-6 sm:pt-16 lg:px-8">
+      <section
+        id="ai-estimate"
+        aria-labelledby="estimate-title"
+        className="bg-slate-50 px-4 py-12 sm:px-6 lg:px-8"
+      >
+        <div className="mx-auto max-w-4xl rounded-3xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-600">
+              <Sparkles size={22} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="estimate-title" className="text-xl font-bold text-slate-950 sm:text-2xl">
+                Get an indicative estimate
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600 sm:text-base">
+                Describe the home service you need to see an estimated price range.
+              </p>
+            </div>
+          </div>
+
+          <form
+            onSubmit={(event) => void handleEstimateRequest(event)}
+            className="mt-6 flex flex-col gap-3 sm:flex-row"
+          >
+            <label htmlFor="estimate-description" className="sr-only">
+              Describe the home service you need an estimate for
+            </label>
+            <input
+              id="estimate-description"
+              type="text"
+              value={estimateDescription}
+              onChange={(event) => {
+                setEstimateDescription(event.target.value);
+                setEstimate(null);
+                setEstimateError('');
+              }}
+              maxLength={160}
+              placeholder="e.g. Fix leaking kitchen sink in Itahari"
+              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
+            />
+            <button
+              type="submit"
+              disabled={estimating}
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 font-bold text-white transition hover:bg-orange-700 disabled:opacity-60"
+            >
+              {estimating ? (
+                <span
+                  aria-hidden="true"
+                  className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-orange-300 border-t-white"
+                />
+              ) : (
+                <Sparkles size={18} aria-hidden="true" />
+              )}
+              {estimating ? 'Estimating...' : 'Get estimate'}
+            </button>
+          </form>
+
+          {(estimate || estimateError) && (
+            <div
+              role={estimateError ? 'alert' : 'status'}
+              className={`mt-4 rounded-2xl p-4 text-left ${
+                estimateError ? 'bg-red-50 text-red-700' : 'bg-orange-50 text-slate-800'
+              }`}
+            >
+              {estimateError ? (
+                <p className="text-sm font-medium">{estimateError}</p>
+              ) : estimate ? (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-orange-800">
+                      Indicative {estimate.category} estimate
+                    </p>
+                    <p className="mt-1 text-2xl font-bold text-slate-950">
+                      NPR {nprFormatter.format(estimate.minimum)} –{' '}
+                      {nprFormatter.format(estimate.maximum)}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{estimate.note}</p>
+                  </div>
+                  <span className="w-fit rounded-full bg-white px-3 py-1 text-xs font-semibold text-orange-700">
+                    Price guide
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </section>
+      <footer className="bg-slate-950 px-4 pb-8 pt-12 text-orange-50 sm:px-6 sm:pt-16 lg:px-8">
         <div className="mx-auto grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr] lg:gap-8">
           <div className="max-w-md">
             <a href="/" className="inline-flex items-center gap-3" aria-label="GharSewa home">
@@ -538,14 +575,14 @@ export default function HomePage() {
               />
               <span className="text-2xl font-bold tracking-tight text-white">GharSewa</span>
             </a>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-blue-100/90">
+            <p className="mt-4 max-w-md text-base leading-relaxed text-orange-100/90">
               Hyper-local home service marketplace built for Nepali households. Verified taskers,
               transparent pricing, and a dispute desk that actually answers.
             </p>
           </div>
 
           <nav aria-label="Popular services">
-            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-blue-300">
+            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-orange-300">
               Popular services
             </h2>
             <ul className="mt-5 space-y-4 text-base font-medium">
@@ -563,7 +600,7 @@ export default function HomePage() {
           </nav>
 
           <nav aria-label="For taskers">
-            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-blue-300">
+            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-orange-300">
               For taskers
             </h2>
             <ul className="mt-5 space-y-4 text-base font-medium">
@@ -575,19 +612,19 @@ export default function HomePage() {
           </nav>
 
           <nav aria-label="Contact support">
-            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-blue-300">
+            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-orange-300">
               Contact support
             </h2>
-            <address className="mt-5 space-y-4 not-italic text-base font-medium text-blue-50">
+            <address className="mt-5 space-y-4 not-italic text-base font-medium text-orange-50">
               <p className="flex items-center gap-2">
-                <MapPin size={17} className="shrink-0 text-blue-400" aria-hidden="true" />
+                <MapPin size={17} className="shrink-0 text-orange-400" aria-hidden="true" />
                 Jhumka, Sunsari
               </p>
               <a
                 href="mailto:gharsewa24@gmail.com"
                 className="flex items-center gap-2 transition hover:text-white"
               >
-                <Mail size={17} className="shrink-0 text-blue-400" aria-hidden="true" />
+                <Mail size={17} className="shrink-0 text-orange-400" aria-hidden="true" />
                 gharsewa24@gmail.com
               </a>
             </address>

@@ -20,7 +20,7 @@ export default function AdminNavbar({
   return (
     <aside className="w-full shrink-0 border-b border-slate-200 bg-white p-4 md:min-h-screen md:w-64 md:border-b-0 md:border-r md:p-5">
       <div className="md:sticky md:top-5">
-        <p className="mb-6 font-bold text-blue-800">
+        <p className="mb-6 font-bold text-orange-800">
           GharSewa <span className="text-slate-500">Admin</span>
         </p>
         <nav aria-label="Admin navigation" className="flex flex-col gap-2">
@@ -32,8 +32,8 @@ export default function AdminNavbar({
               aria-current={activeSection === section.id ? 'page' : undefined}
               className={`rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
                 activeSection === section.id
-                  ? 'bg-blue-50 text-blue-800'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800'
+                  ? 'bg-orange-50 text-orange-800'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-orange-800'
               }`}
             >
               {section.label}

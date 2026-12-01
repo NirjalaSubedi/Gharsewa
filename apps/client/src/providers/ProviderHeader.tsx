@@ -32,7 +32,7 @@ export default function ProviderHeader({
         className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5"
         title={locationError || undefined}
       >
-        <MapPin size={17} aria-hidden="true" className="shrink-0 text-[#2148b5]" />
+        <MapPin size={17} aria-hidden="true" className="shrink-0 text-orange-600" />
         <span className="min-w-0 text-xs leading-tight">
           <span className="block truncate font-semibold text-slate-800" aria-live="polite">
             {locationLoading ? 'Detecting location...' : city || 'Live location unavailable'}
@@ -77,7 +77,7 @@ export default function ProviderHeader({
           />
           <span className="leading-tight">
             <span className="block text-lg font-bold tracking-tight text-slate-900">GharSewa</span>
-            <span className="block text-[9px] font-semibold tracking-[0.18em] text-blue-600">
+            <span className="block text-[9px] font-semibold tracking-[0.18em] text-orange-600">
               GHAR KO SEVA
             </span>
           </span>
@@ -91,7 +91,7 @@ export default function ProviderHeader({
             href="/provider/profile"
             aria-label="View profile details"
             title="View profile details"
-            className="rounded-full focus:outline-none focus:ring-2 focus:ring-[#2148b5] focus:ring-offset-2"
+            className="rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
           >
             <ProviderAvatar profile={profile} className="h-10 w-10 text-sm" />
           </a>
@@ -102,7 +102,15 @@ export default function ProviderHeader({
             <span className="hidden truncate text-[11px] text-slate-500 md:block">
               {profile.category_name || 'Service provider'}
               {' · '}
-              <span className={profile.verification_status === 'approved' ? 'text-blue-600' : ''}>
+              <span
+                className={
+                  profile.verification_status === 'approved'
+                    ? 'text-emerald-600'
+                    : profile.verification_status === 'rejected'
+                      ? 'text-red-600'
+                      : 'text-amber-700'
+                }
+              >
                 {profile.verification_status === 'approved'
                   ? 'Verified'
                   : profile.verification_status === 'rejected'

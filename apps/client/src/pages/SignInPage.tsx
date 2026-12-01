@@ -321,7 +321,7 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f4f8fc] px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-lg">
         {signupStep === 'role' ? (
           <>
@@ -338,9 +338,9 @@ export default function SignInPage() {
                   setError('');
                 }}
                 aria-pressed={selectedRole === 'taker'}
-                className="flex flex-col items-center rounded-xl border border-slate-200 p-5 text-center transition hover:border-[#2148b5] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2148b5]"
+                className="flex flex-col items-center rounded-xl border border-slate-200 p-5 text-center transition hover:border-orange-600 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
               >
-                <House aria-hidden="true" className="mb-3 h-8 w-8 text-[#2148b5]" />
+                <House aria-hidden="true" className="mb-3 h-8 w-8 text-orange-600" />
                 <span className="font-semibold text-slate-900">Taker</span>
                 <span className="mt-1 text-sm text-slate-600">Book services</span>
               </button>
@@ -353,9 +353,9 @@ export default function SignInPage() {
                   setError('');
                 }}
                 aria-pressed={selectedRole === 'provider'}
-                className="flex flex-col items-center rounded-xl border border-slate-200 p-5 text-center transition hover:border-[#2148b5] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2148b5]"
+                className="flex flex-col items-center rounded-xl border border-slate-200 p-5 text-center transition hover:border-orange-600 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
               >
-                <BriefcaseBusiness aria-hidden="true" className="mb-3 h-8 w-8 text-[#2148b5]" />
+                <BriefcaseBusiness aria-hidden="true" className="mb-3 h-8 w-8 text-orange-600" />
                 <span className="font-semibold text-slate-900">Provider</span>
                 <span className="mt-1 text-sm text-slate-600">Offer your services</span>
               </button>
@@ -377,7 +377,7 @@ export default function SignInPage() {
                 setSignupStep('role');
                 setError('');
               }}
-              className="mb-4 text-sm font-medium text-[#2148b5] hover:underline"
+              className="mb-4 text-sm font-medium text-orange-600 hover:underline"
             >
               Change account type
             </button>
@@ -424,7 +424,7 @@ export default function SignInPage() {
                     );
                     setError('');
                   }}
-                  className="mb-4 text-sm font-medium text-[#2148b5] hover:underline"
+                  className="mb-4 text-sm font-medium text-orange-600 hover:underline"
                 >
                   Back
                 </button>
@@ -446,7 +446,7 @@ export default function SignInPage() {
                         required
                         value={signupName}
                         onChange={(event) => setSignupName(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
                       />
                     </>
                   )}
@@ -461,7 +461,7 @@ export default function SignInPage() {
                     required
                     value={signupEmail}
                     onChange={(event) => setSignupEmail(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
                   />
 
                   <label htmlFor="signup-password" className="mt-4 block text-sm font-medium text-slate-700">
@@ -476,7 +476,7 @@ export default function SignInPage() {
                     required
                     value={signupPassword}
                     onChange={(event) => setSignupPassword(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
                   />
                   <label htmlFor="signup-confirm-password" className="mt-4 block text-sm font-medium text-slate-700">
                     Re-enter your password
@@ -490,7 +490,7 @@ export default function SignInPage() {
                     required
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
                   />
                 </>
               )}
@@ -512,7 +512,7 @@ export default function SignInPage() {
                       setLocation(event.target.value);
                     }}
                     placeholder="e.g. Itahari-9, Jhumka"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
                   />
 
                   <button
@@ -526,7 +526,7 @@ export default function SignInPage() {
                         .catch(() => undefined);
                     }}
                     disabled={isLocating}
-                    className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#2148b5] hover:underline disabled:opacity-60"
+                    className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-orange-600 hover:underline disabled:opacity-60"
                   >
                     <MapPin aria-hidden="true" size={16} />
                     {isLocating ? 'Detecting location...' : 'Use my current location'}
@@ -556,7 +556,7 @@ export default function SignInPage() {
                       setSelectedCategoryId(event.target.value);
                       setError('');
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[#2148b5] disabled:bg-slate-100"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-orange-600 disabled:bg-slate-100"
                   >
                     <option value="">
                       {isLoadingCategories ? 'Loading categories...' : 'Select a service category'}
@@ -573,7 +573,7 @@ export default function SignInPage() {
                       <button
                         type="button"
                         onClick={() => setCategoryLoadAttempt((attempt) => attempt + 1)}
-                        className="mt-1 font-medium text-[#2148b5] hover:underline"
+                        className="mt-1 font-medium text-orange-600 hover:underline"
                       >
                         Try again
                       </button>
@@ -589,7 +589,7 @@ export default function SignInPage() {
 
               {((selectedRole === 'provider' && registrationDetailsStep === 4) ||
                 (selectedRole === 'taker' && registrationDetailsStep === 3)) && (
-                <section className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4">
+                <section className="mt-5 space-y-4 rounded-xl border border-orange-100 bg-slate-50 p-4">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Profile photo</h2>
                     <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -615,7 +615,7 @@ export default function SignInPage() {
                         setError('');
                         setProfilePhoto(file);
                       }}
-                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#2148b5] hover:file:bg-blue-100 focus:border-[#2148b5] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-100"
                     />
                     {profilePhotoPreview && (
                       <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
@@ -643,7 +643,7 @@ export default function SignInPage() {
 
               {selectedRole === 'provider' && registrationDetailsStep === 5 && (
                 <section
-                  className="mt-5 space-y-4 rounded-xl border border-blue-100 bg-slate-50 p-4"
+                  className="mt-5 space-y-4 rounded-xl border border-orange-100 bg-slate-50 p-4"
                 >
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Citizenship photos</h2>
@@ -672,7 +672,7 @@ export default function SignInPage() {
                         setError('');
                         setCitizenshipFront(file);
                       }}
-                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#2148b5] hover:file:bg-blue-100 focus:border-[#2148b5] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-100"
                     />
                     {citizenshipFrontPreview && (
                       <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
@@ -719,7 +719,7 @@ export default function SignInPage() {
                         setError('');
                         setCitizenshipBack(file);
                       }}
-                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#2148b5] hover:file:bg-blue-100 focus:border-[#2148b5] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-100"
                     />
                     {citizenshipBackPreview && (
                       <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
@@ -759,7 +759,7 @@ export default function SignInPage() {
                   (selectedRole === 'provider' && registrationDetailsStep === 3 &&
                     (isLoadingCategories || providerCategories.length === 0))
                 }
-                className="mt-5 w-full rounded-lg bg-[#2148b5] px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                className="mt-5 w-full rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Creating account...'
@@ -787,13 +787,13 @@ export default function SignInPage() {
                 required
                 value={otp}
                 onChange={(event) => setOtp(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
               />
               {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="mt-5 w-full rounded-lg bg-[#2148b5] px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                className="mt-5 w-full rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting ? 'Verifying...' : 'Verify email'}
               </button>
@@ -803,7 +803,7 @@ export default function SignInPage() {
           <>
             <h1 className="text-2xl font-bold text-slate-900">Email verified</h1>
             <p className="mt-2 text-sm text-slate-600">{successMessage}</p>
-            <a href="/signin" className="mt-5 block text-center text-sm font-medium text-[#2148b5] hover:underline">
+            <a href="/signin" className="mt-5 block text-center text-sm font-medium text-orange-600 hover:underline">
               Back to sign in
             </a>
           </>
@@ -823,7 +823,7 @@ export default function SignInPage() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
               />
 
               <label htmlFor="sign-in-password" className="mt-4 block text-sm font-medium text-slate-700">
@@ -836,7 +836,7 @@ export default function SignInPage() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-[#2148b5]"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
               />
 
               {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
@@ -845,7 +845,7 @@ export default function SignInPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="mt-5 w-full rounded-lg bg-[#2148b5] px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                className="mt-5 w-full rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting ? 'Signing in...' : 'Sign in'}
               </button>
@@ -876,7 +876,7 @@ export default function SignInPage() {
                   if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
                   setOtp('');
                 }}
-                className="font-medium text-[#2148b5] hover:underline"
+                className="font-medium text-orange-600 hover:underline"
               >
                 Sign up
               </button>
@@ -885,7 +885,7 @@ export default function SignInPage() {
         )}
 
         {signupStep === null && (
-          <a href="/" className="mt-5 block text-center text-sm font-medium text-[#2148b5] hover:underline">
+          <a href="/" className="mt-5 block text-center text-sm font-medium text-orange-600 hover:underline">
             Back to home
           </a>
         )}

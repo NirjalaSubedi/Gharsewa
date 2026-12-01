@@ -651,7 +651,7 @@ export default function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={isCreatingCategory}
-                  className="rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
                 >
                   {isCreatingCategory ? 'Adding...' : 'Add category'}
                 </button>
@@ -697,7 +697,9 @@ export default function AdminDashboard() {
                   aria-pressed={accountRole === 'taker'}
                   onClick={() => setAccountRole('taker')}
                   className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-                    accountRole === 'taker' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    accountRole === 'taker'
+                      ? 'bg-orange-600 text-white hover:bg-orange-700'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
                   Takers ({totalTakers})
@@ -707,7 +709,9 @@ export default function AdminDashboard() {
                   aria-pressed={accountRole === 'provider'}
                   onClick={() => setAccountRole('provider')}
                   className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-                    accountRole === 'provider' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    accountRole === 'provider'
+                      ? 'bg-orange-600 text-white hover:bg-orange-700'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
                   Providers ({totalProviders})
@@ -786,7 +790,7 @@ export default function AdminDashboard() {
                               </>
                             )}
                             <span>{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</span>
-                            <span className="text-blue-700 group-open:rotate-180">⌄</span>
+                            <span className="text-orange-700 group-open:rotate-180">⌄</span>
                           </span>
                         </summary>
                         <div className="border-t border-slate-100 bg-slate-50 px-5 py-4">

@@ -76,7 +76,7 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               activeTab === tab.id
-                ? 'bg-[#2148b5] text-white'
+                ? 'bg-orange-600 text-white hover:bg-orange-700'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -103,7 +103,15 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
                       {formatBudget(booking.budget)}
                     </span>
                   )}
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-800">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                      booking.status === 'completed'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : booking.status === 'pending'
+                          ? 'bg-amber-50 text-amber-800'
+                          : 'bg-orange-50 text-orange-800'
+                    }`}
+                  >
                     {booking.status.replace('_', ' ')}
                   </span>
                 </div>
@@ -192,7 +200,7 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
                     type="button"
                     disabled={busyBookingId === booking.id}
                     onClick={() => void handleAction(booking.id, 'complete')}
-                    className="rounded-lg bg-[#2148b5] px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                    className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
                   >
                     {busyBookingId === booking.id ? 'Updating...' : 'Mark as Completed'}
                   </button>

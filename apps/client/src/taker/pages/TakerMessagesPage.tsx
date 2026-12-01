@@ -150,7 +150,7 @@ export default function TakerMessagesPage() {
       <div className="mx-auto max-w-6xl">
         <a
           href="/"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2148b5]"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to home
@@ -158,7 +158,7 @@ export default function TakerMessagesPage() {
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
             <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-              <MessageCircle size={21} aria-hidden="true" className="text-[#2148b5]" />
+              <MessageCircle size={21} aria-hidden="true" className="text-orange-600" />
               Messages
             </h1>
           </div>
@@ -197,7 +197,7 @@ export default function TakerMessagesPage() {
                     onClick={() => setSelectedId(conversation.id)}
                     className={`mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
                       selectedId === conversation.id
-                        ? 'bg-blue-50 text-[#2148b5]'
+                        ? 'bg-orange-50 text-orange-600'
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -257,7 +257,7 @@ export default function TakerMessagesPage() {
                       key={message.id}
                       className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
                         message.sender_id === takerId
-                          ? 'ml-auto bg-[#2148b5] text-white'
+                          ? 'ml-auto bg-orange-200 text-orange-950'
                           : 'bg-slate-100 text-slate-800'
                       }`}
                     >
@@ -281,13 +281,13 @@ export default function TakerMessagesPage() {
                     onChange={(event) => setDraft(event.target.value)}
                     maxLength={2000}
                     placeholder="Write a message..."
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#2148b5]"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-orange-600"
                   />
                   <button
                     type="submit"
                     disabled={sending || !draft.trim()}
                     aria-label="Send message"
-                    className="rounded-xl bg-[#2148b5] px-3 text-white hover:bg-blue-800 disabled:opacity-50"
+                    className="rounded-xl bg-orange-600 px-3 text-white hover:bg-orange-700 disabled:opacity-50"
                   >
                     <Send size={17} aria-hidden="true" />
                   </button>

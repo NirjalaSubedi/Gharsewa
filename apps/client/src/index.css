@@ -2,5 +2,5 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-body { margin: 0; background: #f7faf8; color: #15251f; font-family: 'DM Sans', sans-serif; }
-@layer components { .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm; } .btn-primary { @apply rounded-xl bg-forest px-4 py-2.5 font-semibold text-white transition hover:bg-ink; } }
+body { margin: 0; background: #f8fafc; color: #0f172a; font-family: 'DM Sans', sans-serif; }
+@layer components { .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm; } .btn-primary { @apply rounded-xl bg-orange-600 px-4 py-2.5 font-semibold text-white transition hover:bg-orange-700; } }
