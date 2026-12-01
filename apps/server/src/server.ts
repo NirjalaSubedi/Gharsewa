@@ -9,6 +9,7 @@ import { profilePhotoUploadDirectory } from './services/profilePhotoStorage.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
+import estimateRoutes from './routes/estimateRoutes.js';
 import providerRoutes from './routes/providerRoutes.js';
 import { UploadValidationError } from './middleware/providerCitizenshipUpload.js';
 
@@ -34,6 +35,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/provider', providerRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/estimate', estimateRoutes);
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof multer.MulterError) {

@@ -42,7 +42,9 @@ const providerSearchSchema = z
   .object({
     search: z.string().trim().max(160).optional().default(''),
     latitude: z.coerce.number().min(-90).max(90).optional(),
-    longitude: z.coerce.number().min(-180).max(180).optional()
+    longitude: z.coerce.number().min(-180).max(180).optional(),
+    sort: z.enum(['relevance', 'recent']).optional().default('relevance'),
+    limit: z.coerce.number().int().min(1).max(30).optional().default(30)
   })
   .superRefine((query, context) => {
     if ((query.latitude === undefined) !== (query.longitude === undefined)) {
@@ -126,6 +128,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
         c.name AS category_name,
         u.location,
         u.profile_pic,
+        u.created_at AS joined_at,
         review_stats.average_rating,
         review_stats.total_reviews,
         CASE
@@ -185,16 +188,19 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
     WHERE cardinality($1::text[]) = 0 OR match_count > 0
     ORDER BY
       CASE
-        WHEN $2::double precision IS NOT NULL THEN distance_km
+        WHEN $4::text = 'recent' THEN joined_at
+      END DESC NULLS LAST,
+      CASE
+        WHEN $4::text = 'relevance' AND $2::double precision IS NOT NULL THEN distance_km
       END ASC NULLS LAST,
       match_count DESC,
       distance_km ASC NULLS LAST,
       average_rating DESC,
       total_reviews DESC,
       name ASC
-    LIMIT 30
+    LIMIT $5::integer
     `,
-    [searchTerms, query.latitude ?? null, query.longitude ?? null]
+    [searchTerms, query.latitude ?? null, query.longitude ?? null, query.sort, query.limit]
   );
   res.json({ providers: result.rows });
 }

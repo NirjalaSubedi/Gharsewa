@@ -27,6 +27,12 @@ export type PublicProviderDetails = Omit<SearchableProvider, 'distance_km'> & {
   verification_status: 'approved';
 };
 
+export type ProviderSearchOptions = {
+  sort?: 'relevance' | 'recent';
+  limit?: number;
+  signal?: AbortSignal;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -83,16 +89,21 @@ function isPublicProviderDetails(value: unknown): value is PublicProviderDetails
 
 export async function searchProviders(
   search: string,
-  coordinates: Coordinates | null
+  coordinates: Coordinates | null,
+  options: ProviderSearchOptions = {}
 ): Promise<SearchableProvider[]> {
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
+  if (options.sort) params.set('sort', options.sort);
+  if (options.limit !== undefined) params.set('limit', String(options.limit));
   if (coordinates) {
     params.set('latitude', String(coordinates.latitude));
     params.set('longitude', String(coordinates.longitude));
   }
 
-  const response = await fetch(`${apiBaseUrl}/api/provider/directory?${params.toString()}`);
+  const response = await fetch(`${apiBaseUrl}/api/provider/directory?${params.toString()}`, {
+    signal: options.signal
+  });
   const payload: unknown = await response.json();
   if (!response.ok) {
     const message =
@@ -109,6 +120,10 @@ export async function searchProviders(
     throw new Error('The server returned an invalid provider search response.');
   }
   return payload.providers;
+}
+
+export function fetchRecentProviders(limit = 6, signal?: AbortSignal): Promise<SearchableProvider[]> {
+  return searchProviders('', null, { sort: 'recent', limit, signal });
 }
 
 export async function fetchProviderDetails(

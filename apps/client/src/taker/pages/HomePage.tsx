@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  BadgeCheck,
   Facebook,
   Instagram,
   Mail,
@@ -7,6 +8,7 @@ import {
   MessageCircle,
   Music2,
   Search,
+  Sparkles,
   Star,
   Zap
 } from 'lucide-react';
@@ -14,22 +16,35 @@ import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
-import { searchProviders, type SearchableProvider } from '../providerSearchApi.js';
+import {
+  fetchRecentProviders,
+  searchProviders,
+  type SearchableProvider
+} from '../providerSearchApi.js';
+import { estimateService, type ServiceEstimate } from '../taskEstimateApi.js';
 
 const highlights = [
-  { title: 'Verified', detail: 'local service providers' },
-  { title: 'Itahari + Dharan', detail: 'home help close to you' },
-  { title: 'AI estimates', detail: 'understand costs before booking' },
-  { title: 'Simple booking', detail: 'trusted help, made easier' }
+  { title: 'Verified pros', detail: 'Approved local service providers' },
+  { title: 'Nearby help', detail: 'Find professionals around your area' },
+  { title: 'Price guidance', detail: 'See an indicative range before booking' },
+  { title: 'Easy booking', detail: 'Connect with trusted professionals' }
 ];
+
+const nprFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
 export default function HomePage() {
   const [search, setSearch] = useState('');
   const [nearMe, setNearMe] = useState(false);
   const [providers, setProviders] = useState<SearchableProvider[]>([]);
+  const [recentProviders, setRecentProviders] = useState<SearchableProvider[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [estimating, setEstimating] = useState(false);
+  const [estimate, setEstimate] = useState<ServiceEstimate | null>(null);
+  const [estimateError, setEstimateError] = useState('');
   const [searchError, setSearchError] = useState('');
+  const [recentProvidersLoading, setRecentProvidersLoading] = useState(true);
+  const [recentProvidersError, setRecentProvidersError] = useState('');
   const [categories, setCategories] = useState<ProviderCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
@@ -54,6 +69,28 @@ export default function HomePage() {
     }
 
     void loadCategories();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadRecentProviders() {
+      try {
+        const results = await fetchRecentProviders(6, controller.signal);
+        if (!controller.signal.aborted) setRecentProviders(results);
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setRecentProvidersError(
+            failure instanceof Error ? failure.message : 'Unable to load recent providers.'
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setRecentProvidersLoading(false);
+      }
+    }
+
+    void loadRecentProviders();
     return () => controller.abort();
   }, []);
 
@@ -86,6 +123,28 @@ export default function HomePage() {
     void runProviderSearch(search, nearMe);
   }
 
+  async function handleEstimateRequest() {
+    const description = search.trim();
+    if (description.length < 5) {
+      setEstimateError('Describe the service you need in a little more detail.');
+      setEstimate(null);
+      return;
+    }
+
+    setEstimating(true);
+    setEstimateError('');
+    setEstimate(null);
+    try {
+      setEstimate(await estimateService(description));
+    } catch (failure) {
+      setEstimateError(
+        failure instanceof Error ? failure.message : 'Unable to estimate this service.'
+      );
+    } finally {
+      setEstimating(false);
+    }
+  }
+
   function handleNearMeToggle() {
     const nextNearMe = !nearMe;
     setNearMe(nextNearMe);
@@ -95,39 +154,30 @@ export default function HomePage() {
   }
 
   return (
-    <main className="bg-slate-950 text-white">
+    <main className="bg-slate-50 text-slate-900">
       <section
         id="services"
-        className="relative flex min-h-[calc(100svh-6.125rem)] items-center justify-center overflow-hidden bg-slate-950 px-4 py-2 sm:px-6 lg:px-8"
+        className="relative flex min-h-[calc(100svh-6.125rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 px-4 py-10 sm:px-6 lg:px-8"
       >
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-0 bg-cover bg-center"
-          style={{
-            backgroundImage:
-              "linear-gradient(180deg, rgba(2, 8, 23, 0.24), rgba(2, 8, 23, 0.42)), url('/assets/bgImage.png')"
-          }}
-        />
-
         <div className="relative z-10 mx-auto w-full max-w-6xl text-center">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-blue-50 shadow-lg backdrop-blur-md">
-            <span className="h-2.5 w-2.5 rounded-full bg-blue-400 shadow-[0_0_12px_rgba(96,165,250,0.9)]" />
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-sm font-semibold text-blue-800 shadow-sm">
+            <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
             Trusted home services near you
           </div>
 
-          <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl">
+          <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl md:text-6xl">
             Ghar ko kaam,
             <br />
-            bharosa sahit.
+            <span className="text-[#2148b5]">bharosa sahit.</span>
           </h1>
-          <p className="mx-auto mt-2 max-w-3xl text-base leading-relaxed text-blue-100/90 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-slate-600 sm:text-lg">
             Nepal&apos;s hyper-local home service marketplace. Describe the job in Nepali or English,
-            get an AI price estimate, and find trusted local professionals.
+            get an indicative price estimate, and find trusted local professionals.
           </p>
 
           <div
             id="ai-estimate"
-            className="mx-auto mt-5 max-w-4xl rounded-[1.6rem] bg-white p-2 shadow-2xl shadow-black/30 sm:rounded-full"
+            className="mx-auto mt-7 max-w-5xl rounded-3xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-200/70 sm:rounded-full"
           >
             <form
               onSubmit={handleSearchSubmit}
@@ -143,14 +193,18 @@ export default function HomePage() {
                   id="home-service-search"
                   type="search"
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setEstimate(null);
+                    setEstimateError('');
+                  }}
                   maxLength={160}
                   placeholder="Fix leaking kitchen sink in Itahari..."
                   className="min-w-0 flex-1 bg-transparent py-3 text-base text-slate-800 outline-none placeholder:text-slate-500 sm:py-3.5"
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 sm:justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                 <button
                   type="button"
                   aria-pressed={nearMe}
@@ -174,6 +228,22 @@ export default function HomePage() {
                   </span>
                 </button>
                 <button
+                  type="button"
+                  onClick={() => void handleEstimateRequest()}
+                  disabled={estimating}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 text-sm font-bold text-[#2148b5] transition hover:bg-blue-100 disabled:opacity-60"
+                >
+                  {estimating ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-blue-300 border-t-[#2148b5]"
+                    />
+                  ) : (
+                    <Sparkles size={17} aria-hidden="true" />
+                  )}
+                  {estimating ? 'Estimating...' : 'Get estimate'}
+                </button>
+                <button
                   type="submit"
                   disabled={searching}
                   className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#2148b5] px-5 text-sm font-bold text-white shadow-lg shadow-blue-950/25 transition hover:bg-blue-800 sm:px-6 sm:text-base"
@@ -190,6 +260,34 @@ export default function HomePage() {
                 </button>
               </div>
             </form>
+            {(estimate || estimateError) && (
+              <div
+                role={estimateError ? 'alert' : 'status'}
+                className={`mt-2 rounded-2xl p-4 text-left ${
+                  estimateError ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-slate-800'
+                }`}
+              >
+                {estimateError ? (
+                  <p className="text-sm font-medium">{estimateError}</p>
+                ) : estimate ? (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-blue-800">
+                        Indicative {estimate.category} estimate
+                      </p>
+                      <p className="mt-1 text-2xl font-bold text-slate-950">
+                        NPR {nprFormatter.format(estimate.minimum)} –{' '}
+                        {nprFormatter.format(estimate.maximum)}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{estimate.note}</p>
+                    </div>
+                    <span className="w-fit rounded-full bg-white px-3 py-1 text-xs font-semibold text-blue-700">
+                      Price guide
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            )}
           </div>
 
           <section
@@ -199,22 +297,22 @@ export default function HomePage() {
           >
             <h2
               id="service-categories-title"
-              className="mb-2 text-sm font-semibold text-blue-100"
+              className="mb-3 text-sm font-semibold text-slate-600"
             >
               Browse service categories
             </h2>
             {categoriesLoading && (
-              <p role="status" className="text-sm text-blue-100">
+              <p role="status" className="text-sm text-slate-600">
                 Loading categories...
               </p>
             )}
             {categoriesError && (
-              <p role="alert" className="text-sm text-red-200">
+              <p role="alert" className="text-sm text-red-600">
                 {categoriesError}
               </p>
             )}
             {!categoriesLoading && !categoriesError && categories.length === 0 && (
-              <p className="text-sm text-blue-100">No service categories available yet.</p>
+              <p className="text-sm text-slate-600">No service categories available yet.</p>
             )}
             {categories.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
@@ -222,8 +320,12 @@ export default function HomePage() {
                   <button
                     key={category.id}
                     type="button"
-                    onClick={() => setSearch(category.name)}
-                    className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-blue-50 backdrop-blur transition hover:border-blue-300/60 hover:bg-blue-400/20"
+                    onClick={() => {
+                      setSearch(category.name);
+                      setEstimate(null);
+                      setEstimateError('');
+                    }}
+                    className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
                   >
                     {category.name}
                   </button>
@@ -238,28 +340,28 @@ export default function HomePage() {
               aria-labelledby="provider-results-title"
               className="mx-auto mt-6 max-w-5xl scroll-mt-24 text-left"
             >
-              <div className="rounded-2xl border border-white/20 bg-slate-950/55 p-4 shadow-xl backdrop-blur-md sm:p-6">
-                <h2 id="provider-results-title" className="text-xl font-bold text-white">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-lg sm:p-6">
+                <h2 id="provider-results-title" className="text-xl font-bold text-slate-900">
                   {nearMe ? 'Providers near you' : 'Matching providers'}
                 </h2>
                 {searching && (
-                  <p role="status" className="mt-3 text-sm text-blue-100">
+                  <p role="status" className="mt-3 text-sm text-slate-600">
                     Searching verified providers...
                   </p>
                 )}
                 {searchError && (
-                  <p role="alert" className="mt-3 rounded-xl bg-red-950/60 p-3 text-sm text-red-100">
+                  <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
                     {searchError}
                   </p>
                 )}
                 {hasSearched && providers.length === 0 && (
-                  <p className="mt-3 text-sm text-blue-100">
+                  <p className="mt-3 text-sm text-slate-600">
                     No matching providers found. Try a broader search.
                   </p>
                 )}
                 {providers.length > 0 && (
                   <>
-                    <p className="mt-2 text-sm text-blue-100">
+                    <p className="mt-2 text-sm text-slate-600">
                       Showing {providers.length} provider{providers.length === 1 ? '' : 's'}
                       {providers.length === 30 ? ' (maximum 30)' : ''}.
                     </p>
@@ -268,7 +370,7 @@ export default function HomePage() {
                         <a
                           key={provider.id}
                           href={`/providers/${provider.id}`}
-                          className="rounded-2xl border border-white/15 bg-white p-4 text-slate-800 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
+                          className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
                         >
                           <div className="flex items-center gap-3">
                             <ProviderAvatar
@@ -312,15 +414,117 @@ export default function HomePage() {
             {highlights.map((item) => (
               <div
                 key={item.title}
-                className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 shadow-lg backdrop-blur-md sm:px-5 sm:py-4"
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-5 sm:py-4"
               >
-                <p className="text-base font-bold text-white sm:text-lg">{item.title}</p>
-                <p className="mt-1 text-xs font-medium leading-relaxed text-blue-100/80 sm:text-sm">
+                <p className="text-base font-bold text-slate-900 sm:text-lg">{item.title}</p>
+                <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600 sm:text-sm">
                   {item.detail}
                 </p>
               </div>
             ))}
           </div>
+        </div>
+      </section>
+      <section
+        id="recent-providers"
+        aria-labelledby="recent-providers-title"
+        className="bg-white px-4 py-14 sm:px-6 lg:px-8"
+      >
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-700">
+                Meet local professionals
+              </p>
+              <h2
+                id="recent-providers-title"
+                className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl"
+              >
+                Recently joined providers
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                New, verified professionals who are currently available to help with your home
+                services.
+              </p>
+            </div>
+            <a
+              href="/#services"
+              className="inline-flex w-fit items-center rounded-full border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800 transition hover:bg-blue-50"
+            >
+              Search all services
+            </a>
+          </div>
+
+          {recentProvidersLoading && (
+            <p role="status" className="mt-6 text-sm text-slate-600">
+              Loading recent providers...
+            </p>
+          )}
+          {recentProvidersError && (
+            <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+              {recentProvidersError}
+            </p>
+          )}
+          {!recentProvidersLoading && !recentProvidersError && recentProviders.length === 0 && (
+            <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
+              No verified providers are available yet. Please check back soon.
+            </p>
+          )}
+          {recentProviders.length > 0 && (
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recentProviders.map((provider) => (
+                <a
+                  key={provider.id}
+                  href={`/providers/${provider.id}`}
+                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ProviderAvatar
+                        name={provider.name}
+                        photoUrl={resolveImageUrl(provider.profile_pic)}
+                        className="h-14 w-14 shrink-0 text-base"
+                      />
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
+                        <p className="mt-0.5 truncate text-sm font-medium text-blue-700">
+                          {provider.category_name}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                      <BadgeCheck size={14} aria-hidden="true" />
+                      Verified
+                    </span>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    {provider.total_reviews > 0 ? (
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                        <Star
+                          size={15}
+                          aria-hidden="true"
+                          className="fill-amber-400 text-amber-500"
+                        />
+                        {provider.average_rating.toFixed(1)}
+                        <span className="font-normal text-slate-500">
+                          ({provider.total_reviews}{' '}
+                          {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-sm font-medium text-slate-500">New · no reviews yet</span>
+                    )}
+                    <span className="truncate text-sm text-slate-500">
+                      {provider.location || 'Location not listed'}
+                    </span>
+                  </div>
+                  <p className="mt-4 text-sm font-semibold text-blue-700 group-hover:text-blue-900">
+                    View provider profile
+                  </p>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </section>
       <footer className="bg-[#020a2b] px-4 pb-8 pt-12 text-blue-50 sm:px-6 sm:pt-16 lg:px-8">

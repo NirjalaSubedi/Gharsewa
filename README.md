@@ -53,7 +53,8 @@ apps/
 - `GET /api/services`
 - `POST /api/services` (admin role required) with `{ "name_en": "Plumbing", "name_np": "plumbing" }`
 - `GET /api/providers?latitude=26.66&longitude=87.27&radiusKm=5&category=plumbing`
-- `POST /api/estimate` with `{ "prompt": "Fix leaking pipe" }`
+- `GET /api/provider/directory?sort=recent&limit=6` returns the latest verified, available providers.
+- `POST /api/estimate` with `{ "prompt": "Fix leaking pipe" }` returns an indicative NPR price range from the server's rule-based service guide; it is not an AI-generated quote.
 - `POST /api/bookings` (taker role required) with `{ "providerId": "...", "totalPrice": 850, "taskDescription": "Fix leaking tap", "scheduledAt": "2026-11-01T10:00:00.000Z" }`
 - `GET /api/bookings/:id/messages` (booking participant required)
 - `POST /api/bookings/:id/messages` (booking participant required)
