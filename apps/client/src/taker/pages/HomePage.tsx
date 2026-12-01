@@ -8,7 +8,6 @@ import {
   MessageCircle,
   Music2,
   Search,
-  Sparkles,
   Star
 } from 'lucide-react';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
@@ -161,11 +160,6 @@ export default function HomePage() {
         className="relative flex min-h-[calc(100svh-6.125rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-orange-50 to-amber-50 px-4 py-10 sm:px-6 lg:px-8"
       >
         <div className="relative z-10 mx-auto w-full max-w-6xl text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white px-4 py-2 text-sm font-semibold text-orange-800 shadow-sm">
-            <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
-            Trusted home services near you
-          </div>
-
           <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl md:text-6xl">
             Ghar ko kaam,
             <br />
@@ -230,7 +224,7 @@ export default function HomePage() {
                   disabled={searching}
                   className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-orange-600 px-5 text-sm font-bold text-white shadow-lg shadow-orange-950/25 transition hover:bg-orange-700 sm:px-6 sm:text-base"
                 >
-                  {searching ? (
+                  {searching && (
                     <span
                       aria-hidden="true"
                       className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-white/40 border-t-white"
@@ -388,7 +382,7 @@ export default function HomePage() {
               </p>
               <h2
                 id="recent-providers-title"
-                className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl"
+                className="mt-2 text-xl font-bold text-slate-950 sm:text-2xl"
               >
                 Recently joined providers
               </h2>
@@ -483,18 +477,13 @@ export default function HomePage() {
         className="bg-slate-50 px-4 py-12 sm:px-6 lg:px-8"
       >
         <div className="mx-auto max-w-4xl rounded-3xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex items-start gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-600">
-              <Sparkles size={22} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="estimate-title" className="text-xl font-bold text-slate-950 sm:text-2xl">
-                Get an indicative estimate
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600 sm:text-base">
-                Describe the home service you need to see an estimated price range.
-              </p>
-            </div>
+          <div>
+            <h2 id="estimate-title" className="text-lg font-bold text-slate-950 sm:text-xl">
+              Get an indicative estimate
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
+              Describe the home service you need to see an estimated price range.
+            </p>
           </div>
 
           <form
@@ -515,20 +504,18 @@ export default function HomePage() {
               }}
               maxLength={160}
               placeholder="e.g. Fix leaking kitchen sink in Itahari"
-              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
+              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
             />
             <button
               type="submit"
               disabled={estimating}
-              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 font-bold text-white transition hover:bg-orange-700 disabled:opacity-60"
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 text-sm font-bold text-white transition hover:bg-orange-700 disabled:opacity-60"
             >
-              {estimating ? (
+              {estimating && (
                 <span
                   aria-hidden="true"
                   className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-orange-300 border-t-white"
                 />
-              ) : (
-                <Sparkles size={18} aria-hidden="true" />
               )}
               {estimating ? 'Estimating...' : 'Get estimate'}
             </button>

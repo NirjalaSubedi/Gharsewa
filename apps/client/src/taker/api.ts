@@ -18,7 +18,9 @@ export type TakerConversation = {
   id: number | string;
   provider_id: number;
   title: string;
-  status: 'accepted' | 'in_progress' | 'completed';
+  task_description: string;
+  total_price: number | string | null;
+  status: 'pending' | 'accepted' | 'in_progress' | 'completed' | 'declined';
   scheduled_at: string | null;
   created_at: string;
   has_review: boolean;
@@ -49,6 +51,10 @@ function isNullableString(value: unknown): value is string | null {
   return typeof value === 'string' || value === null;
 }
 
+function isNumberStringOrNull(value: unknown): value is number | string | null {
+  return value === null || typeof value === 'number' || typeof value === 'string';
+}
+
 function isTakerProfile(value: unknown): value is TakerProfile {
   return (
     isRecord(value) &&
@@ -70,9 +76,13 @@ function isTakerConversation(value: unknown): value is TakerConversation {
     (typeof value.id === 'number' || typeof value.id === 'string') &&
     typeof value.provider_id === 'number' &&
     typeof value.title === 'string' &&
-    (value.status === 'accepted' ||
+    typeof value.task_description === 'string' &&
+    isNumberStringOrNull(value.total_price) &&
+    (value.status === 'pending' ||
+      value.status === 'accepted' ||
       value.status === 'in_progress' ||
-      value.status === 'completed') &&
+      value.status === 'completed' ||
+      value.status === 'declined') &&
     isNullableString(value.scheduled_at) &&
     typeof value.created_at === 'string' &&
     typeof value.has_review === 'boolean' &&
