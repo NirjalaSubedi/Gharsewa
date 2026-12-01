@@ -220,6 +220,14 @@ export default function NavigationBar() {
           {renderLocationSelector()}
         </div>
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          {!token && (
+            <a
+              href="/signin"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-orange-600 px-4 text-sm font-semibold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+            >
+              Sign in
+            </a>
+          )}
           {profile && (
             <>
               <a

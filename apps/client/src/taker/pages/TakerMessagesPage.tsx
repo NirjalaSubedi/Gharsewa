@@ -13,6 +13,9 @@ import {
 } from '../api.js';
 
 export default function TakerMessagesPage() {
+  const [bookingFilterId] = useState(
+    () => new URLSearchParams(window.location.search).get('bookingId')
+  );
   const [providerFilterId] = useState(() => {
     const rawProviderId = new URLSearchParams(window.location.search).get('providerId');
     const parsedProviderId = Number(rawProviderId);
@@ -35,13 +38,18 @@ export default function TakerMessagesPage() {
       const messageableConversations = conversations.filter(
         (conversation) => conversation.status !== 'pending' && conversation.status !== 'declined'
       );
+      if (bookingFilterId !== null) {
+        return messageableConversations.filter(
+          (conversation) => String(conversation.id) === bookingFilterId
+        );
+      }
       return providerFilterId === null
         ? messageableConversations
         : messageableConversations.filter(
             (conversation) => conversation.provider_id === providerFilterId
           );
     },
-    [conversations, providerFilterId]
+    [bookingFilterId, conversations, providerFilterId]
   );
 
   useEffect(() => {
@@ -68,7 +76,14 @@ export default function TakerMessagesPage() {
         setTakerId(profile.id);
         setConversations(bookings);
         const selectedConversation =
-          providerFilterId === null
+          bookingFilterId !== null
+            ? bookings.find(
+                (booking) =>
+                  String(booking.id) === bookingFilterId &&
+                  booking.status !== 'pending' &&
+                  booking.status !== 'declined'
+              )
+            : providerFilterId === null
             ? bookings[0]
             : bookings.find((booking) => booking.provider_id === providerFilterId);
         setSelectedId(selectedConversation?.id ?? null);
@@ -89,7 +104,7 @@ export default function TakerMessagesPage() {
     return () => {
       active = false;
     };
-  }, [providerFilterId]);
+  }, [bookingFilterId, providerFilterId]);
 
   useEffect(() => {
     if (!visibleConversations.some((conversation) => conversation.id === selectedId)) {

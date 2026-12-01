@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CalendarDays, ClipboardList, MapPin } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ClipboardList, MapPin, MessageCircle } from 'lucide-react';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import {
@@ -187,6 +187,33 @@ export default function TakerBookingsPage() {
                       </dd>
                     </div>
                   </dl>
+                  <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
+                    {booking.status === 'accepted' ||
+                    booking.status === 'in_progress' ||
+                    booking.status === 'completed' ? (
+                      <a
+                        href={`/messages?bookingId=${encodeURIComponent(String(booking.id))}`}
+                        className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-700"
+                      >
+                        <MessageCircle size={16} aria-hidden="true" />
+                        Chat
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title={
+                          booking.status === 'pending'
+                            ? 'Chat is available after the provider accepts the request.'
+                            : 'Chat is unavailable for declined bookings.'
+                        }
+                        className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-400"
+                      >
+                        <MessageCircle size={16} aria-hidden="true" />
+                        Chat
+                      </button>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
