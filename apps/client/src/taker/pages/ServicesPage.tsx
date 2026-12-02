@@ -112,7 +112,7 @@ export default function ServicesPage() {
   const selectedCategory = categories.find((category) => category.id === selectedCategoryId);
 
   return (
-    <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-8 sm:px-6">
+    <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 pb-8 pt-4 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <header className="mt-6">
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-orange-700">
