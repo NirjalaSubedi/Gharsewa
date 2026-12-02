@@ -54,7 +54,9 @@ apps/
 - `POST /api/services` (admin role required) with `{ "name_en": "Plumbing", "name_np": "plumbing" }`
 - `GET /api/providers?latitude=26.66&longitude=87.27&radiusKm=5&category=plumbing`
 - `GET /api/provider/directory?sort=recent&limit=6` returns the latest verified, available providers.
-- `POST /api/estimate` with `{ "prompt": "Fix leaking pipe" }` returns an indicative NPR price range from the server's rule-based service guide; it is not an AI-generated quote.
+- `POST /api/ai/estimate` with `{ "query": "Fix leaking pipe in Itahari", "latitude": 26.66, "longitude": 87.27, "city": "Itahari" }` returns an AI-generated NPR estimate, verified category providers with distance-adjusted ranges, and category coverage locations. Coordinates and city may be `null` when unavailable.
+- AI estimates require `GEMINI_API_KEY` in the server environment. Keep this key server-side and never expose it to the client.
+- `POST /api/estimate` with `{ "prompt": "Fix leaking pipe" }` remains available as a legacy rule-based estimate endpoint.
 - `POST /api/bookings` (taker role required) with `{ "providerId": "...", "totalPrice": 850, "taskDescription": "Fix leaking tap", "scheduledAt": "2026-11-01T10:00:00.000Z" }`
 - `GET /api/bookings/:id/messages` (booking participant required)
 - `POST /api/bookings/:id/messages` (booking participant required)

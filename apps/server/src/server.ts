@@ -6,6 +6,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { pool } from './config/db.js';
 import { profilePhotoUploadDirectory } from './services/profilePhotoStorage.js';
+import aiEstimateRoutes from './routes/aiEstimateRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
@@ -36,6 +37,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/provider', providerRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/ai', aiEstimateRoutes);
 app.use('/api/estimate', estimateRoutes);
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {

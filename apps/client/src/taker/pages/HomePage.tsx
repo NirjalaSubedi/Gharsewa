@@ -20,7 +20,11 @@ import {
   searchProviders,
   type SearchableProvider
 } from '../providerSearchApi.js';
-import { estimateService, type ServiceEstimate } from '../taskEstimateApi.js';
+import {
+  estimateService,
+  type EstimateResponse,
+  type MatchedProvider
+} from '../taskEstimateApi.js';
 
 const highlights = [
   { title: 'Verified pros', detail: 'Approved local service providers' },
@@ -41,7 +45,7 @@ export default function HomePage() {
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
   const [estimating, setEstimating] = useState(false);
-  const [estimate, setEstimate] = useState<ServiceEstimate | null>(null);
+  const [estimate, setEstimate] = useState<EstimateResponse | null>(null);
   const [estimateError, setEstimateError] = useState('');
   const [searchError, setSearchError] = useState('');
   const [providerListsLoading, setProviderListsLoading] = useState(true);
@@ -147,7 +151,14 @@ export default function HomePage() {
     setEstimateError('');
     setEstimate(null);
     try {
-      setEstimate(await estimateService(description));
+      setEstimate(
+        await estimateService({
+          query: description,
+          latitude: currentLocation.coordinates?.latitude ?? null,
+          longitude: currentLocation.coordinates?.longitude ?? null,
+          city: currentLocation.city
+        })
+      );
     } catch (failure) {
       setEstimateError(
         failure instanceof Error ? failure.message : 'Unable to estimate this service.'
@@ -155,6 +166,75 @@ export default function HomePage() {
     } finally {
       setEstimating(false);
     }
+  }
+
+  function renderMatchedProvider(provider: MatchedProvider) {
+    return (
+      <article
+        key={provider.id}
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <ProviderAvatar
+              name={provider.name}
+              photoUrl={resolveImageUrl(provider.profile_pic)}
+              isOnline={provider.is_available}
+              className="h-12 w-12 shrink-0 text-sm"
+            />
+            <div className="min-w-0">
+              <h4 className="truncate font-bold text-slate-900">{provider.name}</h4>
+              <p className="mt-0.5 truncate text-sm text-slate-600">
+                {provider.location || 'Location not listed'}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+            <BadgeCheck size={13} aria-hidden="true" />
+            Citizenship verified
+          </span>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span
+            className={`font-semibold ${
+              provider.is_available ? 'text-emerald-700' : 'text-slate-500'
+            }`}
+          >
+            {provider.is_available ? 'Available' : 'Offline'}
+          </span>
+          <span className="inline-flex items-center gap-1 text-slate-700">
+            <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+            {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
+            {provider.total_reviews === 1 ? 'review' : 'reviews'})
+          </span>
+          <span className="text-slate-600">
+            {provider.distance_km === null
+              ? 'Distance unavailable'
+              : `${provider.distance_km.toFixed(1)} km away`}
+          </span>
+        </div>
+        <p className="mt-3 text-xs font-semibold text-orange-800">{provider.service_zone_label}</p>
+        <p className="mt-1 text-lg font-bold text-slate-950">
+          रू {nprFormatter.format(provider.adjusted_min_npr)} – रू{' '}
+          {nprFormatter.format(provider.adjusted_max_npr)}
+        </p>
+        <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
+          <a
+            href={`/providers/${provider.id}`}
+            className="inline-flex flex-1 items-center justify-center rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-orange-700"
+          >
+            Book
+          </a>
+          <a
+            href={`/messages?providerId=${provider.id}`}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
+          >
+            <MessageCircle size={15} aria-hidden="true" />
+            Message
+          </a>
+        </div>
+      </article>
+    );
   }
 
   function handleNearMeToggle() {
@@ -650,29 +730,150 @@ export default function HomePage() {
           </form>
 
           {(estimate || estimateError) && (
-            <div
-              role={estimateError ? 'alert' : 'status'}
-              className={`mt-4 rounded-2xl p-4 text-left ${
-                estimateError ? 'bg-red-50 text-red-700' : 'bg-orange-50 text-slate-800'
-              }`}
-            >
+            <div className="mt-5 text-left">
               {estimateError ? (
-                <p className="text-sm font-medium">{estimateError}</p>
+                <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-medium text-red-700">
+                  {estimateError}
+                </p>
               ) : estimate ? (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-orange-800">
-                      Indicative {estimate.category} estimate
+                <div aria-live="polite" className="space-y-5">
+                  <section className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-5 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-800">
+                          <BadgeCheck size={14} aria-hidden="true" />
+                          {estimate.estimate.category_name}
+                        </span>
+                        <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          Estimated service price
+                        </p>
+                        <p className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
+                          रू {nprFormatter.format(estimate.estimate.base_min_npr)} – रू{' '}
+                          {nprFormatter.format(estimate.estimate.base_max_npr)}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold capitalize text-slate-600 shadow-sm">
+                        {estimate.estimate.confidence} confidence
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm font-medium text-slate-700">
+                      Estimated duration: {estimate.estimate.estimated_duration}
                     </p>
-                    <p className="mt-1 text-2xl font-bold text-slate-950">
-                      NPR {nprFormatter.format(estimate.minimum)} –{' '}
-                      {nprFormatter.format(estimate.maximum)}
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                      {estimate.estimate.cost_factors}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{estimate.note}</p>
-                  </div>
-                  <span className="w-fit rounded-full bg-white px-3 py-1 text-xs font-semibold text-orange-700">
-                    Price guide
-                  </span>
+                    <p className="mt-3 border-t border-orange-100 pt-3 text-xs leading-relaxed text-slate-600">
+                      This is an indicative estimate. Payment is settled directly with your
+                      provider after the work is completed.
+                    </p>
+                  </section>
+
+                  {estimate.available_locations.length > 0 && (
+                    <section aria-labelledby="estimate-coverage-title">
+                      <h3
+                        id="estimate-coverage-title"
+                        className="text-sm font-bold text-slate-900"
+                      >
+                        Service available in
+                      </h3>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {estimate.available_locations.map((location) => (
+                          <span
+                            key={location.city}
+                            className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+                          >
+                            {location.city} ({location.provider_count})
+                            {location.distance_km !== null &&
+                              ` · ${location.distance_km.toFixed(1)} km`}
+                          </span>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  <section aria-labelledby="estimate-providers-title">
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                      <div>
+                        <h3
+                          id="estimate-providers-title"
+                          className="text-base font-bold text-slate-950"
+                        >
+                          Suggested verified providers
+                        </h3>
+                        {currentLocation.city && (
+                          <p className="mt-1 text-xs text-slate-500">
+                            Matching services near {currentLocation.city} and nearby areas
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {estimate.matched_providers.length === 0 ? (
+                      <p className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
+                        No verified providers were found for this service nearby. Check the
+                        locations above for other areas with available providers.
+                      </p>
+                    ) : (
+                      <div className="mt-4 space-y-5">
+                        {estimate.matched_providers.some(
+                          (provider) => provider.service_zone === 'local'
+                        ) && (
+                          <div>
+                            <h4 className="text-sm font-bold text-emerald-800">
+                              Within 5 km · Best local match
+                            </h4>
+                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                              {estimate.matched_providers
+                                .filter((provider) => provider.service_zone === 'local')
+                                .map(renderMatchedProvider)}
+                            </div>
+                          </div>
+                        )}
+                        {estimate.matched_providers.some(
+                          (provider) => provider.service_zone === 'extended'
+                        ) && (
+                          <div>
+                            <h4 className="text-sm font-bold text-orange-800">
+                              Beyond 5 km · Distance-adjusted rate
+                            </h4>
+                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                              {estimate.matched_providers
+                                .filter((provider) => provider.service_zone === 'extended')
+                                .map(renderMatchedProvider)}
+                            </div>
+                          </div>
+                        )}
+                        {estimate.matched_providers.some(
+                          (provider) => provider.service_zone === 'location_match'
+                        ) && (
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-700">
+                              Providers in your selected area
+                            </h4>
+                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                              {estimate.matched_providers
+                                .filter((provider) => provider.service_zone === 'location_match')
+                                .map(renderMatchedProvider)}
+                            </div>
+                          </div>
+                        )}
+                        {estimate.matched_providers.some(
+                          (provider) => provider.service_zone === 'unknown'
+                        ) && (
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-700">
+                              Providers · distance unavailable
+                            </h4>
+                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                              {estimate.matched_providers
+                                .filter((provider) => provider.service_zone === 'unknown')
+                                .map(renderMatchedProvider)}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </section>
                 </div>
               ) : null}
             </div>
