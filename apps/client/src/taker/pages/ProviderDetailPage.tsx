@@ -165,8 +165,66 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
 
   if (loading) {
     return (
-      <main className="flex min-h-[calc(100vh-4.25rem)] items-center justify-center bg-slate-50 text-slate-600">
-        Loading provider details...
+      <main
+        aria-busy="true"
+        className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-6 sm:px-6"
+      >
+        <div className="mx-auto max-w-5xl">
+          <p role="status" className="sr-only">
+            Loading provider details...
+          </p>
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 px-6 py-7 sm:px-8">
+              <div className="flex animate-pulse flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div
+                    aria-hidden="true"
+                    className="h-20 w-20 shrink-0 rounded-full border-4 border-white/40 bg-white/25"
+                  />
+                  <div className="space-y-3">
+                    <div aria-hidden="true" className="h-6 w-40 rounded bg-white/30" />
+                    <div aria-hidden="true" className="h-4 w-32 rounded bg-white/20" />
+                    <div aria-hidden="true" className="h-4 w-24 rounded bg-white/20" />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <div aria-hidden="true" className="h-10 w-32 rounded-full bg-white/30" />
+                  <div aria-hidden="true" className="h-10 w-24 rounded-full bg-white/20" />
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-6 p-6 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.65fr)] sm:p-8">
+              <div className="animate-pulse space-y-3">
+                <div aria-hidden="true" className="h-5 w-48 rounded bg-slate-200" />
+                <div aria-hidden="true" className="h-4 w-full max-w-lg rounded bg-slate-100" />
+                <div aria-hidden="true" className="h-4 w-3/4 max-w-md rounded bg-slate-100" />
+              </div>
+              <div
+                aria-hidden="true"
+                className="h-28 animate-pulse rounded-2xl bg-orange-50"
+              />
+            </div>
+          </section>
+          <section
+            aria-hidden="true"
+            className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+          >
+            <div className="animate-pulse space-y-5">
+              <div className="h-5 w-36 rounded bg-slate-200" />
+              <div className="h-4 w-64 rounded bg-slate-100" />
+              <div className="border-t border-slate-100 pt-5">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-orange-100" />
+                  <div className="space-y-2">
+                    <div className="h-4 w-28 rounded bg-slate-200" />
+                    <div className="h-3 w-20 rounded bg-slate-100" />
+                  </div>
+                </div>
+                <div className="mt-4 h-4 w-3/4 rounded bg-slate-100" />
+              </div>
+            </div>
+          </section>
+        </div>
       </main>
     );
   }
