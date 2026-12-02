@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, BadgeCheck, Star } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BadgeCheck, Star } from 'lucide-react';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
@@ -17,6 +17,8 @@ export default function ServicesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [providersError, setProvidersError] = useState('');
   const [hasMore, setHasMore] = useState(false);
+  const selectedCategoryIdRef = useRef(selectedCategoryId);
+  selectedCategoryIdRef.current = selectedCategoryId;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,18 +46,20 @@ export default function ServicesPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedCategoryId === null) return;
+    const categoryId = selectedCategoryId;
+    if (typeof categoryId !== 'number') return;
 
     const controller = new AbortController();
     setProviders([]);
     setProvidersError('');
     setHasMore(false);
     setProvidersLoading(true);
+    setLoadingMore(false);
 
-    async function loadProviders() {
+    async function loadProviders(categoryId: number) {
       try {
         const results = await searchProviders('', null, {
-          categoryId: selectedCategoryId,
+          categoryId,
           limit: providersPerPage,
           signal: controller.signal
         });
@@ -74,27 +78,32 @@ export default function ServicesPage() {
       }
     }
 
-    void loadProviders();
+    void loadProviders(categoryId);
     return () => controller.abort();
   }, [selectedCategoryId]);
 
   async function loadMoreProviders() {
-    if (selectedCategoryId === null || loadingMore) return;
+    const categoryId = selectedCategoryId;
+    if (categoryId === null || loadingMore) return;
 
     setLoadingMore(true);
     setProvidersError('');
     try {
       const results = await searchProviders('', null, {
-        categoryId: selectedCategoryId,
+        categoryId,
         limit: providersPerPage,
         offset: providers.length
       });
-      setProviders((currentProviders) => [...currentProviders, ...results]);
-      setHasMore(results.length === providersPerPage);
+      if (selectedCategoryIdRef.current === categoryId) {
+        setProviders((currentProviders) => [...currentProviders, ...results]);
+        setHasMore(results.length === providersPerPage);
+      }
     } catch (failure) {
-      setProvidersError(
-        failure instanceof Error ? failure.message : 'Unable to load more service providers.'
-      );
+      if (selectedCategoryIdRef.current === categoryId) {
+        setProvidersError(
+          failure instanceof Error ? failure.message : 'Unable to load more service providers.'
+        );
+      }
     } finally {
       setLoadingMore(false);
     }
@@ -105,14 +114,6 @@ export default function ServicesPage() {
   return (
     <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-6xl">
-        <a
-          href="/"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Home
-        </a>
-
         <header className="mt-6">
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-orange-700">
             Find trusted local help
