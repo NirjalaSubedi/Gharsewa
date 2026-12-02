@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import {
   fetchProviderProfile,
-  ProviderApiError,
-  setProviderAvailability
+  ProviderApiError
 } from './api.js';
 import ProviderHeader from './ProviderHeader.js';
 import ProviderProfile from './ProviderProfile.js';
@@ -13,7 +12,6 @@ export default function ProviderProfilePage() {
   const [token, setToken] = useState('');
   const [profile, setProfile] = useState<ProviderProfileData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -65,20 +63,6 @@ export default function ProviderProfilePage() {
     setProfile(updatedProfile);
   }, [token]);
 
-  async function handleAvailabilityChange(available: boolean) {
-    if (!token || !profile) return;
-    setAvailabilityBusy(true);
-    setError('');
-    try {
-      const isAvailable = await setProviderAvailability(token, available);
-      setProfile((current) => (current ? { ...current, is_available: isAvailable } : current));
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Unable to update availability.');
-    } finally {
-      setAvailabilityBusy(false);
-    }
-  }
-
   function signOut() {
     localStorage.removeItem('gharsewaToken');
     window.location.replace('/signin');
@@ -115,10 +99,8 @@ export default function ProviderProfilePage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <ProviderHeader
+        token={token}
         profile={profile}
-        approved={profile.verification_status === 'approved'}
-        availabilityBusy={availabilityBusy}
-        onAvailabilityChange={(available) => void handleAvailabilityChange(available)}
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">

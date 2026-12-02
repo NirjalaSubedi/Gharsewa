@@ -43,7 +43,8 @@ const providerSearchSchema = z
     search: z.string().trim().max(160).optional().default(''),
     latitude: z.coerce.number().min(-90).max(90).optional(),
     longitude: z.coerce.number().min(-180).max(180).optional(),
-    sort: z.enum(['relevance', 'recent']).optional().default('relevance'),
+    sort: z.enum(['relevance', 'recent', 'nearest']).optional().default('relevance'),
+    availability: z.enum(['all', 'online', 'offline']).optional().default('all'),
     limit: z.coerce.number().int().min(1).max(30).optional().default(30)
   })
   .superRefine((query, context) => {
@@ -128,6 +129,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
         c.name AS category_name,
         u.location,
         u.profile_pic,
+        u.is_available,
         u.created_at AS joined_at,
         review_stats.average_rating,
         review_stats.total_reviews,
@@ -160,7 +162,11 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
         WHERE reviews.provider_id = u.id
       ) AS review_stats ON TRUE
       WHERE u.role = 'provider'
-        AND u.is_available = TRUE
+        AND (
+          $6::text = 'all'
+          OR ($6::text = 'online' AND u.is_available = TRUE)
+          OR ($6::text = 'offline' AND u.is_available = FALSE)
+        )
         AND u.is_email_verified = TRUE
         AND u.is_blocked = FALSE
         AND u.is_deleted = FALSE
@@ -181,6 +187,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       category_name,
       location,
       profile_pic,
+      is_available,
       average_rating,
       total_reviews,
       distance_km
@@ -188,11 +195,17 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
     WHERE cardinality($1::text[]) = 0 OR match_count > 0
     ORDER BY
       CASE
+        WHEN $4::text = 'nearest' AND $2::double precision IS NOT NULL THEN distance_km
+      END ASC NULLS LAST,
+      CASE
         WHEN $4::text = 'recent' THEN joined_at
       END DESC NULLS LAST,
       CASE
         WHEN $4::text = 'relevance' AND $2::double precision IS NOT NULL THEN distance_km
       END ASC NULLS LAST,
+      CASE
+        WHEN $4::text = 'nearest' THEN joined_at
+      END DESC NULLS LAST,
       match_count DESC,
       distance_km ASC NULLS LAST,
       average_rating DESC,
@@ -200,7 +213,14 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       name ASC
     LIMIT $5::integer
     `,
-    [searchTerms, query.latitude ?? null, query.longitude ?? null, query.sort, query.limit]
+    [
+      searchTerms,
+      query.latitude ?? null,
+      query.longitude ?? null,
+      query.sort,
+      query.limit,
+      query.availability
+    ]
   );
   res.json({ providers: result.rows });
 }

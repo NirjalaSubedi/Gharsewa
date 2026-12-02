@@ -7,12 +7,14 @@ export default function ProviderAvatar({
   profile,
   name,
   photoUrl,
-  className
+  className,
+  isOnline
 }: {
   profile?: ProviderProfile;
   name?: string | null;
   photoUrl?: string | null;
   className: string;
+  isOnline?: boolean;
 }) {
   const imageUrl = resolveImageUrl(
     photoUrl || profile?.profile_photo_url || profile?.profile_pic
@@ -22,32 +24,36 @@ export default function ProviderAvatar({
 
   useEffect(() => setImageFailed(false), [imageUrl]);
 
-  if (imageUrl && !imageFailed) {
-    return (
-      <img
-        src={imageUrl}
-        alt=""
-        aria-hidden="true"
-        onError={() => setImageFailed(true)}
-        className={`${className} rounded-full object-cover`}
-      />
-    );
-  }
-
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('');
-
-  return (
+  const avatar = imageUrl && !imageFailed ? (
+    <img
+      src={imageUrl}
+      alt=""
+      aria-hidden="true"
+      onError={() => setImageFailed(true)}
+      className={`${className} rounded-full object-cover`}
+    />
+  ) : (
     <span
       role="img"
       aria-label={`${displayName} profile`}
       className={`${className} flex items-center justify-center rounded-full bg-orange-100 font-bold text-orange-600`}
     >
-      {initials || <UserRound aria-hidden="true" />}
+      {displayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('') || <UserRound aria-hidden="true" />}
     </span>
   );
+
+  return isOnline ? (
+    <span className="relative inline-flex shrink-0" title="Online">
+      {avatar}
+      <span
+        aria-hidden="true"
+        className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500"
+      />
+    </span>
+  ) : avatar;
 }

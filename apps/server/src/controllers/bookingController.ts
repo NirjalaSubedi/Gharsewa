@@ -56,7 +56,6 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
       JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
       WHERE u.id = $1
         AND u.role = 'provider'
-        AND u.is_available = TRUE
         AND u.is_email_verified = TRUE
         AND u.is_blocked = FALSE
         AND u.is_deleted = FALSE

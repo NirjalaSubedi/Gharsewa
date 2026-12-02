@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { toast, ToastContainer, type Id } from 'react-toastify';
 import { useEffect, useState, type FormEvent } from 'react';
 import AdminNavbar, { type AdminSection } from '../components/AdminNavbar.js';
@@ -610,15 +610,27 @@ export default function AdminDashboard() {
       <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           {activeSection === 'overview' && (
-            <section className="mb-6 grid gap-4 sm:grid-cols-2">
+            <section className="mb-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <p className="text-sm font-medium text-slate-500">Registered accounts</p>
                 <p className="mt-2 text-3xl font-bold">{loading ? '—' : totalUsers}</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-sm font-medium text-slate-500">Pending reviews (latest 100 providers)</p>
-                <p className="mt-2 text-3xl font-bold">{loading ? '—' : pendingProviders.length}</p>
-              </div>
+              {!loading && pendingProviders.length > 0 && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex w-fit items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900"
+                >
+                  <Bell size={16} aria-hidden="true" />
+                  <div>
+                    <p className="text-sm font-semibold">Pending provider reviews</p>
+                    <p className="text-xs text-amber-700">Needs your attention</p>
+                  </div>
+                  <span className="rounded-full bg-amber-200 px-2.5 py-1 text-sm font-bold text-amber-900">
+                    {pendingProviders.length}
+                  </span>
+                </div>
+              )}
             </section>
           )}
 

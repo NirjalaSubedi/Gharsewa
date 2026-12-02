@@ -15,7 +15,8 @@ import { resolveImageUrl } from '../../providers/api.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
 import {
-  fetchRecentProviders,
+  fetchOfflineProviders,
+  fetchOnlineProviders,
   searchProviders,
   type SearchableProvider
 } from '../providerSearchApi.js';
@@ -35,15 +36,16 @@ export default function HomePage() {
   const [estimateDescription, setEstimateDescription] = useState('');
   const [nearMe, setNearMe] = useState(false);
   const [providers, setProviders] = useState<SearchableProvider[]>([]);
-  const [recentProviders, setRecentProviders] = useState<SearchableProvider[]>([]);
+  const [onlineProviders, setOnlineProviders] = useState<SearchableProvider[]>([]);
+  const [offlineProviders, setOfflineProviders] = useState<SearchableProvider[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
   const [estimating, setEstimating] = useState(false);
   const [estimate, setEstimate] = useState<ServiceEstimate | null>(null);
   const [estimateError, setEstimateError] = useState('');
   const [searchError, setSearchError] = useState('');
-  const [recentProvidersLoading, setRecentProvidersLoading] = useState(true);
-  const [recentProvidersError, setRecentProvidersError] = useState('');
+  const [providerListsLoading, setProviderListsLoading] = useState(true);
+  const [providerListsError, setProviderListsError] = useState('');
   const [categories, setCategories] = useState<ProviderCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
@@ -74,24 +76,34 @@ export default function HomePage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadRecentProviders() {
+    async function loadProviderLists() {
+      setProviderListsLoading(true);
+      setProviderListsError('');
+      setOnlineProviders([]);
+      setOfflineProviders([]);
       try {
-        const results = await fetchRecentProviders(6, controller.signal);
-        if (!controller.signal.aborted) setRecentProviders(results);
+        const [onlineResults, offlineResults] = await Promise.all([
+          fetchOnlineProviders(currentLocation.coordinates, 3, controller.signal),
+          fetchOfflineProviders(currentLocation.coordinates, 30, controller.signal)
+        ]);
+        if (!controller.signal.aborted) {
+          setOnlineProviders(onlineResults);
+          setOfflineProviders(offlineResults);
+        }
       } catch (failure) {
         if (!controller.signal.aborted) {
-          setRecentProvidersError(
-            failure instanceof Error ? failure.message : 'Unable to load recent providers.'
+          setProviderListsError(
+            failure instanceof Error ? failure.message : 'Unable to load provider lists.'
           );
         }
       } finally {
-        if (!controller.signal.aborted) setRecentProvidersLoading(false);
+        if (!controller.signal.aborted) setProviderListsLoading(false);
       }
     }
 
-    void loadRecentProviders();
+    void loadProviderLists();
     return () => controller.abort();
-  }, []);
+  }, [currentLocation.coordinates]);
 
   async function runProviderSearch(searchText: string, searchNearMe: boolean) {
     setSearching(true);
@@ -260,22 +272,27 @@ export default function HomePage() {
             {!categoriesLoading && !categoriesError && categories.length === 0 && (
               <p className="text-sm text-slate-600">No service categories available yet.</p>
             )}
-            {categories.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-2">
-                {categories.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => {
-                      setSearch(category.name);
-                    }}
-                    className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800"
-                  >
-                    {category.name}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="flex flex-wrap justify-center gap-2">
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => {
+                    setSearch(category.name);
+                  }}
+                  className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800"
+                >
+                  {category.name}
+                </button>
+              ))}
+              <a
+                href="#online-providers"
+                className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-sm font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-100"
+              >
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
+                Online providers
+              </a>
+            </div>
           </section>
 
           {(searching || hasSearched || searchError) && (
@@ -320,12 +337,26 @@ export default function HomePage() {
                             <ProviderAvatar
                               name={provider.name}
                               photoUrl={resolveImageUrl(provider.profile_pic)}
+                              isOnline={provider.is_available}
                               className="h-12 w-12 shrink-0 text-sm"
                             />
                             <div className="min-w-0">
                               <h3 className="truncate font-bold">{provider.name}</h3>
                               <p className="truncate text-sm text-orange-600">
                                 {provider.category_name}
+                              </p>
+                              <p
+                                className={`mt-0.5 inline-flex items-center gap-1 text-xs font-semibold ${
+                                  provider.is_available ? 'text-emerald-700' : 'text-slate-500'
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    provider.is_available ? 'bg-emerald-500' : 'bg-slate-400'
+                                  }`}
+                                />
+                                {provider.is_available ? 'Online' : 'Offline'}
                               </p>
                             </div>
                           </div>
@@ -370,8 +401,8 @@ export default function HomePage() {
         </div>
       </section>
       <section
-        id="recent-providers"
-        aria-labelledby="recent-providers-title"
+        id="online-providers"
+        aria-labelledby="online-providers-title"
         className="bg-white px-4 py-14 sm:px-6 lg:px-8"
       >
         <div className="mx-auto max-w-6xl">
@@ -381,14 +412,15 @@ export default function HomePage() {
                 Meet local professionals
               </p>
               <h2
-                id="recent-providers-title"
+                id="online-providers-title"
                 className="mt-2 text-xl font-bold text-slate-950 sm:text-2xl"
               >
-                Recently joined providers
+                Online providers
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                New, verified professionals who are currently available to help with your home
-                services.
+                {currentLocation.coordinates
+                  ? 'The three nearest verified providers who are online right now.'
+                  : 'Three verified providers who are currently online.'}
               </p>
             </div>
             <a
@@ -399,24 +431,24 @@ export default function HomePage() {
             </a>
           </div>
 
-          {recentProvidersLoading && (
+          {providerListsLoading && (
             <p role="status" className="mt-6 text-sm text-slate-600">
-              Loading recent providers...
+              Loading online providers...
             </p>
           )}
-          {recentProvidersError && (
+          {providerListsError && (
             <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">
-              {recentProvidersError}
+              {providerListsError}
             </p>
           )}
-          {!recentProvidersLoading && !recentProvidersError && recentProviders.length === 0 && (
+          {!providerListsLoading && !providerListsError && onlineProviders.length === 0 && (
             <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
-              No verified providers are available yet. Please check back soon.
+              No providers are online right now.
             </p>
           )}
-          {recentProviders.length > 0 && (
+          {onlineProviders.length > 0 && (
             <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {recentProviders.map((provider) => (
+              {onlineProviders.map((provider) => (
                 <a
                   key={provider.id}
                   href={`/providers/${provider.id}`}
@@ -427,12 +459,20 @@ export default function HomePage() {
                       <ProviderAvatar
                         name={provider.name}
                         photoUrl={resolveImageUrl(provider.profile_pic)}
+                        isOnline={provider.is_available}
                         className="h-14 w-14 shrink-0 text-base"
                       />
                       <div className="min-w-0">
                         <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
                         <p className="mt-0.5 truncate text-sm font-medium text-orange-700">
                           {provider.category_name}
+                        </p>
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                          />
+                          Online
                         </p>
                       </div>
                     </div>
@@ -459,7 +499,93 @@ export default function HomePage() {
                       <span className="text-sm font-medium text-slate-500">New · no reviews yet</span>
                     )}
                     <span className="truncate text-sm text-slate-500">
-                      {provider.location || 'Location not listed'}
+                      {provider.distance_km !== null
+                        ? `${provider.distance_km.toFixed(1)} km away`
+                        : provider.location || 'Location not listed'}
+                    </span>
+                  </div>
+                  <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
+                    View provider profile
+                  </p>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+      <section
+        id="offline-providers"
+        aria-label="More provider profiles"
+        className="bg-slate-50 px-4 py-14 sm:px-6 lg:px-8"
+      >
+        <div className="mx-auto max-w-6xl">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.12em] text-slate-500">
+              More local professionals
+            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+              Browse provider profiles even when they are not currently online.
+            </p>
+          </div>
+
+          {!providerListsLoading && !providerListsError && offlineProviders.length === 0 && (
+            <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
+              No offline providers to show right now.
+            </p>
+          )}
+          {offlineProviders.length > 0 && (
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {offlineProviders.map((provider) => (
+                <a
+                  key={provider.id}
+                  href={`/providers/${provider.id}`}
+                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ProviderAvatar
+                        name={provider.name}
+                        photoUrl={resolveImageUrl(provider.profile_pic)}
+                        isOnline={provider.is_available}
+                        className="h-14 w-14 shrink-0 text-base"
+                      />
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
+                        <p className="mt-0.5 truncate text-sm font-medium text-orange-700">
+                          {provider.category_name}
+                        </p>
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                          Offline
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                      <BadgeCheck size={14} aria-hidden="true" />
+                      Verified
+                    </span>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    {provider.total_reviews > 0 ? (
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                        <Star
+                          size={15}
+                          aria-hidden="true"
+                          className="fill-amber-400 text-amber-500"
+                        />
+                        {provider.average_rating.toFixed(1)}
+                        <span className="font-normal text-slate-500">
+                          ({provider.total_reviews}{' '}
+                          {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-sm font-medium text-slate-500">New · no reviews yet</span>
+                    )}
+                    <span className="truncate text-sm text-slate-500">
+                      {provider.distance_km !== null
+                        ? `${provider.distance_km.toFixed(1)} km away`
+                        : provider.location || 'Location not listed'}
                     </span>
                   </div>
                   <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">

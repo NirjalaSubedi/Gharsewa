@@ -6,7 +6,9 @@ import HomePage from './taker/pages/HomePage.js';
 import SignInPage from './pages/SignInPage.js';
 import AdminDashboard from './admin/pages/AdminDashboard.js';
 import ProviderDashboard from './providers/ProviderDashboard.js';
+import ProviderMessagesPage from './providers/ProviderMessagesPage.js';
 import ProviderProfilePage from './providers/ProviderProfilePage.js';
+import ProviderIncomePage from './providers/ProviderIncomePage.js';
 import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
 import TakerBookingsPage from './taker/pages/TakerBookingsPage.js';
 import TakerProfilePage from './taker/pages/TakerProfilePage.js';
@@ -44,6 +46,14 @@ function App() {
 
   if (window.location.pathname === '/provider/profile') {
     return <ProviderProfilePage />;
+  }
+
+  if (window.location.pathname === '/provider/messages') {
+    return <ProviderMessagesPage />;
+  }
+
+  if (window.location.pathname === '/provider/income') {
+    return <ProviderIncomePage />;
   }
 
   if (window.location.pathname === '/taker/profile') {

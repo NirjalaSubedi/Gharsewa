@@ -205,6 +205,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 <ProviderAvatar
                   name={provider.name}
                   photoUrl={resolveImageUrl(provider.profile_pic)}
+                  isOnline={provider.is_available}
                   className="h-20 w-20 shrink-0 border-4 border-white/80 text-xl"
                 />
                 <div className="min-w-0">
@@ -230,10 +231,9 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                       setBookingOpen(!bookingOpen);
                       setActionError('');
                     }}
-                    disabled={!provider.is_available}
                     className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {provider.is_available ? 'Book provider' : 'Not accepting requests'}
+                    Book provider
                   </button>
                 ) : (
                   <a
@@ -285,7 +285,9 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
           <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <h2 className="text-xl font-bold text-slate-900">Request a booking</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Add a short description, your offer, and a preferred date and time.
+              {provider.is_available
+                ? 'Add a short description, your offer, and a preferred date and time.'
+                : 'This provider is offline, but you can still send a booking request. Add a short description, your offer, and a preferred date and time.'}
             </p>
             <form onSubmit={handleBookingSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -374,7 +376,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 </button>
                 <button
                   type="submit"
-                  disabled={bookingSubmitting || !provider.is_available}
+                  disabled={bookingSubmitting}
                   className="rounded-xl bg-orange-600 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
                 >
                   {bookingSubmitting ? 'Sending...' : 'Send booking request'}
@@ -484,11 +486,12 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                         </time>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700">
-                      <span aria-hidden="true" className="text-base leading-none text-amber-400">
-                        ★
-                      </span>
-                      {review.rating}
+                    <span
+                      role="img"
+                      aria-label={`${review.rating} out of 5 stars`}
+                      className="inline-flex items-center text-base leading-none tracking-wider text-amber-400"
+                    >
+                      {'★'.repeat(review.rating)}
                     </span>
                   </div>
                   {review.comment && (

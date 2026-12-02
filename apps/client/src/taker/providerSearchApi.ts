@@ -7,6 +7,7 @@ export type SearchableProvider = {
   category_name: string;
   location: string | null;
   profile_pic: string | null;
+  is_available: boolean;
   average_rating: number;
   total_reviews: number;
   distance_km: number | null;
@@ -28,7 +29,8 @@ export type PublicProviderDetails = Omit<SearchableProvider, 'distance_km'> & {
 };
 
 export type ProviderSearchOptions = {
-  sort?: 'relevance' | 'recent';
+  sort?: 'relevance' | 'recent' | 'nearest';
+  availability?: 'all' | 'online' | 'offline';
   limit?: number;
   signal?: AbortSignal;
 };
@@ -53,6 +55,7 @@ function isSearchableProvider(value: unknown): value is SearchableProvider {
     typeof value.category_name === 'string' &&
     isNullableString(value.location) &&
     isNullableString(value.profile_pic) &&
+    typeof value.is_available === 'boolean' &&
     typeof value.average_rating === 'number' &&
     typeof value.total_reviews === 'number' &&
     isNullableNumber(value.distance_km)
@@ -94,7 +97,8 @@ export async function searchProviders(
 ): Promise<SearchableProvider[]> {
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
-  if (options.sort) params.set('sort', options.sort);
+  params.set('sort', options.sort ?? 'relevance');
+  params.set('availability', options.availability ?? 'all');
   if (options.limit !== undefined) params.set('limit', String(options.limit));
   if (coordinates) {
     params.set('latitude', String(coordinates.latitude));
@@ -122,8 +126,20 @@ export async function searchProviders(
   return payload.providers;
 }
 
-export function fetchRecentProviders(limit = 6, signal?: AbortSignal): Promise<SearchableProvider[]> {
-  return searchProviders('', null, { sort: 'recent', limit, signal });
+export function fetchOnlineProviders(
+  coordinates: Coordinates | null,
+  limit = 3,
+  signal?: AbortSignal
+): Promise<SearchableProvider[]> {
+  return searchProviders('', coordinates, { sort: 'nearest', availability: 'online', limit, signal });
+}
+
+export function fetchOfflineProviders(
+  coordinates: Coordinates | null,
+  limit = 30,
+  signal?: AbortSignal
+): Promise<SearchableProvider[]> {
+  return searchProviders('', coordinates, { sort: 'nearest', availability: 'offline', limit, signal });
 }
 
 export async function fetchProviderDetails(

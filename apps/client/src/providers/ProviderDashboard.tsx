@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, CheckCircle2, ClipboardList, Star } from 'lucide-react';
+import { Activity, CheckCircle2, ClipboardList, ChevronRight, Star, Wallet } from 'lucide-react';
 import {
   fetchProviderBookings,
   fetchProviderProfile,
   fetchProviderReviews,
-  ProviderApiError,
-  setProviderAvailability
+  ProviderApiError
 } from './api.js';
 import ProviderChat from './ProviderChat.js';
 import ProviderHeader from './ProviderHeader.js';
@@ -34,7 +33,6 @@ export default function ProviderDashboard() {
   const [reviews, setReviews] = useState<ProviderReviewSummary>(emptyReviews);
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
-  const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const [error, setError] = useState('');
 
   const refreshDashboardData = useCallback(async (accessToken: string) => {
@@ -99,20 +97,6 @@ export default function ProviderDashboard() {
     };
   }, [refreshDashboardData]);
 
-  async function handleAvailabilityChange(available: boolean) {
-    if (!token || !profile) return;
-    setAvailabilityBusy(true);
-    setError('');
-    try {
-      const isAvailable = await setProviderAvailability(token, available);
-      setProfile((current) => (current ? { ...current, is_available: isAvailable } : current));
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Unable to update availability.');
-    } finally {
-      setAvailabilityBusy(false);
-    }
-  }
-
   function signOut() {
     localStorage.removeItem('gharsewaToken');
     window.location.replace('/signin');
@@ -141,15 +125,14 @@ export default function ProviderDashboard() {
   const inProgressCount = bookings.filter(
     (booking) => booking.status === 'accepted' || booking.status === 'in_progress'
   ).length;
-  const completedCount = bookings.filter((booking) => booking.status === 'completed').length;
+  const completedBookings = bookings.filter((booking) => booking.status === 'completed');
+  const completedCount = completedBookings.length;
 
   return (
     <main className="min-h-screen bg-slate-50">
       <ProviderHeader
+        token={token}
         profile={profile}
-        approved={approved}
-        availabilityBusy={availabilityBusy}
-        onAvailabilityChange={(available) => void handleAvailabilityChange(available)}
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
@@ -174,12 +157,12 @@ export default function ProviderDashboard() {
 
         {approved && (
           <>
-            <section aria-label="Provider summary statistics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <section aria-label="Provider summary statistics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               {[
                 { label: 'New Requests', value: pendingCount, icon: ClipboardList, color: 'text-amber-700 bg-amber-50' },
                 { label: 'In Progress Tasks', value: inProgressCount, icon: Activity, color: 'text-orange-700 bg-orange-50' },
                 { label: 'Completed Tasks', value: completedCount, icon: CheckCircle2, color: 'text-emerald-700 bg-emerald-50' },
-                { label: 'Average Rating', value: `${reviews.average_rating.toFixed(1)} / 5`, icon: Star, color: 'text-amber-700 bg-amber-50' }
+                { label: 'Average Rating', value: reviews.average_rating.toFixed(1), icon: Star, color: 'text-amber-700 bg-amber-50' }
               ].map(({ label, value, icon: Icon, color }) => (
                 <article key={label} className="card flex items-center gap-4 p-4">
                   <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}>
@@ -191,6 +174,21 @@ export default function ProviderDashboard() {
                   </div>
                 </article>
               ))}
+              <a
+                href="/provider/income"
+                className="card flex items-center gap-4 p-4 transition hover:border-orange-300 hover:bg-orange-50/40 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <Wallet size={21} aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-slate-500">View Income</span>
+                  <span className="block text-sm text-slate-600">
+                    Total and completed booking history
+                  </span>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-slate-400" />
+              </a>
             </section>
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             {dataLoading && <p role="status" className="text-sm text-slate-500">Refreshing dashboard data...</p>}
