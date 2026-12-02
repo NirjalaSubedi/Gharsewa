@@ -45,7 +45,9 @@ const providerSearchSchema = z
     longitude: z.coerce.number().min(-180).max(180).optional(),
     sort: z.enum(['relevance', 'recent', 'nearest']).optional().default('relevance'),
     availability: z.enum(['all', 'online', 'offline']).optional().default('all'),
-    limit: z.coerce.number().int().min(1).max(30).optional().default(30)
+    limit: z.coerce.number().int().min(1).max(30).optional().default(30),
+    offset: z.coerce.number().int().min(0).max(10000).optional().default(0),
+    category_id: z.coerce.number().int().positive().optional()
   })
   .superRefine((query, context) => {
     if ((query.latitude === undefined) !== (query.longitude === undefined)) {
@@ -125,6 +127,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
     WITH provider_candidates AS (
       SELECT
         u.id,
+        u.category_id,
         COALESCE(NULLIF(u.name, ''), 'Service provider') AS name,
         c.name AS category_name,
         u.location,
@@ -192,7 +195,8 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       total_reviews,
       distance_km
     FROM matched_providers
-    WHERE cardinality($1::text[]) = 0 OR match_count > 0
+    WHERE (cardinality($1::text[]) = 0 OR match_count > 0)
+      AND ($7::integer IS NULL OR category_id = $7::integer)
     ORDER BY
       CASE
         WHEN $4::text = 'nearest' AND $2::double precision IS NOT NULL THEN distance_km
@@ -212,6 +216,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       total_reviews DESC,
       name ASC
     LIMIT $5::integer
+    OFFSET $8::integer
     `,
     [
       searchTerms,
@@ -219,7 +224,9 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       query.longitude ?? null,
       query.sort,
       query.limit,
-      query.availability
+      query.availability,
+      query.category_id ?? null,
+      query.offset
     ]
   );
   res.json({ providers: result.rows });

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import {
   fetchProviderProfile,
   ProviderApiError
@@ -104,13 +103,6 @@ export default function ProviderProfilePage() {
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
-        <a
-          href="/provider/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to dashboard
-        </a>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <ProviderProfile
           token={token}

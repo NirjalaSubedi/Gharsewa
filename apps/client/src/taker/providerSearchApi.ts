@@ -32,6 +32,8 @@ export type ProviderSearchOptions = {
   sort?: 'relevance' | 'recent' | 'nearest';
   availability?: 'all' | 'online' | 'offline';
   limit?: number;
+  offset?: number;
+  categoryId?: number;
   signal?: AbortSignal;
 };
 
@@ -100,6 +102,8 @@ export async function searchProviders(
   params.set('sort', options.sort ?? 'relevance');
   params.set('availability', options.availability ?? 'all');
   if (options.limit !== undefined) params.set('limit', String(options.limit));
+  if (options.offset !== undefined) params.set('offset', String(options.offset));
+  if (options.categoryId !== undefined) params.set('category_id', String(options.categoryId));
   if (coordinates) {
     params.set('latitude', String(coordinates.latitude));
     params.set('longitude', String(coordinates.longitude));

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, BadgeCheck, MapPin, MessageCircle } from 'lucide-react';
+import { BadgeCheck, MapPin, MessageCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -190,14 +190,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   return (
     <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <a
-          href="/"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to search
-        </a>
-
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 px-6 py-7 text-white sm:px-8">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">

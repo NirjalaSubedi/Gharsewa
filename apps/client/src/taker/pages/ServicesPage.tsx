@@ -1,0 +1,279 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, BadgeCheck, Star } from 'lucide-react';
+import ProviderAvatar from '../../providers/ProviderAvatar.js';
+import { resolveImageUrl } from '../../providers/api.js';
+import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
+import { searchProviders, type SearchableProvider } from '../providerSearchApi.js';
+
+const providersPerPage = 30;
+
+export default function ServicesPage() {
+  const [categories, setCategories] = useState<ProviderCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [providers, setProviders] = useState<SearchableProvider[]>([]);
+  const [providersLoading, setProvidersLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [providersError, setProvidersError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadCategories() {
+      try {
+        const results = await getRegistrationCategories(controller.signal);
+        if (!controller.signal.aborted) {
+          setCategories(results);
+          setSelectedCategoryId(results[0]?.id ?? null);
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setCategoriesError(
+            failure instanceof Error ? failure.message : 'Unable to load service categories.'
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setCategoriesLoading(false);
+      }
+    }
+
+    void loadCategories();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (selectedCategoryId === null) return;
+
+    const controller = new AbortController();
+    setProviders([]);
+    setProvidersError('');
+    setHasMore(false);
+    setProvidersLoading(true);
+
+    async function loadProviders() {
+      try {
+        const results = await searchProviders('', null, {
+          categoryId: selectedCategoryId,
+          limit: providersPerPage,
+          signal: controller.signal
+        });
+        if (!controller.signal.aborted) {
+          setProviders(results);
+          setHasMore(results.length === providersPerPage);
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setProvidersError(
+            failure instanceof Error ? failure.message : 'Unable to load service providers.'
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setProvidersLoading(false);
+      }
+    }
+
+    void loadProviders();
+    return () => controller.abort();
+  }, [selectedCategoryId]);
+
+  async function loadMoreProviders() {
+    if (selectedCategoryId === null || loadingMore) return;
+
+    setLoadingMore(true);
+    setProvidersError('');
+    try {
+      const results = await searchProviders('', null, {
+        categoryId: selectedCategoryId,
+        limit: providersPerPage,
+        offset: providers.length
+      });
+      setProviders((currentProviders) => [...currentProviders, ...results]);
+      setHasMore(results.length === providersPerPage);
+    } catch (failure) {
+      setProvidersError(
+        failure instanceof Error ? failure.message : 'Unable to load more service providers.'
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const selectedCategory = categories.find((category) => category.id === selectedCategoryId);
+
+  return (
+    <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <a
+          href="/"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Home
+        </a>
+
+        <header className="mt-6">
+          <p className="text-sm font-bold uppercase tracking-[0.12em] text-orange-700">
+            Find trusted local help
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
+            Search all services
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            Choose a service to see verified professionals who provide it, whether they are online
+            or offline.
+          </p>
+        </header>
+
+        <section aria-labelledby="all-services-title" className="mt-8">
+          <h2 id="all-services-title" className="text-lg font-bold text-slate-900">
+            All services
+          </h2>
+          {categoriesLoading && (
+            <p role="status" className="mt-4 text-sm text-slate-600">
+              Loading services...
+            </p>
+          )}
+          {categoriesError && (
+            <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+              {categoriesError}
+            </p>
+          )}
+          {!categoriesLoading && !categoriesError && categories.length === 0 && (
+            <p className="mt-4 text-sm text-slate-600">No services are available yet.</p>
+          )}
+          {categories.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  aria-pressed={selectedCategoryId === category.id}
+                  onClick={() => setSelectedCategoryId(category.id)}
+                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                    selectedCategoryId === category.id
+                      ? 'border-orange-600 bg-orange-600 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
+                  }`}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {selectedCategory && (
+          <section aria-labelledby="service-providers-title" className="mt-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 id="service-providers-title" className="text-xl font-bold text-slate-900">
+                  {selectedCategory.name} professionals
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Verified providers available for this service.
+                </p>
+              </div>
+              {!providersLoading && (
+                <p className="text-sm text-slate-500">
+                  {providers.length} professional{providers.length === 1 ? '' : 's'}
+                </p>
+              )}
+            </div>
+
+            {providersLoading && (
+              <p role="status" className="mt-5 text-sm text-slate-600">
+                Loading {selectedCategory.name.toLowerCase()} professionals...
+              </p>
+            )}
+            {providersError && (
+              <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                {providersError}
+              </p>
+            )}
+            {!providersLoading && !providersError && providers.length === 0 && (
+              <p className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
+                No verified professionals are listed for this service yet.
+              </p>
+            )}
+
+            {providers.length > 0 && (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {providers.map((provider) => (
+                  <a
+                    key={provider.id}
+                    href={`/providers/${provider.id}`}
+                    className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ProviderAvatar
+                          name={provider.name}
+                          photoUrl={resolveImageUrl(provider.profile_pic)}
+                          isOnline={provider.is_available}
+                          className="h-14 w-14 shrink-0 text-base"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
+                          <p
+                            className={`mt-1 inline-flex items-center gap-1 text-xs font-semibold ${
+                              provider.is_available ? 'text-emerald-700' : 'text-slate-500'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                provider.is_available ? 'bg-emerald-500' : 'bg-slate-400'
+                              }`}
+                            />
+                            {provider.is_available ? 'Online' : 'Offline'}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                        <BadgeCheck size={14} aria-hidden="true" />
+                        Verified
+                      </span>
+                    </div>
+                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                        <Star
+                          size={15}
+                          aria-hidden="true"
+                          className="fill-amber-400 text-amber-500"
+                        />
+                        {provider.average_rating.toFixed(1)}
+                        <span className="font-normal text-slate-500">
+                          ({provider.total_reviews}{' '}
+                          {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                        </span>
+                      </span>
+                      <span className="truncate text-sm text-slate-500">
+                        {provider.location || 'Location not listed'}
+                      </span>
+                    </div>
+                    <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
+                      View provider profile
+                    </p>
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {hasMore && (
+              <button
+                type="button"
+                onClick={() => void loadMoreProviders()}
+                disabled={loadingMore}
+                className="mt-6 rounded-full border border-orange-200 bg-white px-5 py-2.5 text-sm font-semibold text-orange-800 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loadingMore ? 'Loading...' : 'Load more professionals'}
+              </button>
+            )}
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

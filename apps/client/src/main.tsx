@@ -13,6 +13,7 @@ import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
 import TakerBookingsPage from './taker/pages/TakerBookingsPage.js';
 import TakerProfilePage from './taker/pages/TakerProfilePage.js';
 import ProviderDetailPage from './taker/pages/ProviderDetailPage.js';
+import ServicesPage from './taker/pages/ServicesPage.js';
 
 function getStoredRole(): string | null {
   const token = localStorage.getItem('gharsewaToken');
@@ -79,6 +80,15 @@ function App() {
       <div className="min-h-screen">
         <NavigationBar />
         <TakerBookingsPage />
+      </div>
+    );
+  }
+
+  if (window.location.pathname === '/services') {
+    return (
+      <div className="min-h-screen">
+        <NavigationBar />
+        <ServicesPage />
       </div>
     );
   }

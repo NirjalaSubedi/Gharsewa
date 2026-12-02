@@ -423,12 +423,6 @@ export default function HomePage() {
                   : 'Three verified providers who are currently online.'}
               </p>
             </div>
-            <a
-              href="/#services"
-              className="inline-flex w-fit items-center rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
-            >
-              Search all services
-            </a>
           </div>
 
           {providerListsLoading && (
@@ -519,10 +513,18 @@ export default function HomePage() {
         className="bg-slate-50 px-4 py-14 sm:px-6 lg:px-8"
       >
         <div className="mx-auto max-w-6xl">
-          <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <p className="text-sm font-bold uppercase tracking-[0.12em] text-slate-500">
               More local professionals
             </p>
+            <a
+              href="/services"
+              className="inline-flex w-fit items-center rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
+            >
+              Search all services
+            </a>
+          </div>
+          <div>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
               Browse provider profiles even when they are not currently online.
             </p>
