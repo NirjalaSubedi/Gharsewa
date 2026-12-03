@@ -752,8 +752,11 @@ export default function HomePage() {
                           {nprFormatter.format(estimate.estimate.base_max_npr)}
                         </p>
                       </div>
-                      <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold capitalize text-slate-600 shadow-sm">
-                        {estimate.estimate.confidence} confidence
+                      <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm">
+                        {estimate.estimate.source === 'keyword_fallback'
+                          ? 'Keyword estimate'
+                          : 'AI estimate'}{' '}
+                        · {estimate.estimate.confidence} confidence
                       </span>
                     </div>
                     <p className="mt-3 text-sm font-medium text-slate-700">
@@ -808,14 +811,14 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    {estimate.matched_providers.length === 0 ? (
+                    {estimate.providers.length === 0 ? (
                       <p className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
                         No verified providers were found for this service nearby. Check the
                         locations above for other areas with available providers.
                       </p>
                     ) : (
                       <div className="mt-4 space-y-5">
-                        {estimate.matched_providers.some(
+                        {estimate.providers.some(
                           (provider) => provider.service_zone === 'local'
                         ) && (
                           <div>
@@ -823,13 +826,13 @@ export default function HomePage() {
                               Within 5 km · Best local match
                             </h4>
                             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.matched_providers
+                              {estimate.providers
                                 .filter((provider) => provider.service_zone === 'local')
                                 .map(renderMatchedProvider)}
                             </div>
                           </div>
                         )}
-                        {estimate.matched_providers.some(
+                        {estimate.providers.some(
                           (provider) => provider.service_zone === 'extended'
                         ) && (
                           <div>
@@ -837,13 +840,13 @@ export default function HomePage() {
                               Beyond 5 km · Distance-adjusted rate
                             </h4>
                             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.matched_providers
+                              {estimate.providers
                                 .filter((provider) => provider.service_zone === 'extended')
                                 .map(renderMatchedProvider)}
                             </div>
                           </div>
                         )}
-                        {estimate.matched_providers.some(
+                        {estimate.providers.some(
                           (provider) => provider.service_zone === 'location_match'
                         ) && (
                           <div>
@@ -851,13 +854,13 @@ export default function HomePage() {
                               Providers in your selected area
                             </h4>
                             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.matched_providers
+                              {estimate.providers
                                 .filter((provider) => provider.service_zone === 'location_match')
                                 .map(renderMatchedProvider)}
                             </div>
                           </div>
                         )}
-                        {estimate.matched_providers.some(
+                        {estimate.providers.some(
                           (provider) => provider.service_zone === 'unknown'
                         ) && (
                           <div>
@@ -865,7 +868,7 @@ export default function HomePage() {
                               Providers · distance unavailable
                             </h4>
                             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.matched_providers
+                              {estimate.providers
                                 .filter((provider) => provider.service_zone === 'unknown')
                                 .map(renderMatchedProvider)}
                             </div>

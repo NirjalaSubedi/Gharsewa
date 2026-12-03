@@ -13,6 +13,7 @@ export interface EstimateSummary {
   estimated_duration: string;
   cost_factors: string;
   confidence: 'high' | 'medium' | 'low';
+  source: 'gemini' | 'keyword_fallback';
 }
 
 export type ProviderServiceZone = 'local' | 'extended' | 'location_match' | 'unknown';
@@ -44,6 +45,6 @@ export interface LocationCoverage {
 
 export interface EstimateResponse {
   estimate: EstimateSummary;
-  matched_providers: MatchedProvider[];
+  providers: MatchedProvider[];
   available_locations: LocationCoverage[];
 }

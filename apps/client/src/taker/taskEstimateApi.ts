@@ -15,6 +15,7 @@ export type ServiceEstimate = {
   estimated_duration: string;
   cost_factors: string;
   confidence: 'high' | 'medium' | 'low';
+  source: 'gemini' | 'keyword_fallback';
 };
 
 export type MatchedProvider = {
@@ -44,7 +45,7 @@ export type LocationCoverage = {
 
 export type EstimateResponse = {
   estimate: ServiceEstimate;
-  matched_providers: MatchedProvider[];
+  providers: MatchedProvider[];
   available_locations: LocationCoverage[];
 };
 
@@ -71,7 +72,8 @@ function isServiceEstimate(value: unknown): value is ServiceEstimate {
     Number.isFinite(value.base_max_npr) &&
     typeof value.estimated_duration === 'string' &&
     typeof value.cost_factors === 'string' &&
-    (value.confidence === 'high' || value.confidence === 'medium' || value.confidence === 'low')
+    (value.confidence === 'high' || value.confidence === 'medium' || value.confidence === 'low') &&
+    (value.source === 'gemini' || value.source === 'keyword_fallback')
   );
 }
 
@@ -120,8 +122,8 @@ function isEstimateResponse(value: unknown): value is EstimateResponse {
   return (
     isRecord(value) &&
     isServiceEstimate(value.estimate) &&
-    Array.isArray(value.matched_providers) &&
-    value.matched_providers.every(isMatchedProvider) &&
+    Array.isArray(value.providers) &&
+    value.providers.every(isMatchedProvider) &&
     Array.isArray(value.available_locations) &&
     value.available_locations.every(isLocationCoverage)
   );
