@@ -226,7 +226,11 @@ export default function HomePage() {
             Book
           </a>
           <a
-            href={`/messages?providerId=${provider.id}`}
+            href={`/providers/${provider.id}?request=1&description=${encodeURIComponent(
+              estimateDescription.trim()
+            )}&price=${Math.round(
+              (provider.adjusted_min_npr + provider.adjusted_max_npr) / 2
+            )}`}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
           >
             <MessageCircle size={15} aria-hidden="true" />
@@ -747,7 +751,7 @@ export default function HomePage() {
                         <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
                           Estimated service price
                         </p>
-                        <p className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
+                        <p className="mt-1 text-xl font-bold text-slate-950 sm:text-2xl">
                           रू {nprFormatter.format(estimate.estimate.base_min_npr)} – रू{' '}
                           {nprFormatter.format(estimate.estimate.base_max_npr)}
                         </p>

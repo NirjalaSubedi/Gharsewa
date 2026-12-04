@@ -17,18 +17,34 @@ import {
   type PublicProviderDetails
 } from '../providerSearchApi.js';
 
+function getInitialBookingRequest() {
+  const params = new URLSearchParams(window.location.search);
+  const isSuggestedRequest = params.get('request') === '1';
+  const price = Number(params.get('price'));
+
+  return {
+    isSuggestedRequest,
+    taskDescription: isSuggestedRequest ? params.get('description')?.slice(0, 2000) ?? '' : '',
+    totalPrice:
+      isSuggestedRequest && Number.isFinite(price) && price > 0 && price <= 10_000_000
+        ? String(price)
+        : ''
+  };
+}
+
 export default function ProviderDetailPage({ providerId }: { providerId: number }) {
+  const [initialBookingRequest] = useState(getInitialBookingRequest);
   const [provider, setProvider] = useState<PublicProviderDetails | null>(null);
   const [reviews, setReviews] = useState<ProviderPublicReview[]>([]);
   const [bookings, setBookings] = useState<TakerConversation[]>([]);
   const [token, setToken] = useState('');
   const [isTaker, setIsTaker] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingOpen, setBookingOpen] = useState(initialBookingRequest.isSuggestedRequest);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
-  const [taskDescription, setTaskDescription] = useState('');
+  const [taskDescription, setTaskDescription] = useState(initialBookingRequest.taskDescription);
   const [customerPhone, setCustomerPhone] = useState('');
-  const [totalPrice, setTotalPrice] = useState('');
+  const [totalPrice, setTotalPrice] = useState(initialBookingRequest.totalPrice);
   const [scheduledAt, setScheduledAt] = useState('');
   const [reviewRating, setReviewRating] = useState('');
   const [reviewComment, setReviewComment] = useState('');
@@ -85,6 +101,10 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   }, [providerId]);
 
   const providerBookings = bookings.filter((booking) => booking.provider_id === providerId);
+  const chatBooking = providerBookings.find(
+    (booking) =>
+      ['accepted', 'in_progress', 'completed'].includes(booking.status) && !booking.chat_expired
+  );
   const reviewableBooking = providerBookings.find(
     (booking) => booking.status === 'completed' && !booking.has_review
   );
@@ -160,6 +180,53 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
       setActionError(failure instanceof Error ? failure.message : 'Unable to submit your review.');
     } finally {
       setReviewSubmitting(false);
+    }
+  }
+
+  async function handleChatClick() {
+    if (chatBooking) {
+      window.location.href = `/messages?bookingId=${encodeURIComponent(String(chatBooking.id))}`;
+      return;
+    }
+
+    if (!isTaker || !token) {
+      setActionError(
+        'Sign in with a customer account and book this provider first. Chat is available after the provider accepts.'
+      );
+      return;
+    }
+
+    setActionError('');
+    try {
+      const latestBookings = await fetchTakerBookings(token);
+      setBookings(latestBookings);
+      const latestChatBooking = latestBookings.find(
+        (booking) =>
+          booking.provider_id === providerId &&
+          ['accepted', 'in_progress', 'completed'].includes(booking.status) &&
+          !booking.chat_expired
+      );
+      if (latestChatBooking) {
+        window.location.href = `/messages?bookingId=${encodeURIComponent(
+          String(latestChatBooking.id)
+        )}`;
+        return;
+      }
+
+      const hasPendingBooking = latestBookings.some(
+        (booking) => booking.provider_id === providerId && booking.status === 'pending'
+      );
+      setActionError(
+        hasPendingBooking
+          ? 'Chat is available after the provider accepts your booking request.'
+          : 'Book this provider first. Chat is available after the provider accepts your request.'
+      );
+    } catch (failure) {
+      setActionError(
+        failure instanceof Error
+          ? `Unable to check your booking status: ${failure.message}`
+          : 'Unable to check your booking status.'
+      );
     }
   }
 
@@ -287,19 +354,36 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   </button>
                 ) : (
                   <a
-                    href="/signin"
+                    href={
+                      initialBookingRequest.isSuggestedRequest
+                        ? `/signin?next=${encodeURIComponent(
+                            `${window.location.pathname}${window.location.search}`
+                          )}`
+                        : '/signin'
+                    }
                     className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-orange-600 transition hover:bg-orange-50"
                   >
                     Sign in to book
                   </a>
                 )}
-                <a
-                  href={`/messages?providerId=${provider.id}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
-                >
-                  <MessageCircle size={16} aria-hidden="true" />
-                  Chat
-                </a>
+                {chatBooking ? (
+                  <a
+                    href={`/messages?bookingId=${encodeURIComponent(String(chatBooking.id))}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
+                  >
+                    <MessageCircle size={16} aria-hidden="true" />
+                    Chat
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleChatClick()}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
+                  >
+                    <MessageCircle size={16} aria-hidden="true" />
+                    Chat
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -331,7 +415,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
             {actionError}
           </p>
         )}
-        {bookingOpen && (
+        {bookingOpen && isTaker && (
           <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <h2 className="text-xl font-bold text-slate-900">Request a booking</h2>
             <p className="mt-1 text-sm text-slate-500">

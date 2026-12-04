@@ -240,30 +240,40 @@ export default function TakerMessagesPage() {
                 className="border-b border-slate-100 p-2 md:border-b-0 md:border-r"
               >
                 {visibleConversations.map((conversation) => (
-                  <div key={conversation.id} className="group relative mb-1">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(conversation.id)}
-                      className={`flex w-full items-center gap-3 rounded-xl py-3 pl-3 pr-10 text-left transition ${
-                        selectedId === conversation.id
-                          ? 'bg-orange-50 text-orange-600'
-                          : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <ProviderAvatar
-                        name={conversation.provider_name}
-                        photoUrl={resolveImageUrl(conversation.provider_profile_pic)}
-                        className="h-10 w-10 shrink-0 text-xs"
-                      />
-                      <span className="min-w-0">
+                  <div
+                    key={conversation.id}
+                    className={`group relative mb-1 rounded-xl transition ${
+                      selectedId === conversation.id ? 'bg-orange-50' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 py-3 pl-3 pr-10">
+                      <a
+                        href={`/providers/${conversation.provider_id}`}
+                        aria-label={`View ${conversation.provider_name}'s profile`}
+                        title={`View ${conversation.provider_name}'s profile`}
+                        className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+                      >
+                        <ProviderAvatar
+                          name={conversation.provider_name}
+                          photoUrl={resolveImageUrl(conversation.provider_profile_pic)}
+                          className="h-10 w-10 shrink-0 text-xs"
+                        />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(conversation.id)}
+                        className={`min-w-0 flex-1 text-left ${
+                          selectedId === conversation.id ? 'text-orange-600' : 'text-slate-700'
+                        }`}
+                      >
                         <span className="block truncate text-sm font-semibold">
                           {conversation.provider_name}
                         </span>
                         <span className="block truncate text-xs text-slate-500">
                           {conversation.title}
                         </span>
-                      </span>
-                    </button>
+                      </button>
+                    </div>
                     <div className="absolute right-1 top-1">
                       <button
                         type="button"
@@ -302,11 +312,18 @@ export default function TakerMessagesPage() {
               <div className="flex min-h-[440px] flex-col">
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
                   {selectedConversation && (
-                    <ProviderAvatar
-                      name={selectedConversation.provider_name}
-                      photoUrl={resolveImageUrl(selectedConversation.provider_profile_pic)}
-                      className="h-10 w-10 shrink-0 text-xs"
-                    />
+                    <a
+                      href={`/providers/${selectedConversation.provider_id}`}
+                      aria-label={`View ${selectedConversation.provider_name}'s profile`}
+                      title={`View ${selectedConversation.provider_name}'s profile`}
+                      className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+                    >
+                      <ProviderAvatar
+                        name={selectedConversation.provider_name}
+                        photoUrl={resolveImageUrl(selectedConversation.provider_profile_pic)}
+                        className="h-10 w-10 text-xs"
+                      />
+                    </a>
                   )}
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-slate-900">

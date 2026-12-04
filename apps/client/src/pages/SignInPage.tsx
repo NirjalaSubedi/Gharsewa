@@ -42,6 +42,17 @@ function requireProviderCitizenshipFiles(
   return { citizenshipFront: front, citizenshipBack: back };
 }
 
+function getTakerReturnPath(): string {
+  const requestedPath = new URLSearchParams(window.location.search).get('next');
+  if (!requestedPath || !requestedPath.startsWith('/providers/')) return '/';
+
+  const destination = new URL(requestedPath, window.location.origin);
+  return destination.origin === window.location.origin &&
+    /^\/providers\/[1-9]\d*$/.test(destination.pathname)
+    ? `${destination.pathname}${destination.search}`
+    : '/';
+}
+
 export default function SignInPage() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [signupStep, setSignupStep] = useState<'role' | 'details' | 'verify' | 'complete' | null>(null);
@@ -204,7 +215,7 @@ export default function SignInPage() {
           ? '/admin'
           : payload.user.role === 'provider'
             ? '/provider/dashboard'
-            : '/'
+            : getTakerReturnPath()
       );
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Unable to sign in');
@@ -307,7 +318,7 @@ export default function SignInPage() {
 
       if (payload.token) {
         localStorage.setItem('gharsewaToken', payload.token);
-        window.location.assign('/');
+        window.location.assign(selectedRole === 'taker' ? getTakerReturnPath() : '/');
         return;
       }
 
