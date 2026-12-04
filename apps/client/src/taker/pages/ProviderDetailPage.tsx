@@ -1,5 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { BadgeCheck, MapPin, MessageCircle } from 'lucide-react';
+import {
+  BadgeCheck,
+  BriefcaseBusiness,
+  MapPin,
+  MessageCircle,
+  ShieldCheck,
+  Star,
+  Users
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -313,101 +321,175 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   }
 
   return (
-    <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-6 sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 px-6 py-7 text-white sm:px-8">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-4">
+    <main className="min-h-[calc(100vh-4.25rem)] bg-orange-50/40 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-4">
+        <section className="relative isolate overflow-hidden rounded-2xl border border-white/80 bg-white/45 p-5 text-slate-900 shadow-xl shadow-orange-900/5 backdrop-blur-xl sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-orange-300/35 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-amber-200/40 blur-3xl"
+          />
+          <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+              <div className="shrink-0 rounded-full border-2 border-orange-200/80 bg-white/30 p-1 shadow-sm backdrop-blur-sm">
                 <ProviderAvatar
                   name={provider.name}
                   photoUrl={resolveImageUrl(provider.profile_pic)}
                   isOnline={provider.is_available}
-                  className="h-20 w-20 shrink-0 border-4 border-white/80 text-xl"
+                  className="h-[76px] w-[76px] text-xl sm:h-20 sm:w-20"
                 />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl font-bold">{provider.name}</h1>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-50">
-                      <BadgeCheck size={14} aria-hidden="true" />
-                      Verified
-                    </span>
-                  </div>
-                  <p className="mt-1 text-orange-100">{provider.category_name}</p>
-                  <p className="mt-2 flex items-center gap-1.5 text-sm text-orange-100">
-                    <MapPin size={15} aria-hidden="true" />
-                    {provider.location || 'Location not listed'}
-                  </p>
-                </div>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
-                {isTaker ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBookingOpen(!bookingOpen);
-                      setActionError('');
-                    }}
-                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    Book provider
-                  </button>
-                ) : (
-                  <a
-                    href={
-                      initialBookingRequest.isSuggestedRequest
-                        ? `/signin?next=${encodeURIComponent(
-                            `${window.location.pathname}${window.location.search}`
-                          )}`
-                        : '/signin'
-                    }
-                    className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-orange-600 transition hover:bg-orange-50"
-                  >
-                    Sign in to book
-                  </a>
-                )}
-                {chatBooking ? (
-                  <a
-                    href={`/messages?bookingId=${encodeURIComponent(String(chatBooking.id))}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
-                  >
-                    <MessageCircle size={16} aria-hidden="true" />
-                    Chat
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void handleChatClick()}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
-                  >
-                    <MessageCircle size={16} aria-hidden="true" />
-                    Chat
-                  </button>
-                )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-bold sm:text-3xl">{provider.name}</h1>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50/80 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/80">
+                    <BadgeCheck size={14} aria-hidden="true" />
+                    Verified
+                  </span>
+                </div>
+                <p className="mt-1 flex items-center gap-2 text-sm text-slate-700 sm:text-base">
+                  <BriefcaseBusiness size={15} aria-hidden="true" />
+                  {provider.category_name}
+                </p>
+                <p className="mt-1.5 flex items-center gap-2 text-sm text-slate-600">
+                  <MapPin size={15} aria-hidden="true" />
+                  {provider.location || 'Location not listed'}
+                </p>
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      provider.is_available ? 'bg-emerald-500' : 'bg-slate-400'
+                    }`}
+                  />
+                  {provider.is_available ? 'Available now' : 'Currently offline'}
+                </p>
               </div>
             </div>
+            <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+              {isTaker ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookingOpen(!bookingOpen);
+                    setActionError('');
+                  }}
+                  className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Book provider
+                </button>
+              ) : (
+                <a
+                  href={
+                    initialBookingRequest.isSuggestedRequest
+                      ? `/signin?next=${encodeURIComponent(
+                          `${window.location.pathname}${window.location.search}`
+                        )}`
+                      : '/signin'
+                  }
+                  className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
+                >
+                  Sign in to book
+                </a>
+              )}
+              {chatBooking ? (
+                <a
+                  href={`/messages?bookingId=${encodeURIComponent(String(chatBooking.id))}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  Chat
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleChatClick()}
+                  className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  Chat
+                </button>
+              )}
+            </div>
           </div>
+        </section>
 
-          <div className="grid gap-6 p-6 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.65fr)] sm:p-8">
+        <section className="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm sm:p-6">
+          <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(240px,0.55fr)] sm:items-center">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">About this provider</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
+              <h2 className="border-l-4 border-orange-500 pl-3 text-lg font-bold text-slate-900">
+                About this provider
+              </h2>
+              <p className="mt-2 whitespace-pre-line pl-4 text-sm leading-6 text-slate-600">
                 {provider.category_description || `${provider.category_name} services.`}
               </p>
             </div>
-            <div className="rounded-2xl bg-orange-50 p-5">
-              <p className="text-sm font-semibold text-slate-600">Customer rating</p>
-              <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
-                <span aria-hidden="true" className="text-2xl leading-none text-amber-400">
-                  ★
-                </span>
-                {provider.average_rating.toFixed(1)}
-                <span className="text-sm font-medium text-slate-500">
-                  ({provider.total_reviews} reviews)
-                </span>
-              </p>
+            <div className="flex items-center justify-between gap-4 rounded-2xl bg-orange-50 px-5 py-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  Customer rating
+                </p>
+                <p className="mt-1 flex items-center gap-2 text-3xl font-bold text-slate-900">
+                  <Star size={25} aria-hidden="true" className="fill-orange-400 text-orange-500" />
+                  {provider.average_rating.toFixed(1)}
+                </p>
+              </div>
+              <div className="border-l border-orange-200 pl-4">
+                <p className="text-xs font-medium text-slate-600">Reviews</p>
+                <p className="mt-1 text-lg font-bold text-orange-700">
+                  {provider.total_reviews.toLocaleString()}
+                </p>
+                <p className="text-xs text-slate-500">customer ratings</p>
+              </div>
             </div>
           </div>
+        </section>
+
+        <section aria-label="Provider details" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <article className="flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50 p-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
+              <BriefcaseBusiness size={21} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-lg font-bold text-slate-900">Service</p>
+              <p className="truncate text-xs text-slate-600">{provider.category_name}</p>
+            </div>
+          </article>
+          <article className="flex items-center gap-3 rounded-2xl border border-amber-100 bg-amber-50 p-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Star size={21} aria-hidden="true" className="fill-current" />
+            </span>
+            <div>
+              <p className="flex items-center gap-1 text-lg font-bold text-slate-900">
+                {provider.average_rating.toFixed(1)}
+                <Star size={16} aria-hidden="true" className="fill-orange-400 text-orange-500" />
+              </p>
+              <p className="text-xs text-slate-600">Average rating</p>
+            </div>
+          </article>
+          <article className="flex items-center gap-3 rounded-2xl border border-orange-100 bg-white p-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
+              <Users size={21} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-lg font-bold text-slate-900">
+                {provider.total_reviews.toLocaleString()}
+              </p>
+              <p className="text-xs text-slate-600">Customer reviews</p>
+            </div>
+          </article>
+          <article className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <ShieldCheck size={21} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-lg font-bold text-slate-900">Verified</p>
+              <p className="text-xs text-slate-600">Identity approved</p>
+            </div>
+          </article>
         </section>
 
         {actionError && (
@@ -520,18 +602,21 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
           </section>
         )}
 
-        <section id="provider-reviews" className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <section
+          id="provider-reviews"
+          className="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm sm:p-6"
+        >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">
+              <h2 className="border-l-4 border-orange-500 pl-3 text-xl font-bold text-slate-900">
                 Reviews ({provider.total_reviews})
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 pl-4 text-sm text-slate-500">
                 Feedback from customers who booked this provider.
               </p>
             </div>
             {reviewableBooking ? (
-              <form onSubmit={handleReviewSubmit} className="w-full rounded-xl bg-slate-50 p-4 sm:max-w-sm">
+              <form onSubmit={handleReviewSubmit} className="w-full rounded-xl bg-orange-50 p-4 sm:max-w-sm">
                 <fieldset>
                   <legend className="mb-1.5 block text-sm font-semibold text-slate-700">
                     Your rating
@@ -598,10 +683,13 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
           {reviews.length === 0 ? (
             <p className="mt-6 text-sm text-slate-500">No reviews yet.</p>
           ) : (
-            <div className="mt-6 space-y-4">
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {reviews.map((review) => (
-                <article key={review.id} className="border-t border-slate-100 pt-4">
-                  <div className="flex items-start justify-between gap-3">
+                <article
+                  key={review.id}
+                  className="rounded-xl border border-orange-100 bg-orange-50/40 p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <ProviderAvatar
                         name={review.customer_name}
@@ -623,13 +711,13 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                     <span
                       role="img"
                       aria-label={`${review.rating} out of 5 stars`}
-                      className="inline-flex items-center text-base leading-none tracking-wider text-amber-400"
+                      className="inline-flex items-center text-base leading-none tracking-wider text-orange-500"
                     >
                       {'★'.repeat(review.rating)}
                     </span>
                   </div>
                   {review.comment && (
-                    <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
+                    <p className="mt-3 border-t border-orange-100 pt-3 text-sm leading-6 text-slate-600">
                       {review.comment}
                     </p>
                   )}
