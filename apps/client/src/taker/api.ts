@@ -160,6 +160,26 @@ export async function updateTakerProfile(
   return response.profile;
 }
 
+export async function changeTakerPassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  await requestJson(
+    '/api/auth/password',
+    token,
+    (value): value is { message: string } =>
+      isRecord(value) && typeof value.message === 'string',
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword
+      })
+    }
+  );
+}
+
 export async function fetchTakerBookings(token: string): Promise<TakerConversation[]> {
   const response = await requestJson(
     '/api/bookings',

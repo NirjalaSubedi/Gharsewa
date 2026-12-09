@@ -148,6 +148,11 @@ const loginSchema = z.object({
       path: [value.latitude === undefined ? 'latitude' : 'longitude'],
       message: 'Latitude and longitude must be provided together'
     });
+
+    const changeTakerPasswordSchema = z.object({
+      current_password: z.string().min(1).max(72),
+      new_password: z.string().min(8).max(72)
+    });
   }
 });
 
@@ -631,6 +636,41 @@ export async function updateTakerProfile(
     return;
   }
   res.json({ profile: result.rows[0] });
+}
+
+export async function changeTakerPassword(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const body = changeTakerPasswordSchema.parse(req.body);
+  const accountResult = await pool.query<{ password: string }>(
+    'SELECT password FROM public.users WHERE id = $1 AND role = $2',
+    [req.user!.id, 'taker']
+  );
+  if (!accountResult.rowCount) {
+    res.status(404).json({ error: 'Taker account not found.' });
+    return;
+  }
+
+  const currentPasswordMatches = await bcrypt.compare(
+    body.current_password,
+    accountResult.rows[0].password
+  );
+  if (!currentPasswordMatches) {
+    res.status(400).json({ error: 'Current password is incorrect.' });
+    return;
+  }
+  if (await bcrypt.compare(body.new_password, accountResult.rows[0].password)) {
+    res.status(400).json({ error: 'Choose a password different from your current password.' });
+    return;
+  }
+
+  const newPasswordHash = await bcrypt.hash(body.new_password, 12);
+  await pool.query(
+    'UPDATE public.users SET password = $2 WHERE id = $1 AND role = $3',
+    [req.user!.id, newPasswordHash, 'taker']
+  );
+  res.json({ message: 'Password updated successfully.' });
 }
 
 export async function updateProviderVerification(

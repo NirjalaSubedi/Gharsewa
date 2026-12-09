@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   login,
+  changeTakerPassword,
   getProfilePhoto,
   me,
   register,
@@ -36,6 +37,14 @@ router.patch(
   profilePhotoUpload,
   (req, res, next) => {
     void updateTakerProfile(req as AuthenticatedRequest, res).catch(next);
+  }
+);
+router.patch(
+  '/password',
+  authMiddleware,
+  requireRole('taker'),
+  (req, res, next) => {
+    void changeTakerPassword(req as AuthenticatedRequest, res).catch(next);
   }
 );
 
