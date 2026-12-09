@@ -13,7 +13,6 @@ import {
 import { toast } from 'react-toastify';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
-import FavoriteProviderButton from '../components/FavoriteProviderButton.js';
 import {
   fetchTakerBookings,
   fetchTakerProfile,
@@ -26,7 +25,6 @@ import {
   type ProviderPublicReview,
   type PublicProviderDetails
 } from '../providerSearchApi.js';
-import { useFavoriteProviders } from '../useFavoriteProviders.js';
 
 export default function ProviderDetailPage({ providerId }: { providerId: number }) {
   const [provider, setProvider] = useState<PublicProviderDetails | null>(null);
@@ -40,7 +38,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
-  const favorites = useFavoriteProviders();
 
   useEffect(() => {
     let active = true;
@@ -286,19 +283,15 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   <MapPin size={15} aria-hidden="true" />
                   {provider.location || 'Location not listed'}
                 </p>
+                <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-orange-700">
+                  <Banknote size={15} aria-hidden="true" />
+                  {provider.service_price_npr === null
+                    ? 'Price not set'
+                    : `Rs ${provider.service_price_npr.toLocaleString('en-IN')} per job`}
+                </p>
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-              <FavoriteProviderButton
-                providerId={provider.id}
-                providerName={provider.name}
-                isFavorite={favorites.favoriteIds.has(provider.id)}
-                disabled={
-                  favorites.savingProviderIds.has(provider.id) ||
-                  (Boolean(favorites.token) && favorites.loading)
-                }
-                onToggle={(providerId) => void favorites.toggleFavorite(providerId)}
-              />
               {isTaker ? (
                 <a
                   href={`/providers/${provider.id}/book`}
@@ -366,7 +359,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
           </div>
         </section>
 
-        <section aria-label="Provider details" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <section aria-label="Provider details" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <article className="flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50 p-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
               <BriefcaseBusiness size={21} aria-hidden="true" />
@@ -396,19 +389,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 {provider.completed_work_count.toLocaleString()}
               </p>
               <p className="text-xs text-slate-600">Completed jobs</p>
-            </div>
-          </article>
-          <article className="flex items-center gap-3 rounded-2xl border border-amber-100 bg-amber-50 p-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-              <Banknote size={21} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-lg font-bold text-slate-900">
-                {provider.service_price_npr === null
-                  ? 'Not set'
-                  : `Rs ${provider.service_price_npr.toLocaleString('en-IN')}`}
-              </p>
-              <p className="text-xs text-slate-600">Price per job</p>
             </div>
           </article>
           <article className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, Trash2 } from 'lucide-react';
 
 type NotificationEvent = 'booking_request' | 'booking_status' | 'message';
 type NotificationUserRole = 'taker' | 'provider';
@@ -56,7 +56,7 @@ function isNotificationResponse(value: unknown): value is NotificationResponse {
 async function requestJson(
   token: string,
   path: string,
-  method?: 'PATCH' | 'POST'
+  method?: 'PATCH' | 'POST' | 'DELETE'
 ): Promise<unknown> {
   const response = await fetch(`${apiBaseUrl}/api/notifications${path}`, {
     method,
@@ -175,6 +175,17 @@ export default function NotificationBell({ role }: NotificationBellProps) {
     }
   }
 
+  async function handleClearAll() {
+    setError('');
+    try {
+      await requestJson(token, '/clear-all', 'DELETE');
+      setNotifications([]);
+      setUnreadCount(0);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Unable to clear notifications.');
+    }
+  }
+
   async function handleNotificationClick(notification: UserNotification) {
     if (notification.read_at === null) {
       setError('');
@@ -220,16 +231,28 @@ export default function NotificationBell({ role }: NotificationBellProps) {
         >
           <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <h2 className="font-bold text-slate-900">Notifications</h2>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={() => void handleMarkAllRead()}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-900"
-              >
-                <CheckCheck size={15} aria-hidden="true" />
-                Mark all read
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleMarkAllRead()}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-900"
+                >
+                  <CheckCheck size={15} aria-hidden="true" />
+                  Mark all read
+                </button>
+              )}
+              {notifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleClearAll()}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-800"
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  Clear all
+                </button>
+              )}
+            </div>
           </header>
           {error && (
             <p role="alert" className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">

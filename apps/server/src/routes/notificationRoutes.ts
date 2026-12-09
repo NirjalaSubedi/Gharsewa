@@ -1,6 +1,7 @@
 import { Router, type RequestHandler, type Response } from 'express';
 import type { AuthenticatedRequest } from '../controllers/authController.js';
 import {
+  clearAllNotifications,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead
@@ -20,6 +21,7 @@ function asyncHandler(
 router.use(authMiddleware);
 router.get('/', asyncHandler(listNotifications));
 router.post('/read-all', asyncHandler(markAllNotificationsRead));
+router.delete('/clear-all', asyncHandler(clearAllNotifications));
 router.patch('/:id/read', asyncHandler(markNotificationRead));
 
 export default router;

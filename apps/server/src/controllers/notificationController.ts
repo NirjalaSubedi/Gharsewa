@@ -80,3 +80,14 @@ export async function markAllNotificationsRead(
   );
   res.json({ updated_count: result.rowCount ?? 0 });
 }
+
+export async function clearAllNotifications(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const result = await pool.query(
+    'DELETE FROM public.notifications WHERE recipient_id = $1',
+    [req.user!.id]
+  );
+  res.json({ deleted_count: result.rowCount ?? 0 });
+}
