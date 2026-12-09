@@ -581,7 +581,7 @@ export default function SignInPage() {
                     ))}
                   </select>
                   <label htmlFor="signup-service-price" className="mt-4 block text-sm font-medium text-slate-700">
-                    Your fixed price per job (NPR)
+                    Your fixed price per job (Rs)
                   </label>
                   <input
                     id="signup-service-price"

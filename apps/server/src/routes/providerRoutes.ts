@@ -14,6 +14,11 @@ import {
   sendBookingMessage,
   updateProviderBooking
 } from '../controllers/bookingController.js';
+import {
+  addFavoriteProvider,
+  getFavoriteProviders,
+  removeFavoriteProvider
+} from '../controllers/favoriteController.js';
 import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
 import { providerCitizenshipUpload } from '../middleware/providerCitizenshipUpload.js';
 import { requireApprovedProvider } from '../middleware/requireApprovedProvider.js';
@@ -29,6 +34,24 @@ function asyncHandler(
 }
 
 router.get('/directory', asyncHandler(searchPublicProviders));
+router.get(
+  '/favorites',
+  authMiddleware,
+  requireRole('taker'),
+  asyncHandler(getFavoriteProviders)
+);
+router.post(
+  '/favorites/:providerId',
+  authMiddleware,
+  requireRole('taker'),
+  asyncHandler(addFavoriteProvider)
+);
+router.delete(
+  '/favorites/:providerId',
+  authMiddleware,
+  requireRole('taker'),
+  asyncHandler(removeFavoriteProvider)
+);
 router.get('/directory/:id', asyncHandler(getPublicProviderDetails));
 router.get('/profile', authMiddleware, requireRole('provider'), asyncHandler(me));
 router.patch(

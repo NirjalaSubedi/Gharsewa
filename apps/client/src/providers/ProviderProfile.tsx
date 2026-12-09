@@ -267,7 +267,7 @@ export default function ProviderProfile({
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">
-            Fixed price per job (NPR)
+            Fixed price per job (Rs)
             <input
               type="number"
               min="1"

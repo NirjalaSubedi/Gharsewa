@@ -15,6 +15,8 @@ import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
+import FavoriteProviderButton from '../components/FavoriteProviderButton.js';
+import { useFavoriteProviders } from '../useFavoriteProviders.js';
 import {
   searchProviders,
   type SearchableProvider
@@ -52,6 +54,22 @@ export default function HomePage() {
   const [nearbyProvidersLoading, setNearbyProvidersLoading] = useState(false);
   const [nearbyProvidersError, setNearbyProvidersError] = useState('');
   const currentLocation = useCurrentLocation();
+  const favorites = useFavoriteProviders();
+
+  function renderFavoriteButton(providerId: number, providerName: string) {
+    return (
+      <FavoriteProviderButton
+        providerId={providerId}
+        providerName={providerName}
+        isFavorite={favorites.favoriteIds.has(providerId)}
+        disabled={
+          favorites.savingProviderIds.has(providerId) ||
+          (Boolean(favorites.token) && favorites.loading)
+        }
+        onToggle={(id) => void favorites.toggleFavorite(id)}
+      />
+    );
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -186,10 +204,13 @@ export default function HomePage() {
               </p>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
-            <BadgeCheck size={13} aria-hidden="true" />
-            Citizenship verified
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            {renderFavoriteButton(provider.id, provider.name)}
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+              <BadgeCheck size={13} aria-hidden="true" />
+              Citizenship verified
+            </span>
+          </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="inline-flex items-center gap-1 text-slate-700">
@@ -206,12 +227,12 @@ export default function HomePage() {
         <p className="mt-3 text-xs font-semibold text-orange-800">{provider.service_zone_label}</p>
         <p className="mt-1 text-lg font-bold text-slate-950">
           {provider.service_price_npr === null
-            ? `Estimated: रू ${nprFormatter.format(provider.adjusted_min_npr)} – रू ${nprFormatter.format(provider.adjusted_max_npr)}`
-            : `Provider rate: रू ${nprFormatter.format(provider.service_price_npr)} per job`}
+            ? `Estimated: Rs ${nprFormatter.format(provider.adjusted_min_npr)} – Rs ${nprFormatter.format(provider.adjusted_max_npr)}`
+            : `Provider rate: Rs ${nprFormatter.format(provider.service_price_npr)} per job`}
         </p>
         {provider.service_price_npr !== null && (
           <p className="mt-1 text-xs text-slate-500">
-            Estimated for this task: रू {nprFormatter.format(provider.adjusted_min_npr)} – रू{' '}
+            Estimated for this task: Rs {nprFormatter.format(provider.adjusted_min_npr)} – Rs{' '}
             {nprFormatter.format(provider.adjusted_max_npr)}
           </p>
         )}
@@ -402,43 +423,47 @@ export default function HomePage() {
                     </p>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {providers.map((provider) => (
-                        <a
-                          key={provider.id}
-                          href={`/providers/${provider.id}`}
-                          className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
-                        >
-                          <div className="flex items-center gap-3">
-                            <ProviderAvatar
-                              name={provider.name}
-                              photoUrl={resolveImageUrl(provider.profile_pic)}
-                              className="h-12 w-12 shrink-0 text-sm"
-                            />
-                            <div className="min-w-0">
-                              <h3 className="truncate font-bold">{provider.name}</h3>
-                              <p className="truncate text-sm text-orange-600">
-                                {provider.category_name}
-                              </p>
+                        <article key={provider.id} className="relative">
+                          <a
+                            href={`/providers/${provider.id}`}
+                            className="block rounded-2xl border border-slate-200 bg-white p-4 pr-14 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+                          >
+                            <div className="flex items-center gap-3">
+                              <ProviderAvatar
+                                name={provider.name}
+                                photoUrl={resolveImageUrl(provider.profile_pic)}
+                                className="h-12 w-12 shrink-0 text-sm"
+                              />
+                              <div className="min-w-0">
+                                <h3 className="truncate font-bold">{provider.name}</h3>
+                                <p className="truncate text-sm text-orange-600">
+                                  {provider.category_name}
+                                </p>
+                              </div>
                             </div>
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                              <span className="inline-flex items-center gap-1">
+                                <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-400" />
+                                {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
+                                {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                              </span>
+                              {nearMe && provider.distance_km !== null && (
+                                <span>{provider.distance_km.toFixed(1)} km away</span>
+                              )}
+                            </div>
+                            <p className="mt-2 truncate text-xs text-slate-500">
+                              {provider.location || 'Location not listed'}
+                            </p>
+                            <p className="mt-2 text-sm font-semibold text-slate-800">
+                              {provider.service_price_npr === null
+                                ? 'Price not set'
+                                : `Rs ${nprFormatter.format(provider.service_price_npr)} per job`}
+                            </p>
+                          </a>
+                          <div className="absolute right-3 top-3">
+                            {renderFavoriteButton(provider.id, provider.name)}
                           </div>
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                            <span className="inline-flex items-center gap-1">
-                              <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-400" />
-                              {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
-                              {provider.total_reviews === 1 ? 'review' : 'reviews'})
-                            </span>
-                            {nearMe && provider.distance_km !== null && (
-                              <span>{provider.distance_km.toFixed(1)} km away</span>
-                            )}
-                          </div>
-                          <p className="mt-2 truncate text-xs text-slate-500">
-                            {provider.location || 'Location not listed'}
-                          </p>
-                          <p className="mt-2 text-sm font-semibold text-slate-800">
-                            {provider.service_price_npr === null
-                              ? 'Price not set'
-                              : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
-                          </p>
-                        </a>
+                        </article>
                       ))}
                     </div>
                   </>
@@ -477,6 +502,13 @@ export default function HomePage() {
                   {currentLocation.city ? ` near ${currentLocation.city}` : ''}.
                 </p>
               </div>
+              <a
+                href="/services"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
+              >
+                View all
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
             </div>
 
             {currentLocation.coordinates === null && !currentLocation.error && (
@@ -515,54 +547,51 @@ export default function HomePage() {
                   No verified professionals were found near your location yet.
                 </p>
               )}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {nearbyProviders.map((provider) => (
-                <a
-                  key={provider.id}
-                  href={`/providers/${provider.id}`}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
-                >
-                  <div className="flex items-center gap-3">
-                    <ProviderAvatar
-                      name={provider.name}
-                      photoUrl={resolveImageUrl(provider.profile_pic)}
-                      className="h-12 w-12 shrink-0 text-sm"
-                    />
-                    <div className="min-w-0">
-                      <h3 className="truncate font-bold">{provider.name}</h3>
-                      <p className="truncate text-sm text-orange-600">
-                        {provider.category_name}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                    <span className="inline-flex items-center gap-1">
-                      <Star
-                        size={14}
-                        aria-hidden="true"
-                        className="fill-amber-400 text-amber-400"
+                <article key={provider.id} className="relative">
+                  <a
+                    href={`/providers/${provider.id}`}
+                    className="block rounded-2xl border border-slate-200 bg-white p-4 pr-14 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ProviderAvatar
+                        name={provider.name}
+                        photoUrl={resolveImageUrl(provider.profile_pic)}
+                        className="h-12 w-12 shrink-0 text-sm"
                       />
-                      {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
-                      {provider.total_reviews === 1 ? 'review' : 'reviews'})
-                    </span>
-                    <span>
-                      {provider.distance_km === null
-                        ? 'Distance unavailable'
-                        : `${provider.distance_km.toFixed(1)} km away`}
-                    </span>
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold">{provider.name}</h3>
+                        <p className="truncate text-sm text-orange-600">
+                          {provider.category_name}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1">
+                        <Star
+                          size={14}
+                          aria-hidden="true"
+                          className="fill-amber-400 text-amber-400"
+                        />
+                        {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
+                        {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                      </span>
+                      <span>
+                        {provider.distance_km === null
+                          ? 'Distance unavailable'
+                          : `${provider.distance_km.toFixed(1)} km away`}
+                      </span>
+                    </div>
+                    <p className="mt-2 truncate text-xs text-slate-500">
+                      {provider.location || 'Location not listed'}
+                    </p>
+                  </a>
+                  <div className="absolute right-3 top-3">
+                    {renderFavoriteButton(provider.id, provider.name)}
                   </div>
-                  <p className="mt-2 truncate text-xs text-slate-500">
-                    {provider.location || 'Location not listed'}
-                  </p>
-                </a>
+                </article>
               ))}
-              <a
-                href="/services"
-                className="flex min-h-36 items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white p-4 text-sm font-bold text-orange-800 shadow-sm transition hover:border-orange-400 hover:bg-orange-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
-              >
-                View all
-                <ArrowRight size={18} aria-hidden="true" />
-              </a>
             </div>
           </section>
         </div>
@@ -636,7 +665,7 @@ export default function HomePage() {
                           Estimated service price
                         </p>
                         <p className="mt-1 text-xl font-bold text-slate-950 sm:text-2xl">
-                          रू {nprFormatter.format(estimate.estimate.base_min_npr)} – रू{' '}
+                          Rs {nprFormatter.format(estimate.estimate.base_min_npr)} – Rs{' '}
                           {nprFormatter.format(estimate.estimate.base_max_npr)}
                         </p>
                       </div>

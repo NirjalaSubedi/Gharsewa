@@ -14,5 +14,5 @@ export function getCompletedIncomeTotal(bookings: readonly ProviderBooking[]): n
 }
 
 export function formatIncome(amount: number): string {
-  return `रू ${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  return `Rs ${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }

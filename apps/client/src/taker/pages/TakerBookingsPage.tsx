@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ClipboardList, MapPin, MessageCircle } from 'lucide-react';
+import { formatBookingReference } from '../../bookingReference.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import {
@@ -35,7 +36,7 @@ function formatDate(value: string | null): string {
 function formatPrice(value: TakerConversation['total_price']): string {
   if (value === null || value === '') return 'Not provided';
   const price = Number(value);
-  return Number.isFinite(price) ? `NPR ${price.toLocaleString()}` : 'Not provided';
+  return Number.isFinite(price) ? `Rs ${price.toLocaleString()}` : 'Not provided';
 }
 
 export default function TakerBookingsPage() {
@@ -229,8 +230,11 @@ export default function TakerBookingsPage() {
                       <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Booking ID
                       </dt>
-                      <dd className="mt-1 break-all text-sm font-medium text-slate-800">
-                        {booking.id}
+                      <dd
+                        title={`Full booking ID: ${booking.id}`}
+                        className="mt-1 text-sm font-medium text-slate-800"
+                      >
+                        {formatBookingReference(booking.booking_reference_number)}
                       </dd>
                     </div>
                     <div>

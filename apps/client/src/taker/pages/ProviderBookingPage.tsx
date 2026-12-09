@@ -173,7 +173,7 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
               Provider rate:{' '}
               {provider.service_price_npr === null
                 ? 'Not set'
-                : `रू ${provider.service_price_npr.toLocaleString('en-IN')} per job`}
+                : `Rs ${provider.service_price_npr.toLocaleString('en-IN')} per job`}
             </p>
             <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -222,7 +222,7 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
                   htmlFor="booking-total-price"
                   className="mb-1.5 block text-sm font-semibold text-slate-700"
                 >
-                  Your offer (रू)
+                  Your offer (Rs)
                 </label>
                 <input
                   id="booking-total-price"

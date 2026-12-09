@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Clock3, MapPin, Star, X } from 'lucide-react';
+import { formatBookingReference } from '../bookingReference.js';
 import { updateBooking } from './api.js';
 import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderBooking } from './types.js';
@@ -22,7 +23,7 @@ function formatBudget(value: string | null) {
   if (value === null) return null;
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? `रू ${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+    ? `Rs ${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
     : null;
 }
 
@@ -94,7 +95,9 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-slate-900">{booking.title}</h3>
-                  <p className="mt-1 text-xs text-slate-400">Booking #{booking.id}</p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Booking {formatBookingReference(booking.booking_reference_number)}
+                  </p>
                   <p className="mt-1 text-sm text-slate-600">{booking.description || 'No description provided.'}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">

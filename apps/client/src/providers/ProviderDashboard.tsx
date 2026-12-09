@@ -110,7 +110,7 @@ export default function ProviderDashboard() {
     event.preventDefault();
     const price = Number(servicePriceNpr);
     if (!Number.isInteger(price) || price < 1 || price > 10_000_000) {
-      setServicePriceError('Enter a whole-number price between NPR 1 and NPR 10,000,000.');
+      setServicePriceError('Enter a whole-number price between Rs 1 and Rs 10,000,000.');
       return;
     }
 
@@ -240,12 +240,12 @@ export default function ProviderDashboard() {
                   Current rate:{' '}
                   {profile.service_price_npr === null
                     ? 'Not set'
-                    : `रू ${profile.service_price_npr.toLocaleString('en-IN')}`}
+                    : `Rs ${profile.service_price_npr.toLocaleString('en-IN')}`}
                 </p>
               </div>
               <form onSubmit={handleServicePriceSave} className="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row">
                 <label htmlFor="dashboard-service-price" className="sr-only">
-                  Fixed price per job in NPR
+                  Fixed price per job in Rs
                 </label>
                 <input
                   id="dashboard-service-price"
@@ -260,7 +260,7 @@ export default function ProviderDashboard() {
                     setServicePriceError('');
                     setServicePriceNotice('');
                   }}
-                  placeholder="Price per job (NPR)"
+                  placeholder="Price per job (Rs)"
                   className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-600"
                 />
                 <button

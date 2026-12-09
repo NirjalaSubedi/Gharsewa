@@ -403,7 +403,7 @@ function getProviderPrice(
   if (provider.service_zone === 'local') {
     serviceZoneLabel = 'Within 5 km • Standard Rate';
   } else if (provider.service_zone === 'extended') {
-    serviceZoneLabel = `Extended Area · +रू ${travelAdjustmentMin.toLocaleString('en-IN')}–${travelAdjustmentMax.toLocaleString('en-IN')} travel adjustment (${distanceBeyondLocalZone.toFixed(1)} km beyond 5 km)`;
+    serviceZoneLabel = `Extended Area · +Rs ${travelAdjustmentMin.toLocaleString('en-IN')}–${travelAdjustmentMax.toLocaleString('en-IN')} travel adjustment (${distanceBeyondLocalZone.toFixed(1)} km beyond 5 km)`;
   } else if (provider.service_zone === 'location_match') {
     serviceZoneLabel = 'Matched area · Travel distance unavailable';
   } else {

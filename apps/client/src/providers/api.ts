@@ -4,6 +4,7 @@ import type {
   ProviderProfile,
   ProviderReviewSummary
 } from './types.js';
+import { isValidBookingReference } from '../bookingReference.js';
 
 export const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
 
@@ -63,6 +64,7 @@ function isProviderBooking(value: unknown): value is ProviderBooking {
   return (
     isRecord(value) &&
     (typeof value.id === 'number' || typeof value.id === 'string') &&
+    isValidBookingReference(value.booking_reference_number) &&
     typeof value.title === 'string' &&
     typeof value.description === 'string' &&
     isNullableString(value.budget) &&

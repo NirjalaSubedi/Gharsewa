@@ -33,6 +33,10 @@ const reviewSchema = z.object({
   comment: z.string().trim().max(1500).default('')
 });
 
+function hasDatabaseErrorCode(error: unknown, code: string): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+}
+
 const adminBookingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -78,7 +82,8 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
       )
       VALUES ($1, $2, $3, $4, $5, 'pending', $6)
       RETURNING id, taker_id, provider_id, total_price, task_description,
-        customer_phone, scheduled_at, status, created_at
+        customer_phone, scheduled_at, status, created_at,
+        booking_reference_number::integer AS booking_reference_number
       `,
       [
         req.user!.id,
@@ -94,6 +99,12 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
     res.status(201).json({ booking: result.rows[0] });
   } catch (error) {
     if (transactionStarted) await client.query('ROLLBACK');
+    if (hasDatabaseErrorCode(error, '2200H')) {
+      res.status(503).json({
+        error: 'Booking code capacity has been reached. Please contact support.'
+      });
+      return;
+    }
     throw error;
   } finally {
     client.release();
@@ -108,6 +119,7 @@ export async function getTakerBookings(
     `
     SELECT
       b.id,
+      b.booking_reference_number::integer AS booking_reference_number,
       COALESCE(
         NULLIF(to_jsonb(b)->>'title', ''),
         NULLIF(
@@ -172,6 +184,7 @@ export async function getAdminBookings(
       `
       SELECT
         b.id::text AS id,
+        b.booking_reference_number::integer AS booking_reference_number,
         COALESCE(
           NULLIF(to_jsonb(b)->>'title', ''),
           NULLIF(
@@ -269,6 +282,7 @@ export async function getProviderBookings(
     `
     SELECT
       b.id,
+      b.booking_reference_number::integer AS booking_reference_number,
       COALESCE(
         NULLIF(to_jsonb(b)->>'title', ''),
         NULLIF(

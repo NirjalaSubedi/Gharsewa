@@ -48,7 +48,7 @@ function isNullableNumber(value: unknown): value is number | null {
   return typeof value === 'number' || value === null;
 }
 
-function isSearchableProvider(value: unknown): value is SearchableProvider {
+export function isSearchableProvider(value: unknown): value is SearchableProvider {
   return (
     isRecord(value) &&
     typeof value.id === 'number' &&

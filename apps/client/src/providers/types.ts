@@ -27,6 +27,7 @@ export type ProviderBookingStatus =
 
 export type ProviderBooking = {
   id: number | string;
+  booking_reference_number: number;
   title: string;
   description: string;
   budget: string | null;

@@ -3,7 +3,9 @@ import { BadgeCheck, Star } from 'lucide-react';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
+import FavoriteProviderButton from '../components/FavoriteProviderButton.js';
 import { searchProviders, type SearchableProvider } from '../providerSearchApi.js';
+import { useFavoriteProviders } from '../useFavoriteProviders.js';
 
 const providersPerPage = 30;
 const nprFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
@@ -18,6 +20,7 @@ export default function ServicesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [providersError, setProvidersError] = useState('');
   const [hasMore, setHasMore] = useState(false);
+  const favorites = useFavoriteProviders();
   const selectedCategoryIdRef = useRef(selectedCategoryId);
   selectedCategoryIdRef.current = selectedCategoryId;
 
@@ -202,12 +205,11 @@ export default function ServicesPage() {
             {providers.length > 0 && (
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {providers.map((provider) => (
-                  <a
-                    key={provider.id}
-                    href={`/providers/${provider.id}`}
-                    className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
-                  >
-                    <div className="flex items-start justify-between gap-3">
+                  <article key={provider.id} className="relative">
+                    <a
+                      href={`/providers/${provider.id}`}
+                      className="group block rounded-2xl border border-slate-200 bg-white p-5 pr-16 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                    >
                       <div className="flex min-w-0 items-center gap-3">
                         <ProviderAvatar
                           name={provider.name}
@@ -216,39 +218,51 @@ export default function ServicesPage() {
                         />
                         <div className="min-w-0">
                           <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+                            <BadgeCheck size={14} aria-hidden="true" />
+                            Verified
+                          </span>
                         </div>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                        <BadgeCheck size={14} aria-hidden="true" />
-                        Verified
-                      </span>
-                    </div>
-                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                        <Star
-                          size={15}
-                          aria-hidden="true"
-                          className="fill-amber-400 text-amber-400"
-                        />
-                        {provider.average_rating.toFixed(1)}
-                        <span className="font-normal text-slate-500">
-                          ({provider.total_reviews}{' '}
-                          {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                      <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                          <Star
+                            size={15}
+                            aria-hidden="true"
+                            className="fill-amber-400 text-amber-400"
+                          />
+                          {provider.average_rating.toFixed(1)}
+                          <span className="font-normal text-slate-500">
+                            ({provider.total_reviews}{' '}
+                            {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                          </span>
                         </span>
-                      </span>
-                      <span className="truncate text-sm text-slate-500">
-                        {provider.location || 'Location not listed'}
-                      </span>
+                        <span className="truncate text-sm text-slate-500">
+                          {provider.location || 'Location not listed'}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-sm font-semibold text-slate-800">
+                        {provider.service_price_npr === null
+                          ? 'Price not set'
+                          : `Rs ${nprFormatter.format(provider.service_price_npr)} per job`}
+                      </p>
+                      <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
+                        View provider profile
+                      </p>
+                    </a>
+                    <div className="absolute right-4 top-4">
+                      <FavoriteProviderButton
+                        providerId={provider.id}
+                        providerName={provider.name}
+                        isFavorite={favorites.favoriteIds.has(provider.id)}
+                        disabled={
+                          favorites.savingProviderIds.has(provider.id) ||
+                          (Boolean(favorites.token) && favorites.loading)
+                        }
+                        onToggle={(providerId) => void favorites.toggleFavorite(providerId)}
+                      />
                     </div>
-                    <p className="mt-3 text-sm font-semibold text-slate-800">
-                      {provider.service_price_npr === null
-                        ? 'Price not set'
-                        : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
-                    </p>
-                    <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
-                      View provider profile
-                    </p>
-                  </a>
+                  </article>
                 ))}
               </div>
             )}

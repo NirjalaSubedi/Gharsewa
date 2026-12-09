@@ -11,6 +11,7 @@ import ProviderProfilePage from './providers/ProviderProfilePage.js';
 import ProviderIncomePage from './providers/ProviderIncomePage.js';
 import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
 import TakerBookingsPage from './taker/pages/TakerBookingsPage.js';
+import TakerFavoritesPage from './taker/pages/TakerFavoritesPage.js';
 import TakerProfilePage from './taker/pages/TakerProfilePage.js';
 import ProviderBookingPage from './taker/pages/ProviderBookingPage.js';
 import ProviderDetailPage from './taker/pages/ProviderDetailPage.js';
@@ -81,6 +82,15 @@ function App() {
       <div className="min-h-screen">
         <NavigationBar />
         <TakerBookingsPage />
+      </div>
+    );
+  }
+
+  if (window.location.pathname === '/taker/favorites') {
+    return (
+      <div className="min-h-screen">
+        <NavigationBar />
+        <TakerFavoritesPage />
       </div>
     );
   }

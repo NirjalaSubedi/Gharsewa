@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatBookingReference, isValidBookingReference } from '../../bookingReference.js';
 
 type BookingStatus =
   | 'pending'
@@ -12,6 +13,7 @@ type BookingFilter = 'all' | 'pending' | 'accepted' | 'in_progress' | 'completed
 
 type AdminBooking = {
   id: string;
+  booking_reference_number: number;
   title: string;
   description: string;
   total_price: string | number | null;
@@ -78,6 +80,7 @@ function isAdminBooking(value: unknown): value is AdminBooking {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
+    isValidBookingReference(value.booking_reference_number) &&
     typeof value.title === 'string' &&
     typeof value.description === 'string' &&
     (typeof value.total_price === 'string' ||
@@ -145,7 +148,7 @@ function formatDate(value: string | null): string {
 function formatPrice(value: AdminBooking['total_price']): string {
   if (value === null || value === '') return 'Not provided';
   const price = Number(value);
-  return Number.isFinite(price) ? `NPR ${price.toLocaleString()}` : 'Not provided';
+  return Number.isFinite(price) ? `Rs ${price.toLocaleString()}` : 'Not provided';
 }
 
 function statusLabel(status: BookingStatus): string {
@@ -355,7 +358,12 @@ export default function AdminBookingsSection() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-semibold text-slate-900">{booking.title}</h2>
-                  <p className="mt-1 break-all text-xs text-slate-500">Booking ID: {booking.id}</p>
+                  <p
+                    className="mt-1 text-xs text-slate-500"
+                    title={`Full booking ID: ${booking.id}`}
+                  >
+                    Booking ID: {formatBookingReference(booking.booking_reference_number)}
+                  </p>
                 </div>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle(booking.status)}`}>
                   {statusLabel(booking.status)}

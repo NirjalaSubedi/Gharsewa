@@ -1,4 +1,5 @@
 import type { ProviderMessage } from '../providers/types.js';
+import { isValidBookingReference } from '../bookingReference.js';
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
 
@@ -16,6 +17,7 @@ export type TakerProfile = {
 
 export type TakerConversation = {
   id: number | string;
+  booking_reference_number: number;
   provider_id: number;
   title: string;
   task_description: string;
@@ -77,6 +79,7 @@ function isTakerConversation(value: unknown): value is TakerConversation {
   return (
     isRecord(value) &&
     (typeof value.id === 'number' || typeof value.id === 'string') &&
+    isValidBookingReference(value.booking_reference_number) &&
     typeof value.provider_id === 'number' &&
     typeof value.title === 'string' &&
     typeof value.task_description === 'string' &&

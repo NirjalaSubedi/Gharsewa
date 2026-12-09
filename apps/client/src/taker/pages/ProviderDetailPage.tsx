@@ -13,6 +13,7 @@ import {
 import { toast } from 'react-toastify';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
+import FavoriteProviderButton from '../components/FavoriteProviderButton.js';
 import {
   fetchTakerBookings,
   fetchTakerProfile,
@@ -25,6 +26,7 @@ import {
   type ProviderPublicReview,
   type PublicProviderDetails
 } from '../providerSearchApi.js';
+import { useFavoriteProviders } from '../useFavoriteProviders.js';
 
 export default function ProviderDetailPage({ providerId }: { providerId: number }) {
   const [provider, setProvider] = useState<PublicProviderDetails | null>(null);
@@ -38,6 +40,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const favorites = useFavoriteProviders();
 
   useEffect(() => {
     let active = true;
@@ -286,6 +289,16 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+              <FavoriteProviderButton
+                providerId={provider.id}
+                providerName={provider.name}
+                isFavorite={favorites.favoriteIds.has(provider.id)}
+                disabled={
+                  favorites.savingProviderIds.has(provider.id) ||
+                  (Boolean(favorites.token) && favorites.loading)
+                }
+                onToggle={(providerId) => void favorites.toggleFavorite(providerId)}
+              />
               {isTaker ? (
                 <a
                   href={`/providers/${provider.id}/book`}
@@ -393,7 +406,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
               <p className="text-lg font-bold text-slate-900">
                 {provider.service_price_npr === null
                   ? 'Not set'
-                  : `रू ${provider.service_price_npr.toLocaleString('en-IN')}`}
+                  : `Rs ${provider.service_price_npr.toLocaleString('en-IN')}`}
               </p>
               <p className="text-xs text-slate-600">Price per job</p>
             </div>
@@ -416,14 +429,14 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
         )}
         <section
           id="provider-reviews"
-          className="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm sm:p-6"
+          className="p-5 sm:p-6"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="border-l-4 border-orange-500 pl-3 text-xl font-bold text-slate-900">
+              <h2 className="text-xl font-bold text-slate-900">
                 Reviews ({provider.total_reviews})
               </h2>
-              <p className="mt-1 pl-4 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-500">
                 Feedback from customers who booked this provider.
               </p>
             </div>
@@ -504,7 +517,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
               {reviews.map((review) => (
                 <article
                   key={review.id}
-                  className="rounded-xl border border-orange-100 bg-orange-50/40 p-4"
+                  className="p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -542,7 +555,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                     </span>
                   </div>
                   {review.comment && (
-                    <p className="mt-3 border-t border-orange-100 pt-3 text-sm leading-6 text-slate-600">
+                    <p className="mt-3 border-t border-slate-200 pt-3 text-sm leading-6 text-slate-600">
                       {review.comment}
                     </p>
                   )}
