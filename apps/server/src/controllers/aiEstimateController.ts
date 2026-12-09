@@ -75,6 +75,7 @@ type ProviderRow = {
   location: string | null;
   profile_pic: string | null;
   is_available: boolean;
+  service_price_npr: number | null;
   average_rating: number;
   total_reviews: number;
   distance_km: number | null;
@@ -317,6 +318,7 @@ async function getMatchedProviders(
         u.location,
         u.profile_pic,
         u.is_available,
+        u.service_price_npr,
         review_stats.average_rating,
         review_stats.total_reviews,
         ${distanceSql} AS distance_km
@@ -369,6 +371,7 @@ async function getMatchedProviders(
       location,
       profile_pic,
       is_available,
+      service_price_npr,
       average_rating,
       total_reviews,
       distance_km,

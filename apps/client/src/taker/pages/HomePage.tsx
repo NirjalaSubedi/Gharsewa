@@ -203,7 +203,7 @@ export default function HomePage() {
             {provider.is_available ? 'Available' : 'Offline'}
           </span>
           <span className="inline-flex items-center gap-1 text-slate-700">
-            <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+            <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-400" />
             {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
             {provider.total_reviews === 1 ? 'review' : 'reviews'})
           </span>
@@ -215,18 +215,25 @@ export default function HomePage() {
         </div>
         <p className="mt-3 text-xs font-semibold text-orange-800">{provider.service_zone_label}</p>
         <p className="mt-1 text-lg font-bold text-slate-950">
-          रू {nprFormatter.format(provider.adjusted_min_npr)} – रू{' '}
-          {nprFormatter.format(provider.adjusted_max_npr)}
+          {provider.service_price_npr === null
+            ? `Estimated: रू ${nprFormatter.format(provider.adjusted_min_npr)} – रू ${nprFormatter.format(provider.adjusted_max_npr)}`
+            : `Provider rate: रू ${nprFormatter.format(provider.service_price_npr)} per job`}
         </p>
+        {provider.service_price_npr !== null && (
+          <p className="mt-1 text-xs text-slate-500">
+            Estimated for this task: रू {nprFormatter.format(provider.adjusted_min_npr)} – रू{' '}
+            {nprFormatter.format(provider.adjusted_max_npr)}
+          </p>
+        )}
         <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
           <a
-            href={`/providers/${provider.id}`}
+            href={`/providers/${provider.id}/book`}
             className="inline-flex flex-1 items-center justify-center rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-orange-700"
           >
             Book
           </a>
           <a
-            href={`/providers/${provider.id}?request=1&description=${encodeURIComponent(
+            href={`/providers/${provider.id}/book?request=1&description=${encodeURIComponent(
               estimateDescription.trim()
             )}&price=${Math.round(
               (provider.adjusted_min_npr + provider.adjusted_max_npr) / 2
@@ -446,7 +453,7 @@ export default function HomePage() {
                           </div>
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                             <span className="inline-flex items-center gap-1">
-                              <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+                              <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-400" />
                               {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
                               {provider.total_reviews === 1 ? 'review' : 'reviews'})
                             </span>
@@ -456,6 +463,11 @@ export default function HomePage() {
                           </div>
                           <p className="mt-2 truncate text-xs text-slate-500">
                             {provider.location || 'Location not listed'}
+                          </p>
+                          <p className="mt-2 text-sm font-semibold text-slate-800">
+                            {provider.service_price_npr === null
+                              ? 'Price not set'
+                              : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
                           </p>
                         </a>
                       ))}
@@ -562,11 +574,7 @@ export default function HomePage() {
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     {provider.total_reviews > 0 ? (
                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                        <Star
-                          size={15}
-                          aria-hidden="true"
-                          className="fill-amber-400 text-amber-500"
-                        />
+                        <Star size={15} aria-hidden="true" className="fill-amber-400 text-amber-400" />
                         {provider.average_rating.toFixed(1)}
                         <span className="font-normal text-slate-500">
                           ({provider.total_reviews}{' '}
@@ -584,6 +592,11 @@ export default function HomePage() {
                   </div>
                   <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
                     View provider profile
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-700">
+                    {provider.service_price_npr === null
+                      ? 'Price not set'
+                      : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
                   </p>
                 </a>
               ))}
@@ -654,11 +667,7 @@ export default function HomePage() {
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     {provider.total_reviews > 0 ? (
                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                        <Star
-                          size={15}
-                          aria-hidden="true"
-                          className="fill-amber-400 text-amber-500"
-                        />
+                        <Star size={15} aria-hidden="true" className="fill-amber-400 text-amber-400" />
                         {provider.average_rating.toFixed(1)}
                         <span className="font-normal text-slate-500">
                           ({provider.total_reviews}{' '}
@@ -676,6 +685,11 @@ export default function HomePage() {
                   </div>
                   <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
                     View provider profile
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-700">
+                    {provider.service_price_npr === null
+                      ? 'Price not set'
+                      : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
                   </p>
                 </a>
               ))}

@@ -12,6 +12,7 @@ import ProviderIncomePage from './providers/ProviderIncomePage.js';
 import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
 import TakerBookingsPage from './taker/pages/TakerBookingsPage.js';
 import TakerProfilePage from './taker/pages/TakerProfilePage.js';
+import ProviderBookingPage from './taker/pages/ProviderBookingPage.js';
 import ProviderDetailPage from './taker/pages/ProviderDetailPage.js';
 import ServicesPage from './taker/pages/ServicesPage.js';
 
@@ -94,6 +95,16 @@ function App() {
   }
 
   const providerDetailMatch = window.location.pathname.match(/^\/providers\/([1-9]\d*)$/);
+  const providerBookingMatch = window.location.pathname.match(/^\/providers\/([1-9]\d*)\/book$/);
+  if (providerBookingMatch) {
+    return (
+      <div className="min-h-screen">
+        <NavigationBar />
+        <ProviderBookingPage providerId={Number(providerBookingMatch[1])} />
+      </div>
+    );
+  }
+
   if (providerDetailMatch) {
     return (
       <div className="min-h-screen">

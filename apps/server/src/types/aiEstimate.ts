@@ -25,6 +25,7 @@ export interface MatchedProvider {
   location: string | null;
   profile_pic: string | null;
   is_available: boolean;
+  service_price_npr: number | null;
   average_rating: number;
   total_reviews: number;
   distance_km: number | null;

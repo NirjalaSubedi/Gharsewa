@@ -8,6 +8,7 @@ export type SearchableProvider = {
   location: string | null;
   profile_pic: string | null;
   is_available: boolean;
+  service_price_npr: number | null;
   average_rating: number;
   total_reviews: number;
   distance_km: number | null;
@@ -26,6 +27,7 @@ export type PublicProviderDetails = Omit<SearchableProvider, 'distance_km'> & {
   category_description: string | null;
   is_available: boolean;
   verification_status: 'approved';
+  completed_work_count: number;
 };
 
 export type ProviderSearchOptions = {
@@ -58,6 +60,7 @@ function isSearchableProvider(value: unknown): value is SearchableProvider {
     isNullableString(value.location) &&
     isNullableString(value.profile_pic) &&
     typeof value.is_available === 'boolean' &&
+    isNullableNumber(value.service_price_npr) &&
     typeof value.average_rating === 'number' &&
     typeof value.total_reviews === 'number' &&
     isNullableNumber(value.distance_km)
@@ -86,9 +89,13 @@ function isPublicProviderDetails(value: unknown): value is PublicProviderDetails
     isNullableString(value.location) &&
     isNullableString(value.profile_pic) &&
     typeof value.is_available === 'boolean' &&
+    isNullableNumber(value.service_price_npr) &&
     value.verification_status === 'approved' &&
     typeof value.average_rating === 'number' &&
-    typeof value.total_reviews === 'number'
+    typeof value.total_reviews === 'number' &&
+    typeof value.completed_work_count === 'number' &&
+    Number.isInteger(value.completed_work_count) &&
+    value.completed_work_count >= 0
   );
 }
 

@@ -48,7 +48,7 @@ function getTakerReturnPath(): string {
 
   const destination = new URL(requestedPath, window.location.origin);
   return destination.origin === window.location.origin &&
-    /^\/providers\/[1-9]\d*$/.test(destination.pathname)
+    /^\/providers\/[1-9]\d*(?:\/book)?$/.test(destination.pathname)
     ? `${destination.pathname}${destination.search}`
     : '/';
 }
@@ -61,6 +61,7 @@ export default function SignInPage() {
   const [password, setPassword] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupName, setSignupName] = useState('');
+  const [servicePriceNpr, setServicePriceNpr] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [location, setLocation] = useState('');
@@ -266,6 +267,7 @@ export default function SignInPage() {
         role: selectedRole,
         ...(selectedRole === 'provider' ? { name: signupName.trim() } : {}),
         ...(selectedRole === 'provider' ? { categoryId: Number(selectedCategoryId) } : {}),
+        ...(selectedRole === 'provider' ? { servicePriceNpr: Number(servicePriceNpr) } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),
         ...(detectedCoordinates ? { coordinates: detectedCoordinates } : {}),
         ...(profilePhoto ? { profilePhoto } : {}),
@@ -578,6 +580,26 @@ export default function SignInPage() {
                       </option>
                     ))}
                   </select>
+                  <label htmlFor="signup-service-price" className="mt-4 block text-sm font-medium text-slate-700">
+                    Your fixed price per job (NPR)
+                  </label>
+                  <input
+                    id="signup-service-price"
+                    type="number"
+                    required
+                    min="1"
+                    max="10000000"
+                    step="1"
+                    value={servicePriceNpr}
+                    onChange={(event) => {
+                      setServicePriceNpr(event.target.value);
+                      setError('');
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                  />
+                  <p className="text-xs text-slate-500">
+                    Customers will see this price and can adjust their booking offer.
+                  </p>
                   {categoryLoadError && (
                     <div role="alert" className="text-sm text-red-600">
                       <p>{categoryLoadError}</p>

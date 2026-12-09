@@ -8,6 +8,7 @@ export type ProviderProfile = {
   profile_photo_url: string | null;
   category_id: number | null;
   category_name: string | null;
+  service_price_npr: number | null;
   latitude: number | null;
   longitude: number | null;
   is_available: boolean;

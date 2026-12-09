@@ -30,6 +30,9 @@ export default function ProviderProfile({
 }: ProviderProfileProps) {
   const [name, setName] = useState(profile.name ?? '');
   const [location, setLocation] = useState(profile.location ?? '');
+  const [servicePriceNpr, setServicePriceNpr] = useState(
+    profile.service_price_npr?.toString() ?? ''
+  );
   const [coordinates, setCoordinates] = useState(
     profile.latitude !== null && profile.longitude !== null
       ? { latitude: profile.latitude, longitude: profile.longitude }
@@ -58,12 +61,19 @@ export default function ProviderProfile({
   useEffect(() => {
     setName(profile.name ?? '');
     setLocation(profile.location ?? '');
+    setServicePriceNpr(profile.service_price_npr?.toString() ?? '');
     setCoordinates(
       profile.latitude !== null && profile.longitude !== null
         ? { latitude: profile.latitude, longitude: profile.longitude }
         : null
     );
-  }, [profile.name, profile.location, profile.latitude, profile.longitude]);
+  }, [
+    profile.name,
+    profile.location,
+    profile.service_price_npr,
+    profile.latitude,
+    profile.longitude
+  ]);
 
   useEffect(() => {
     setPhotoPreviewFailed(false);
@@ -130,6 +140,7 @@ export default function ProviderProfile({
         location: location.trim(),
         latitude: coordinates?.latitude ?? null,
         longitude: coordinates?.longitude ?? null,
+        servicePriceNpr: servicePriceNpr.trim() ? Number(servicePriceNpr) : null,
         ...(profilePhoto ? { profilePhoto } : {})
       });
       setProfilePhoto(null);
@@ -254,6 +265,22 @@ export default function ProviderProfile({
               value={profile.category_name ?? 'Not assigned'}
               className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-500"
             />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Fixed price per job (NPR)
+            <input
+              type="number"
+              min="1"
+              max="10000000"
+              step="1"
+              value={servicePriceNpr}
+              onChange={(event) => setServicePriceNpr(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+              placeholder="Enter your standard price per job"
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              Customers will see this on your profile and can adjust their booking offer.
+            </span>
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Current location

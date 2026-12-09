@@ -24,6 +24,10 @@ const profileSchema = z.object({
   longitude: z.preprocess(
     (value) => (value === '' ? null : value),
     z.coerce.number().min(-180).max(180).nullable().optional()
+  ),
+  service_price_npr: z.preprocess(
+    (value) => (value === '' ? null : value),
+    z.coerce.number().int().min(1).max(10_000_000).nullable().optional()
   )
 }).superRefine((value, ctx) => {
   const hasLatitude = value.latitude !== undefined && value.latitude !== null;
@@ -133,6 +137,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
         u.location,
         u.profile_pic,
         u.is_available,
+        u.service_price_npr,
         u.created_at AS joined_at,
         review_stats.average_rating,
         review_stats.total_reviews,
@@ -191,6 +196,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       location,
       profile_pic,
       is_available,
+      service_price_npr,
       average_rating,
       total_reviews,
       distance_km
@@ -244,9 +250,11 @@ export async function getPublicProviderDetails(req: Request, res: Response): Pro
       u.location,
       u.profile_pic,
       u.is_available,
+      u.service_price_npr,
       pc.verification_status,
       review_stats.average_rating,
-      review_stats.total_reviews
+      review_stats.total_reviews,
+      booking_stats.completed_work_count
     FROM public.users AS u
     JOIN public.provider_citizenship AS pc
       ON pc.user_id = u.id
@@ -261,6 +269,12 @@ export async function getPublicProviderDetails(req: Request, res: Response): Pro
       FROM public.provider_reviews AS reviews
       WHERE reviews.provider_id = u.id
     ) AS review_stats ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT COUNT(*)::int AS completed_work_count
+      FROM public.bookings
+      WHERE provider_id = u.id
+        AND status = 'completed'
+    ) AS booking_stats ON TRUE
     WHERE u.id = $1
       AND u.role = 'provider'
       AND u.is_email_verified = TRUE
@@ -328,7 +342,8 @@ export async function updateProviderProfile(
         location = CASE WHEN $3::boolean THEN $4 ELSE location END,
         profile_pic = COALESCE($5, profile_pic),
         latitude = CASE WHEN $6::boolean THEN $7 ELSE latitude END,
-        longitude = CASE WHEN $6::boolean THEN $8 ELSE longitude END
+        longitude = CASE WHEN $6::boolean THEN $8 ELSE longitude END,
+        service_price_npr = CASE WHEN $9::boolean THEN $10 ELSE service_price_npr END
       WHERE id = $1 AND role = 'provider'
       RETURNING id
       `,
@@ -340,7 +355,9 @@ export async function updateProviderProfile(
         photoUrl,
         body.latitude !== undefined || body.longitude !== undefined,
         body.latitude ?? null,
-        body.longitude ?? null
+        body.longitude ?? null,
+        body.service_price_npr !== undefined,
+        body.service_price_npr ?? null
       ]
     );
     if (!result.rowCount) {
@@ -366,7 +383,7 @@ export async function updateProviderProfile(
       u.id, u.role, u.name, u.email, u.location,
       u.profile_pic,
       u.profile_pic AS profile_photo_url,
-      u.category_id, c.name AS category_name, u.is_available,
+      u.category_id, c.name AS category_name, u.service_price_npr, u.is_available,
       u.latitude::double precision AS latitude,
       u.longitude::double precision AS longitude,
       COALESCE(pc.verification_status, 'pending') AS verification_status,

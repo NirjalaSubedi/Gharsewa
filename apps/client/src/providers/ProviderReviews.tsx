@@ -11,7 +11,7 @@ export default function ProviderReviews({ summary }: { summary: ProviderReviewSu
           <p className="mt-1 text-sm text-slate-500">Feedback from your customers</p>
         </div>
         <div className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-amber-800">
-          <Star size={20} fill="currentColor" aria-hidden="true" />
+          <Star size={20} fill="currentColor" aria-hidden="true" className="text-amber-400" />
           <span className="text-xl font-bold">{summary.average_rating.toFixed(1)}</span>
           <span className="text-xs">{summary.total_reviews} reviews</span>
         </div>
@@ -35,9 +35,21 @@ export default function ProviderReviews({ summary }: { summary: ProviderReviewSu
                   {new Date(review.created_at).toLocaleDateString()}
                 </time>
               </div>
-              <p className="mt-1 text-sm tracking-wider text-amber-500" aria-label={`${review.rating} out of 5 stars`}>
-                {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
-              </p>
+              <div
+                className="mt-1 flex items-center gap-0.5 text-amber-400"
+                role="img"
+                aria-label={`${review.rating} out of 5 stars`}
+              >
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Star
+                    key={index}
+                    size={16}
+                    aria-hidden="true"
+                    fill="currentColor"
+                    className={index < review.rating ? '' : 'text-amber-200'}
+                  />
+                ))}
+              </div>
               <p className="mt-1 text-sm text-slate-600">{review.comment || 'No written comment.'}</p>
               <p className="mt-1 text-xs text-slate-400">Task: {review.booking_title}</p>
             </li>

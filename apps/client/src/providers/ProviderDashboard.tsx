@@ -166,7 +166,12 @@ export default function ProviderDashboard() {
               ].map(({ label, value, icon: Icon, color }) => (
                 <article key={label} className="card flex items-center gap-4 p-4">
                   <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}>
-                    <Icon size={21} aria-hidden="true" />
+                    <Icon
+                      size={21}
+                      aria-hidden="true"
+                      fill={label === 'Average Rating' ? 'currentColor' : 'none'}
+                      className={label === 'Average Rating' ? 'text-amber-400' : undefined}
+                    />
                   </span>
                   <div>
                     <p className="text-sm text-slate-500">{label}</p>

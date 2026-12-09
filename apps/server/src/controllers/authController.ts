@@ -48,6 +48,10 @@ const registerSchema = z
     category_id: z.preprocess(
       (value) => (value === '' || value === null ? undefined : value),
       z.coerce.number().int().positive().optional()
+    ),
+    service_price_npr: z.preprocess(
+      (value) => (value === '' || value === null ? undefined : value),
+      z.coerce.number().int().min(1).max(10_000_000).optional()
     )
   })
   .superRefine((value, ctx) => {
@@ -72,11 +76,25 @@ const registerSchema = z
         message: 'A provider name is required.'
       });
     }
+    if (value.role === 'provider' && value.service_price_npr === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['service_price_npr'],
+        message: 'A service price is required for provider accounts.'
+      });
+    }
     if (value.role === 'taker' && value.category_id !== undefined) {
       ctx.addIssue({
         code: 'custom',
         path: ['category_id'],
         message: 'Categories can only be selected for provider accounts.'
+      });
+    }
+    if (value.role === 'taker' && value.service_price_npr !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['service_price_npr'],
+        message: 'Service prices can only be set for provider accounts.'
       });
     }
   });
@@ -228,6 +246,7 @@ export async function register(req: Request, res: Response): Promise<void> {
         name,
         role,
         category_id,
+        service_price_npr,
         location,
         latitude,
         longitude,
@@ -236,7 +255,7 @@ export async function register(req: Request, res: Response): Promise<void> {
         otp_expires_at,
         created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE, $9, NOW() + INTERVAL '10 minutes', NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, $10, NOW() + INTERVAL '10 minutes', NOW())
       RETURNING id
       `,
       [
@@ -245,6 +264,7 @@ export async function register(req: Request, res: Response): Promise<void> {
         body.name ?? null,
         body.role,
         body.category_id ?? null,
+        body.service_price_npr ?? null,
         body.location ?? null,
         body.latitude ?? null,
         body.longitude ?? null,
@@ -532,6 +552,7 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
       u.profile_pic AS profile_photo_url,
       u.category_id,
       c.name AS category_name,
+      u.service_price_npr,
       u.latitude::double precision AS latitude,
       u.longitude::double precision AS longitude,
       u.role,

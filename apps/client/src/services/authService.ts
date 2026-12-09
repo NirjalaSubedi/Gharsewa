@@ -7,6 +7,7 @@ type RegisterAccountInput = {
   role: UserRole;
   name?: string;
   categoryId?: number;
+  servicePriceNpr?: number;
   location?: string;
   coordinates?: Coordinates;
   profilePhoto?: File;
@@ -72,7 +73,11 @@ export async function registerAccount(input: RegisterAccountInput): Promise<{ em
     if (!input.categoryId) {
       throw new Error('Select a category before creating a provider account.');
     }
+    if (!input.servicePriceNpr) {
+      throw new Error('Enter your fixed service price before creating a provider account.');
+    }
     formData.append('category_id', String(input.categoryId));
+    formData.append('service_price_npr', String(input.servicePriceNpr));
   }
   if (input.location) formData.append('location', input.location);
   if (input.coordinates) {

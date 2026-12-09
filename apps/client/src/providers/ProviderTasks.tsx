@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Clock3, MapPin, X } from 'lucide-react';
+import { Check, Clock3, MapPin, Star, X } from 'lucide-react';
 import { updateBooking } from './api.js';
 import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderBooking } from './types.js';
@@ -165,9 +165,25 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
                     Completed {formatDate(booking.completed_at)}
                   </p>
                   {booking.rating ? (
-                    <p className="mt-1 text-amber-700">
-                      {'★'.repeat(booking.rating)}{'☆'.repeat(5 - booking.rating)}
-                      {booking.review_comment ? ` · ${booking.review_comment}` : ' · No written review'}
+                    <p className="mt-1 flex items-center gap-0.5">
+                      <span
+                        role="img"
+                        aria-label={`${booking.rating} out of 5 stars`}
+                        className="inline-flex items-center gap-0.5 text-amber-400"
+                      >
+                        {Array.from({ length: 5 }, (_, index) => (
+                          <Star
+                            key={index}
+                            size={15}
+                            aria-hidden="true"
+                            fill="currentColor"
+                            className={index < (booking.rating ?? 0) ? '' : 'text-amber-200'}
+                          />
+                        ))}
+                      </span>
+                      <span className="text-amber-700">
+                        {booking.review_comment ? ` · ${booking.review_comment}` : ' · No written review'}
+                      </span>
                     </p>
                   ) : (
                     <p className="mt-1 text-slate-500">No review received.</p>

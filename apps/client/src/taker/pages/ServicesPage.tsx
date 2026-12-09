@@ -6,6 +6,7 @@ import { getRegistrationCategories, type ProviderCategory } from '../../services
 import { searchProviders, type SearchableProvider } from '../providerSearchApi.js';
 
 const providersPerPage = 30;
+const nprFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
 export default function ServicesPage() {
   const [categories, setCategories] = useState<ProviderCategory[]>([]);
@@ -242,7 +243,7 @@ export default function ServicesPage() {
                         <Star
                           size={15}
                           aria-hidden="true"
-                          className="fill-amber-400 text-amber-500"
+                          className="fill-amber-400 text-amber-400"
                         />
                         {provider.average_rating.toFixed(1)}
                         <span className="font-normal text-slate-500">
@@ -254,6 +255,11 @@ export default function ServicesPage() {
                         {provider.location || 'Location not listed'}
                       </span>
                     </div>
+                    <p className="mt-3 text-sm font-semibold text-slate-800">
+                      {provider.service_price_npr === null
+                        ? 'Price not set'
+                        : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
+                    </p>
                     <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
                       View provider profile
                     </p>

@@ -44,6 +44,7 @@ function isProviderProfile(value: unknown): value is ProviderProfile {
     isNullableString(value.profile_photo_url) &&
     (typeof value.category_id === 'number' || value.category_id === null) &&
     isNullableString(value.category_name) &&
+    isNullableNumber(value.service_price_npr) &&
     isNullableNumber(value.latitude) &&
     isNullableNumber(value.longitude) &&
     typeof value.is_available === 'boolean' &&
@@ -180,18 +181,29 @@ export async function fetchProviderProfile(token: string): Promise<ProviderProfi
 export async function updateProviderProfile(
   token: string,
   input: {
-    name: string;
-    location: string;
-    latitude: number | null;
-    longitude: number | null;
+    name?: string;
+    location?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    servicePriceNpr?: number | null;
     profilePhoto?: File;
   }
 ): Promise<ProviderProfile> {
   const body = new FormData();
-  body.append('name', input.name);
-  body.append('location', input.location);
-  body.append('latitude', input.latitude === null ? '' : String(input.latitude));
-  body.append('longitude', input.longitude === null ? '' : String(input.longitude));
+  if (input.name !== undefined) body.append('name', input.name);
+  if (input.location !== undefined) body.append('location', input.location);
+  if (input.latitude !== undefined) {
+    body.append('latitude', input.latitude === null ? '' : String(input.latitude));
+  }
+  if (input.longitude !== undefined) {
+    body.append('longitude', input.longitude === null ? '' : String(input.longitude));
+  }
+  if (input.servicePriceNpr !== undefined) {
+    body.append(
+      'service_price_npr',
+      input.servicePriceNpr === null ? '' : String(input.servicePriceNpr)
+    );
+  }
   if (input.profilePhoto) body.append('profile_photo', input.profilePhoto);
   const response = await requestJson('/api/provider/profile', token, isProfileResponse, {
     method: 'PATCH',
