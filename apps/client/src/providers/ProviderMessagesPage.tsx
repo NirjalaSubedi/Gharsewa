@@ -96,7 +96,7 @@ export default function ProviderMessagesPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <ProviderHeader token={token} profile={profile} onSignOut={signOut} />
+      <ProviderHeader profile={profile} onSignOut={signOut} />
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
         {error && (
           <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">

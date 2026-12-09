@@ -11,7 +11,6 @@ export type ProviderProfile = {
   service_price_npr: number | null;
   latitude: number | null;
   longitude: number | null;
-  is_available: boolean;
   verification_status: 'pending' | 'approved' | 'rejected' | null;
   rejection_reason: string | null;
   citizenship_front_url: string | null;

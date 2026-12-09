@@ -74,7 +74,6 @@ type ProviderRow = {
   category_name: string;
   location: string | null;
   profile_pic: string | null;
-  is_available: boolean;
   service_price_npr: number | null;
   average_rating: number;
   total_reviews: number;
@@ -317,7 +316,6 @@ async function getMatchedProviders(
         c.name AS category_name,
         u.location,
         u.profile_pic,
-        u.is_available,
         u.service_price_npr,
         review_stats.average_rating,
         review_stats.total_reviews,
@@ -370,7 +368,6 @@ async function getMatchedProviders(
       category_name,
       location,
       profile_pic,
-      is_available,
       service_price_npr,
       average_rating,
       total_reviews,

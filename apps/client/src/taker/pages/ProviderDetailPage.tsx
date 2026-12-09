@@ -265,7 +265,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
               <ProviderAvatar
                 name={provider.name}
                 photoUrl={resolveImageUrl(provider.profile_pic)}
-                isOnline={provider.is_available}
                 className="h-[76px] w-[76px] shrink-0 text-xl sm:h-20 sm:w-20"
               />
               <div className="min-w-0">
@@ -283,15 +282,6 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 <p className="mt-1.5 flex items-center gap-2 text-sm text-slate-600">
                   <MapPin size={15} aria-hidden="true" />
                   {provider.location || 'Location not listed'}
-                </p>
-                <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
-                      provider.is_available ? 'bg-emerald-500' : 'bg-slate-400'
-                    }`}
-                  />
-                  {provider.is_available ? 'Available now' : 'Currently offline'}
                 </p>
               </div>
             </div>

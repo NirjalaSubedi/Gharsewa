@@ -24,7 +24,6 @@ export type MatchedProvider = {
   category_name: string;
   location: string | null;
   profile_pic: string | null;
-  is_available: boolean;
   service_price_npr: number | null;
   average_rating: number;
   total_reviews: number;
@@ -86,7 +85,6 @@ function isMatchedProvider(value: unknown): value is MatchedProvider {
     typeof value.category_name === 'string' &&
     isNullableString(value.location) &&
     isNullableString(value.profile_pic) &&
-    typeof value.is_available === 'boolean' &&
     isNullableFiniteNumber(value.service_price_npr) &&
     typeof value.average_rating === 'number' &&
     Number.isFinite(value.average_rating) &&

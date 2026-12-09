@@ -116,7 +116,7 @@ export default function ProviderIncomePage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <ProviderHeader token={token} profile={profile} onSignOut={signOut} />
+      <ProviderHeader profile={profile} onSignOut={signOut} />
       <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <header>
           <h1 className="text-xl font-bold text-slate-900">Income history</h1>

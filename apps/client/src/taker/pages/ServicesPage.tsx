@@ -123,8 +123,7 @@ export default function ServicesPage() {
             Search all services
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-            Choose a service to see verified professionals who provide it, whether they are online
-            or offline.
+            Choose a service to see verified professionals who provide it.
           </p>
         </header>
 
@@ -213,24 +212,10 @@ export default function ServicesPage() {
                         <ProviderAvatar
                           name={provider.name}
                           photoUrl={resolveImageUrl(provider.profile_pic)}
-                          isOnline={provider.is_available}
                           className="h-14 w-14 shrink-0 text-base"
                         />
                         <div className="min-w-0">
                           <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
-                          <p
-                            className={`mt-1 inline-flex items-center gap-1 text-xs font-semibold ${
-                              provider.is_available ? 'text-emerald-700' : 'text-slate-500'
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                provider.is_available ? 'bg-emerald-500' : 'bg-slate-400'
-                              }`}
-                            />
-                            {provider.is_available ? 'Online' : 'Offline'}
-                          </p>
                         </div>
                       </div>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">

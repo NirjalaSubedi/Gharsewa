@@ -7,7 +7,6 @@ export type SearchableProvider = {
   category_name: string;
   location: string | null;
   profile_pic: string | null;
-  is_available: boolean;
   service_price_npr: number | null;
   average_rating: number;
   total_reviews: number;
@@ -25,14 +24,12 @@ export type ProviderPublicReview = {
 
 export type PublicProviderDetails = Omit<SearchableProvider, 'distance_km'> & {
   category_description: string | null;
-  is_available: boolean;
   verification_status: 'approved';
   completed_work_count: number;
 };
 
 export type ProviderSearchOptions = {
   sort?: 'relevance' | 'recent' | 'nearest';
-  availability?: 'all' | 'online' | 'offline';
   limit?: number;
   offset?: number;
   categoryId?: number;
@@ -59,7 +56,6 @@ function isSearchableProvider(value: unknown): value is SearchableProvider {
     typeof value.category_name === 'string' &&
     isNullableString(value.location) &&
     isNullableString(value.profile_pic) &&
-    typeof value.is_available === 'boolean' &&
     isNullableNumber(value.service_price_npr) &&
     typeof value.average_rating === 'number' &&
     typeof value.total_reviews === 'number' &&
@@ -88,7 +84,6 @@ function isPublicProviderDetails(value: unknown): value is PublicProviderDetails
     isNullableString(value.category_description) &&
     isNullableString(value.location) &&
     isNullableString(value.profile_pic) &&
-    typeof value.is_available === 'boolean' &&
     isNullableNumber(value.service_price_npr) &&
     value.verification_status === 'approved' &&
     typeof value.average_rating === 'number' &&
@@ -107,7 +102,6 @@ export async function searchProviders(
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
   params.set('sort', options.sort ?? 'relevance');
-  params.set('availability', options.availability ?? 'all');
   if (options.limit !== undefined) params.set('limit', String(options.limit));
   if (options.offset !== undefined) params.set('offset', String(options.offset));
   if (options.categoryId !== undefined) params.set('category_id', String(options.categoryId));
@@ -135,22 +129,6 @@ export async function searchProviders(
     throw new Error('The server returned an invalid provider search response.');
   }
   return payload.providers;
-}
-
-export function fetchOnlineProviders(
-  coordinates: Coordinates | null,
-  limit = 3,
-  signal?: AbortSignal
-): Promise<SearchableProvider[]> {
-  return searchProviders('', coordinates, { sort: 'nearest', availability: 'online', limit, signal });
-}
-
-export function fetchOfflineProviders(
-  coordinates: Coordinates | null,
-  limit = 30,
-  signal?: AbortSignal
-): Promise<SearchableProvider[]> {
-  return searchProviders('', coordinates, { sort: 'nearest', availability: 'offline', limit, signal });
 }
 
 export async function fetchProviderDetails(

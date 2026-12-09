@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Activity, CheckCircle2, ClipboardList, ChevronRight, Star, Wallet } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Activity, Banknote, CheckCircle2, ClipboardList, ChevronRight, Star, Wallet } from 'lucide-react';
 import {
   fetchProviderBookings,
   fetchProviderProfile,
   fetchProviderReviews,
-  ProviderApiError
+  ProviderApiError,
+  updateProviderProfile
 } from './api.js';
 import ProviderChat from './ProviderChat.js';
 import ProviderHeader from './ProviderHeader.js';
@@ -34,6 +35,14 @@ export default function ProviderDashboard() {
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [error, setError] = useState('');
+  const [servicePriceNpr, setServicePriceNpr] = useState('');
+  const [savingServicePrice, setSavingServicePrice] = useState(false);
+  const [servicePriceError, setServicePriceError] = useState('');
+  const [servicePriceNotice, setServicePriceNotice] = useState('');
+
+  useEffect(() => {
+    setServicePriceNpr(profile?.service_price_npr?.toString() ?? '');
+  }, [profile?.service_price_npr]);
 
   const refreshDashboardData = useCallback(async (accessToken: string) => {
     setDataLoading(true);
@@ -97,6 +106,30 @@ export default function ProviderDashboard() {
     };
   }, [refreshDashboardData]);
 
+  async function handleServicePriceSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const price = Number(servicePriceNpr);
+    if (!Number.isInteger(price) || price < 1 || price > 10_000_000) {
+      setServicePriceError('Enter a whole-number price between NPR 1 and NPR 10,000,000.');
+      return;
+    }
+
+    setSavingServicePrice(true);
+    setServicePriceError('');
+    setServicePriceNotice('');
+    try {
+      const updatedProfile = await updateProviderProfile(token, { servicePriceNpr: price });
+      setProfile(updatedProfile);
+      setServicePriceNotice('Service price updated.');
+    } catch (failure) {
+      setServicePriceError(
+        failure instanceof Error ? failure.message : 'Unable to update your service price.'
+      );
+    } finally {
+      setSavingServicePrice(false);
+    }
+  }
+
   function signOut() {
     localStorage.removeItem('gharsewaToken');
     window.location.replace('/signin');
@@ -131,7 +164,6 @@ export default function ProviderDashboard() {
   return (
     <main className="min-h-screen bg-slate-50">
       <ProviderHeader
-        token={token}
         profile={profile}
         onSignOut={signOut}
       />
@@ -141,7 +173,7 @@ export default function ProviderDashboard() {
           <section role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
             <h2 className="text-lg font-bold">Verification Pending</h2>
             <p className="mt-1 text-sm">
-              An administrator must review and approve your citizenship documents before you can access tasks or go online.
+              An administrator must review and approve your citizenship documents before you can access tasks.
             </p>
           </section>
         )}
@@ -194,6 +226,61 @@ export default function ProviderDashboard() {
                 </span>
                 <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-slate-400" />
               </a>
+            </section>
+            <section className="card flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+                  <Banknote size={20} aria-hidden="true" className="text-amber-600" />
+                  Your price per job
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Customers see this rate on your profile. They can adjust their booking offer.
+                </p>
+                <p className="mt-2 text-sm font-semibold text-slate-800">
+                  Current rate:{' '}
+                  {profile.service_price_npr === null
+                    ? 'Not set'
+                    : `रू ${profile.service_price_npr.toLocaleString('en-IN')}`}
+                </p>
+              </div>
+              <form onSubmit={handleServicePriceSave} className="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row">
+                <label htmlFor="dashboard-service-price" className="sr-only">
+                  Fixed price per job in NPR
+                </label>
+                <input
+                  id="dashboard-service-price"
+                  type="number"
+                  min="1"
+                  max="10000000"
+                  step="1"
+                  required
+                  value={servicePriceNpr}
+                  onChange={(event) => {
+                    setServicePriceNpr(event.target.value);
+                    setServicePriceError('');
+                    setServicePriceNotice('');
+                  }}
+                  placeholder="Price per job (NPR)"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-600"
+                />
+                <button
+                  type="submit"
+                  disabled={savingServicePrice}
+                  className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                >
+                  {savingServicePrice ? 'Saving...' : 'Save price'}
+                </button>
+              </form>
+              {servicePriceError && (
+                <p role="alert" className="text-sm text-red-600 sm:basis-full">
+                  {servicePriceError}
+                </p>
+              )}
+              {servicePriceNotice && (
+                <p role="status" className="text-sm text-emerald-700 sm:basis-full">
+                  {servicePriceNotice}
+                </p>
+              )}
             </section>
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             {dataLoading && <p role="status" className="text-sm text-slate-500">Refreshing dashboard data...</p>}

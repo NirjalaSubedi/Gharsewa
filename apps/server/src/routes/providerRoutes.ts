@@ -5,7 +5,6 @@ import {
   getPublicProviderDetails,
   reuploadProviderCitizenship,
   searchPublicProviders,
-  updateProviderAvailability,
   updateProviderProfile
 } from '../controllers/providerController.js';
 import {
@@ -38,13 +37,6 @@ router.patch(
   requireRole('provider'),
   providerCitizenshipUpload,
   asyncHandler(updateProviderProfile)
-);
-router.patch(
-  '/availability',
-  authMiddleware,
-  requireRole('provider'),
-  requireApprovedProvider,
-  asyncHandler(updateProviderAvailability)
 );
 router.patch(
   '/citizenship',

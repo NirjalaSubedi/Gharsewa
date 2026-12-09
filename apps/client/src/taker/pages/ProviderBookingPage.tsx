@@ -132,7 +132,6 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
           <ProviderAvatar
             name={provider.name}
             photoUrl={resolveImageUrl(provider.profile_pic)}
-            isOnline={provider.is_available}
             className="h-12 w-12 shrink-0 text-sm"
           />
           <div>
@@ -168,9 +167,7 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
         ) : (
           <>
             <p className="mt-5 text-sm text-slate-600">
-              {provider.is_available
-                ? 'Add a short description, your offer, and a preferred date and time.'
-                : 'This provider is offline, but you can still send a booking request.'}
+              Add a short description, your offer, and a preferred date and time.
             </p>
             <p className="mt-2 text-sm font-semibold text-slate-800">
               Provider rate:{' '}

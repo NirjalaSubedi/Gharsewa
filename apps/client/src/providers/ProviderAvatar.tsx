@@ -7,14 +7,12 @@ export default function ProviderAvatar({
   profile,
   name,
   photoUrl,
-  className,
-  isOnline
+  className
 }: {
   profile?: ProviderProfile;
   name?: string | null;
   photoUrl?: string | null;
   className: string;
-  isOnline?: boolean;
 }) {
   const imageUrl = resolveImageUrl(
     photoUrl || profile?.profile_photo_url || profile?.profile_pic
@@ -47,13 +45,5 @@ export default function ProviderAvatar({
     </span>
   );
 
-  return isOnline ? (
-    <span className="relative inline-flex shrink-0" title="Online">
-      {avatar}
-      <span
-        aria-hidden="true"
-        className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500"
-      />
-    </span>
-  ) : avatar;
+  return avatar;
 }

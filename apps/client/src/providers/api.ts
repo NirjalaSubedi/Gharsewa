@@ -47,7 +47,6 @@ function isProviderProfile(value: unknown): value is ProviderProfile {
     isNullableNumber(value.service_price_npr) &&
     isNullableNumber(value.latitude) &&
     isNullableNumber(value.longitude) &&
-    typeof value.is_available === 'boolean' &&
     (value.verification_status === 'pending' ||
       value.verification_status === 'approved' ||
       value.verification_status === 'rejected' ||
@@ -155,10 +154,6 @@ function isProfileResponse(value: unknown): value is { profile: ProviderProfile 
   return isRecord(value) && isProviderProfile(value.profile);
 }
 
-function isAvailabilityResponse(value: unknown): value is { is_available: boolean } {
-  return isRecord(value) && typeof value.is_available === 'boolean';
-}
-
 export async function fetchProviderProfile(token: string): Promise<ProviderProfile> {
   const response = await fetch(`${apiBaseUrl}/api/provider/profile`, {
     headers: { Authorization: `Bearer ${token}` }
@@ -210,22 +205,6 @@ export async function updateProviderProfile(
     body
   });
   return response.profile;
-}
-
-export async function setProviderAvailability(
-  token: string,
-  isAvailable: boolean
-): Promise<boolean> {
-  const response = await requestJson(
-    '/api/provider/availability',
-    token,
-    isAvailabilityResponse,
-    {
-      method: 'PATCH',
-      body: JSON.stringify({ is_available: isAvailable })
-    }
-  );
-  return response.is_available;
 }
 
 export async function reuploadCitizenship(

@@ -556,7 +556,6 @@ export async function me(req: AuthenticatedRequest, res: Response): Promise<void
       u.latitude::double precision AS latitude,
       u.longitude::double precision AS longitude,
       u.role,
-      u.is_available,
       u.is_email_verified,
       pc.citizenship_front_url,
       pc.citizenship_back_url,
@@ -666,10 +665,6 @@ export async function updateProviderVerification(
   if (!result.rowCount) {
     res.status(404).json({ error: 'Provider not found' });
     return;
-  }
-
-  if (body.status !== 'approved') {
-    await pool.query('UPDATE public.users SET is_available = FALSE WHERE id = $1', [id]);
   }
 
   res.json({

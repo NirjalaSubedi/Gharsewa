@@ -98,7 +98,6 @@ export default function ProviderProfilePage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <ProviderHeader
-        token={token}
         profile={profile}
         onSignOut={signOut}
       />

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  ArrowRight,
   BadgeCheck,
   Facebook,
   Instagram,
@@ -15,8 +16,6 @@ import { resolveImageUrl } from '../../providers/api.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
 import {
-  fetchOfflineProviders,
-  fetchOnlineProviders,
   searchProviders,
   type SearchableProvider
 } from '../providerSearchApi.js';
@@ -40,19 +39,18 @@ export default function HomePage() {
   const [estimateDescription, setEstimateDescription] = useState('');
   const [nearMe, setNearMe] = useState(false);
   const [providers, setProviders] = useState<SearchableProvider[]>([]);
-  const [onlineProviders, setOnlineProviders] = useState<SearchableProvider[]>([]);
-  const [offlineProviders, setOfflineProviders] = useState<SearchableProvider[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
   const [estimating, setEstimating] = useState(false);
   const [estimate, setEstimate] = useState<EstimateResponse | null>(null);
   const [estimateError, setEstimateError] = useState('');
   const [searchError, setSearchError] = useState('');
-  const [providerListsLoading, setProviderListsLoading] = useState(true);
-  const [providerListsError, setProviderListsError] = useState('');
   const [categories, setCategories] = useState<ProviderCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
+  const [nearbyProviders, setNearbyProviders] = useState<SearchableProvider[]>([]);
+  const [nearbyProvidersLoading, setNearbyProvidersLoading] = useState(false);
+  const [nearbyProvidersError, setNearbyProvidersError] = useState('');
   const currentLocation = useCurrentLocation();
 
   useEffect(() => {
@@ -78,34 +76,34 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
+    const coordinates = currentLocation.coordinates;
+    if (!coordinates) return;
 
-    async function loadProviderLists() {
-      setProviderListsLoading(true);
-      setProviderListsError('');
-      setOnlineProviders([]);
-      setOfflineProviders([]);
+    const controller = new AbortController();
+    setNearbyProviders([]);
+    setNearbyProvidersLoading(true);
+    setNearbyProvidersError('');
+
+    async function loadNearbyProviders() {
       try {
-        const [onlineResults, offlineResults] = await Promise.all([
-          fetchOnlineProviders(currentLocation.coordinates, 3, controller.signal),
-          fetchOfflineProviders(currentLocation.coordinates, 30, controller.signal)
-        ]);
-        if (!controller.signal.aborted) {
-          setOnlineProviders(onlineResults);
-          setOfflineProviders(offlineResults);
-        }
+        const results = await searchProviders('', coordinates, {
+          sort: 'nearest',
+          limit: 3,
+          signal: controller.signal
+        });
+        if (!controller.signal.aborted) setNearbyProviders(results);
       } catch (failure) {
         if (!controller.signal.aborted) {
-          setProviderListsError(
-            failure instanceof Error ? failure.message : 'Unable to load provider lists.'
+          setNearbyProvidersError(
+            failure instanceof Error ? failure.message : 'Unable to load nearby providers.'
           );
         }
       } finally {
-        if (!controller.signal.aborted) setProviderListsLoading(false);
+        if (!controller.signal.aborted) setNearbyProvidersLoading(false);
       }
     }
 
-    void loadProviderLists();
+    void loadNearbyProviders();
     return () => controller.abort();
   }, [currentLocation.coordinates]);
 
@@ -179,7 +177,6 @@ export default function HomePage() {
             <ProviderAvatar
               name={provider.name}
               photoUrl={resolveImageUrl(provider.profile_pic)}
-              isOnline={provider.is_available}
               className="h-12 w-12 shrink-0 text-sm"
             />
             <div className="min-w-0">
@@ -195,13 +192,6 @@ export default function HomePage() {
           </span>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span
-            className={`font-semibold ${
-              provider.is_available ? 'text-emerald-700' : 'text-slate-500'
-            }`}
-          >
-            {provider.is_available ? 'Available' : 'Offline'}
-          </span>
           <span className="inline-flex items-center gap-1 text-slate-700">
             <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-400" />
             {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
@@ -376,13 +366,6 @@ export default function HomePage() {
                   {category.name}
                 </button>
               ))}
-              <a
-                href="#online-providers"
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-sm font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-100"
-              >
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
-                Online providers
-              </a>
             </div>
           </section>
 
@@ -428,26 +411,12 @@ export default function HomePage() {
                             <ProviderAvatar
                               name={provider.name}
                               photoUrl={resolveImageUrl(provider.profile_pic)}
-                              isOnline={provider.is_available}
                               className="h-12 w-12 shrink-0 text-sm"
                             />
                             <div className="min-w-0">
                               <h3 className="truncate font-bold">{provider.name}</h3>
                               <p className="truncate text-sm text-orange-600">
                                 {provider.category_name}
-                              </p>
-                              <p
-                                className={`mt-0.5 inline-flex items-center gap-1 text-xs font-semibold ${
-                                  provider.is_available ? 'text-emerald-700' : 'text-slate-500'
-                                }`}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    provider.is_available ? 'bg-emerald-500' : 'bg-slate-400'
-                                  }`}
-                                />
-                                {provider.is_available ? 'Online' : 'Offline'}
                               </p>
                             </div>
                           </div>
@@ -494,207 +463,108 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-      <section
-        id="online-providers"
-        aria-labelledby="online-providers-title"
-        className="bg-white px-4 py-14 sm:px-6 lg:px-8"
-      >
-        <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-bold uppercase tracking-[0.12em] text-orange-700">
-                Meet local professionals
+          <section
+            aria-labelledby="nearby-providers-title"
+            className="mx-auto mt-8 max-w-5xl text-left"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 id="nearby-providers-title" className="text-xl font-bold text-slate-900">
+                  Meet local people
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Nearby verified professionals, sorted by distance
+                  {currentLocation.city ? ` near ${currentLocation.city}` : ''}.
+                </p>
+              </div>
+            </div>
+
+            {currentLocation.coordinates === null && !currentLocation.error && (
+              <p role="status" className="mt-4 text-sm text-slate-600">
+                Detecting your location to find nearby professionals...
               </p>
-              <h2
-                id="online-providers-title"
-                className="mt-2 text-xl font-bold text-slate-950 sm:text-2xl"
+            )}
+            {currentLocation.coordinates === null && currentLocation.error && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                <p>{currentLocation.error} Allow location access to see nearby professionals.</p>
+                <button
+                  type="button"
+                  onClick={() => void currentLocation.refresh().catch(() => undefined)}
+                  disabled={currentLocation.loading}
+                  className="rounded-full border border-amber-300 bg-white px-4 py-2 font-semibold transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {currentLocation.loading ? 'Detecting...' : 'Try again'}
+                </button>
+              </div>
+            )}
+            {nearbyProvidersLoading && (
+              <p role="status" className="mt-4 text-sm text-slate-600">
+                Finding the nearest professionals...
+              </p>
+            )}
+            {nearbyProvidersError && (
+              <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                {nearbyProvidersError}
+              </p>
+            )}
+            {!nearbyProvidersLoading &&
+              !nearbyProvidersError &&
+              currentLocation.coordinates !== null &&
+              nearbyProviders.length === 0 && (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
+                  No verified professionals were found near your location yet.
+                </p>
+              )}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {nearbyProviders.map((provider) => (
+                <a
+                  key={provider.id}
+                  href={`/providers/${provider.id}`}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+                >
+                  <div className="flex items-center gap-3">
+                    <ProviderAvatar
+                      name={provider.name}
+                      photoUrl={resolveImageUrl(provider.profile_pic)}
+                      className="h-12 w-12 shrink-0 text-sm"
+                    />
+                    <div className="min-w-0">
+                      <h3 className="truncate font-bold">{provider.name}</h3>
+                      <p className="truncate text-sm text-orange-600">
+                        {provider.category_name}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1">
+                      <Star
+                        size={14}
+                        aria-hidden="true"
+                        className="fill-amber-400 text-amber-400"
+                      />
+                      {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
+                      {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                    </span>
+                    <span>
+                      {provider.distance_km === null
+                        ? 'Distance unavailable'
+                        : `${provider.distance_km.toFixed(1)} km away`}
+                    </span>
+                  </div>
+                  <p className="mt-2 truncate text-xs text-slate-500">
+                    {provider.location || 'Location not listed'}
+                  </p>
+                </a>
+              ))}
+              <a
+                href="/services"
+                className="flex min-h-36 items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white p-4 text-sm font-bold text-orange-800 shadow-sm transition hover:border-orange-400 hover:bg-orange-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
               >
-                Online providers
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                {currentLocation.coordinates
-                  ? 'The three nearest verified providers who are online right now.'
-                  : 'Three verified providers who are currently online.'}
-              </p>
+                View all
+                <ArrowRight size={18} aria-hidden="true" />
+              </a>
             </div>
-          </div>
-
-          {providerListsLoading && (
-            <p role="status" className="mt-6 text-sm text-slate-600">
-              Loading online providers...
-            </p>
-          )}
-          {providerListsError && (
-            <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">
-              {providerListsError}
-            </p>
-          )}
-          {!providerListsLoading && !providerListsError && onlineProviders.length === 0 && (
-            <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
-              No providers are online right now.
-            </p>
-          )}
-          {onlineProviders.length > 0 && (
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {onlineProviders.map((provider) => (
-                <a
-                  key={provider.id}
-                  href={`/providers/${provider.id}`}
-                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ProviderAvatar
-                        name={provider.name}
-                        photoUrl={resolveImageUrl(provider.profile_pic)}
-                        isOnline={provider.is_available}
-                        className="h-14 w-14 shrink-0 text-base"
-                      />
-                      <div className="min-w-0">
-                        <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
-                        <p className="mt-0.5 truncate text-sm font-medium text-orange-700">
-                          {provider.category_name}
-                        </p>
-                        <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                          />
-                          Online
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                      <BadgeCheck size={14} aria-hidden="true" />
-                      Verified
-                    </span>
-                  </div>
-                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                    {provider.total_reviews > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                        <Star size={15} aria-hidden="true" className="fill-amber-400 text-amber-400" />
-                        {provider.average_rating.toFixed(1)}
-                        <span className="font-normal text-slate-500">
-                          ({provider.total_reviews}{' '}
-                          {provider.total_reviews === 1 ? 'review' : 'reviews'})
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-sm font-medium text-slate-500">New · no reviews yet</span>
-                    )}
-                    <span className="truncate text-sm text-slate-500">
-                      {provider.distance_km !== null
-                        ? `${provider.distance_km.toFixed(1)} km away`
-                        : provider.location || 'Location not listed'}
-                    </span>
-                  </div>
-                  <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
-                    View provider profile
-                  </p>
-                  <p className="mt-1 text-sm font-semibold text-slate-700">
-                    {provider.service_price_npr === null
-                      ? 'Price not set'
-                      : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
-                  </p>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-      <section
-        id="offline-providers"
-        aria-label="More provider profiles"
-        className="bg-slate-50 px-4 py-14 sm:px-6 lg:px-8"
-      >
-        <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-slate-500">
-              More local professionals
-            </p>
-            <a
-              href="/services"
-              className="inline-flex w-fit items-center rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
-            >
-              Search all services
-            </a>
-          </div>
-          <div>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-              Browse provider profiles even when they are not currently online.
-            </p>
-          </div>
-
-          {!providerListsLoading && !providerListsError && offlineProviders.length === 0 && (
-            <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
-              No offline providers to show right now.
-            </p>
-          )}
-          {offlineProviders.length > 0 && (
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {offlineProviders.map((provider) => (
-                <a
-                  key={provider.id}
-                  href={`/providers/${provider.id}`}
-                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ProviderAvatar
-                        name={provider.name}
-                        photoUrl={resolveImageUrl(provider.profile_pic)}
-                        isOnline={provider.is_available}
-                        className="h-14 w-14 shrink-0 text-base"
-                      />
-                      <div className="min-w-0">
-                        <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
-                        <p className="mt-0.5 truncate text-sm font-medium text-orange-700">
-                          {provider.category_name}
-                        </p>
-                        <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
-                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                          Offline
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                      <BadgeCheck size={14} aria-hidden="true" />
-                      Verified
-                    </span>
-                  </div>
-                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                    {provider.total_reviews > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                        <Star size={15} aria-hidden="true" className="fill-amber-400 text-amber-400" />
-                        {provider.average_rating.toFixed(1)}
-                        <span className="font-normal text-slate-500">
-                          ({provider.total_reviews}{' '}
-                          {provider.total_reviews === 1 ? 'review' : 'reviews'})
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-sm font-medium text-slate-500">New · no reviews yet</span>
-                    )}
-                    <span className="truncate text-sm text-slate-500">
-                      {provider.distance_km !== null
-                        ? `${provider.distance_km.toFixed(1)} km away`
-                        : provider.location || 'Location not listed'}
-                    </span>
-                  </div>
-                  <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
-                    View provider profile
-                  </p>
-                  <p className="mt-1 text-sm font-semibold text-slate-700">
-                    {provider.service_price_npr === null
-                      ? 'Price not set'
-                      : `रू ${nprFormatter.format(provider.service_price_npr)} per job`}
-                  </p>
-                </a>
-              ))}
-            </div>
-          )}
+          </section>
         </div>
       </section>
       <section

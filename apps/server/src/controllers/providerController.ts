@@ -41,14 +41,12 @@ const profileSchema = z.object({
   }
 });
 
-const availabilitySchema = z.object({ is_available: z.boolean() });
 const providerSearchSchema = z
   .object({
     search: z.string().trim().max(160).optional().default(''),
     latitude: z.coerce.number().min(-90).max(90).optional(),
     longitude: z.coerce.number().min(-180).max(180).optional(),
     sort: z.enum(['relevance', 'recent', 'nearest']).optional().default('relevance'),
-    availability: z.enum(['all', 'online', 'offline']).optional().default('all'),
     limit: z.coerce.number().int().min(1).max(30).optional().default(30),
     offset: z.coerce.number().int().min(0).max(10000).optional().default(0),
     category_id: z.coerce.number().int().positive().optional()
@@ -136,7 +134,6 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
         c.name AS category_name,
         u.location,
         u.profile_pic,
-        u.is_available,
         u.service_price_npr,
         u.created_at AS joined_at,
         review_stats.average_rating,
@@ -170,11 +167,6 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
         WHERE reviews.provider_id = u.id
       ) AS review_stats ON TRUE
       WHERE u.role = 'provider'
-        AND (
-          $6::text = 'all'
-          OR ($6::text = 'online' AND u.is_available = TRUE)
-          OR ($6::text = 'offline' AND u.is_available = FALSE)
-        )
         AND u.is_email_verified = TRUE
         AND u.is_blocked = FALSE
         AND u.is_deleted = FALSE
@@ -195,14 +187,13 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       category_name,
       location,
       profile_pic,
-      is_available,
       service_price_npr,
       average_rating,
       total_reviews,
       distance_km
     FROM matched_providers
     WHERE (cardinality($1::text[]) = 0 OR match_count > 0)
-      AND ($7::integer IS NULL OR category_id = $7::integer)
+      AND ($6::integer IS NULL OR category_id = $6::integer)
     ORDER BY
       CASE
         WHEN $4::text = 'nearest' AND $2::double precision IS NOT NULL THEN distance_km
@@ -222,7 +213,7 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       total_reviews DESC,
       name ASC
     LIMIT $5::integer
-    OFFSET $8::integer
+    OFFSET $7::integer
     `,
     [
       searchTerms,
@@ -230,7 +221,6 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
       query.longitude ?? null,
       query.sort,
       query.limit,
-      query.availability,
       query.category_id ?? null,
       query.offset
     ]
@@ -249,7 +239,6 @@ export async function getPublicProviderDetails(req: Request, res: Response): Pro
       c.description AS category_description,
       u.location,
       u.profile_pic,
-      u.is_available,
       u.service_price_npr,
       pc.verification_status,
       review_stats.average_rating,
@@ -383,7 +372,7 @@ export async function updateProviderProfile(
       u.id, u.role, u.name, u.email, u.location,
       u.profile_pic,
       u.profile_pic AS profile_photo_url,
-      u.category_id, c.name AS category_name, u.service_price_npr, u.is_available,
+      u.category_id, c.name AS category_name, u.service_price_npr,
       u.latitude::double precision AS latitude,
       u.longitude::double precision AS longitude,
       COALESCE(pc.verification_status, 'pending') AS verification_status,
@@ -403,27 +392,6 @@ export async function updateProviderProfile(
     return;
   }
   res.json({ profile: updatedProfile.rows[0] });
-}
-
-export async function updateProviderAvailability(
-  req: AuthenticatedRequest,
-  res: Response
-): Promise<void> {
-  const { is_available: isAvailable } = availabilitySchema.parse(req.body);
-  const result = await pool.query(
-    `
-    UPDATE public.users
-    SET is_available = $2
-    WHERE id = $1 AND role = 'provider'
-    RETURNING is_available
-    `,
-    [req.user!.id, isAvailable]
-  );
-  if (!result.rowCount) {
-    res.status(404).json({ error: 'Provider account not found.' });
-    return;
-  }
-  res.json({ is_available: result.rows[0].is_available });
 }
 
 export async function reuploadProviderCitizenship(
@@ -492,7 +460,6 @@ export async function reuploadProviderCitizenship(
       return;
     }
     citizenshipUpdated = true;
-    await pool.query('UPDATE public.users SET is_available = FALSE WHERE id = $1', [req.user!.id]);
 
     const oldUrls = [
       current.rows[0].citizenship_front_url,

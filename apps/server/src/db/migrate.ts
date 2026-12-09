@@ -8,7 +8,8 @@ const migrationFiles = [
   '002_admin_account_controls.sql',
   '003_profile_photo.sql',
   '004_provider_workflow.sql',
-  '005_provider_service_price.sql'
+  '005_provider_service_price.sql',
+  '006_remove_provider_availability.sql'
 ];
 const client = await pool.connect();
 
