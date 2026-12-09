@@ -26,7 +26,14 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
       ),
     [bookings, hiddenConversationIds]
   );
-  const [selectedId, setSelectedId] = useState<number | string | null>(conversations[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<number | string | null>(() => {
+    const requestedBookingId = new URLSearchParams(window.location.search).get('bookingId');
+    return (
+      conversations.find((booking) => String(booking.id) === requestedBookingId)?.id ??
+      conversations[0]?.id ??
+      null
+    );
+  });
   const [messages, setMessages] = useState<ProviderMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);

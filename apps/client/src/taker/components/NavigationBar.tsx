@@ -44,6 +44,7 @@ export default function NavigationBar() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileMenuButton = useRef<HTMLButtonElement>(null);
   const profilePhotoInput = useRef<HTMLInputElement>(null);
   const [selectedLocation, setSelectedLocation] = useState(
@@ -87,12 +88,22 @@ export default function NavigationBar() {
   useEffect(() => {
     if (!profileSidebarOpen) return;
 
+    function handleOutsideClick(event: MouseEvent) {
+      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) {
+        closeProfileSidebar(false);
+      }
+    }
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') closeProfileSidebar();
     }
 
+    document.addEventListener('mousedown', handleOutsideClick);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [profileSidebarOpen]);
 
   function handleLocationSubmit(event: FormEvent<HTMLFormElement>) {
@@ -164,7 +175,7 @@ export default function NavigationBar() {
     setProfileEditError('');
   }
 
-  function closeProfileSidebar() {
+  function closeProfileSidebar(restoreFocus = true) {
     setProfileSidebarOpen(false);
     setProfileEditing(false);
     setPasswordResetOpen(false);
@@ -173,7 +184,9 @@ export default function NavigationBar() {
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
-    window.setTimeout(() => profileMenuButton.current?.focus(), 0);
+    if (restoreFocus) {
+      window.setTimeout(() => profileMenuButton.current?.focus(), 0);
+    }
   }
 
   function startPasswordReset() {
@@ -327,9 +340,9 @@ export default function NavigationBar() {
               </a>
               <NotificationBell role="taker" />
               <div
+                ref={profileMenuRef}
                 className="relative shrink-0"
                 onMouseEnter={() => setProfileSidebarOpen(true)}
-                onMouseLeave={closeProfileSidebar}
               >
                 <button
                   ref={profileMenuButton}
@@ -338,7 +351,7 @@ export default function NavigationBar() {
                   aria-haspopup="dialog"
                   aria-expanded={profileSidebarOpen}
                   title="Profile"
-                  onClick={() => setProfileSidebarOpen((open) => !open)}
+                  onClick={() => setProfileSidebarOpen(true)}
                   className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <ProviderAvatar
@@ -370,7 +383,7 @@ export default function NavigationBar() {
                       <button
                         type="button"
                         aria-label="Close profile panel"
-                        onClick={closeProfileSidebar}
+                        onClick={() => closeProfileSidebar()}
                         className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                       >
                         <X size={20} aria-hidden="true" />
@@ -648,17 +661,17 @@ export default function NavigationBar() {
                                   <KeyRound size={18} aria-hidden="true" />
                                   Reset password
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={signOut}
-                                  className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
-                                >
-                                  <LogOut size={18} aria-hidden="true" />
-                                  Log out
-                                </button>
                               </nav>
                             )}
                           </section>
+                          <button
+                            type="button"
+                            onClick={signOut}
+                            className="mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                          >
+                            <LogOut size={18} aria-hidden="true" />
+                            Log out
+                          </button>
                         </>
                       )}
                     </div>
