@@ -29,6 +29,7 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
   const [submitted, setSubmitted] = useState(false);
   const [taskDescription, setTaskDescription] = useState(initialRequest.taskDescription);
   const [customerPhone, setCustomerPhone] = useState('');
+  const [serviceAddress, setServiceAddress] = useState('');
   const [totalPrice, setTotalPrice] = useState(initialRequest.totalPrice);
   const [scheduledAt, setScheduledAt] = useState('');
   const [error, setError] = useState('');
@@ -85,6 +86,7 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
         provider_id: provider.id,
         task_description: taskDescription.trim(),
         customer_phone: customerPhone.trim(),
+        service_address: serviceAddress.trim(),
         total_price: Number(totalPrice),
         scheduled_at: new Date(scheduledAt).toISOString()
       });
@@ -135,7 +137,7 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
             className="h-12 w-12 shrink-0 text-sm"
           />
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Book {provider.name}</h1>
+            <h1 className="text-xl font-bold text-slate-900">Booking request</h1>
             <p className="text-sm text-slate-600">{provider.category_name}</p>
           </div>
         </div>
@@ -214,6 +216,26 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
                   value={customerPhone}
                   onChange={(event) => setCustomerPhone(event.target.value)}
                   placeholder="e.g. 98XXXXXXXX"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="booking-service-address"
+                  className="mb-1.5 block text-sm font-semibold text-slate-700"
+                >
+                  Street and exact location
+                </label>
+                <textarea
+                  id="booking-service-address"
+                  autoComplete="street-address"
+                  required
+                  minLength={5}
+                  maxLength={500}
+                  rows={2}
+                  value={serviceAddress}
+                  onChange={(event) => setServiceAddress(event.target.value)}
+                  placeholder="Street, ward, house/building, and nearby landmark"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                 />
               </div>

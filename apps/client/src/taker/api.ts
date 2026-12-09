@@ -39,6 +39,7 @@ export type NewTakerBooking = {
   total_price: number;
   scheduled_at: string;
   customer_phone: string;
+  service_address: string;
 };
 
 export class TakerApiError extends Error {
