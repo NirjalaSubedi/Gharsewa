@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import NotificationBell from '../../components/NotificationBell.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -324,6 +325,7 @@ export default function NavigationBar() {
                 <MessageCircle size={18} aria-hidden="true" />
                 <span className="hidden sm:inline">Messages</span>
               </a>
+              <NotificationBell role="taker" />
               <div
                 className="relative shrink-0"
                 onMouseEnter={() => setProfileSidebarOpen(true)}

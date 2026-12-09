@@ -1,4 +1,5 @@
 import { LogOut, MapPin, MessageCircle } from 'lucide-react';
+import NotificationBell from '../components/NotificationBell.js';
 import { useCurrentLocation } from '../hooks/useCurrentLocation.js';
 import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderProfile } from './types.js';
@@ -61,6 +62,7 @@ export default function ProviderHeader({
         <div className="hidden min-w-0 xl:block">{renderLocationBadge()}</div>
 
         <div className="ml-auto flex items-center gap-2">
+          <NotificationBell role="provider" />
           <a
             href="/provider/messages"
             className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"

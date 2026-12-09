@@ -11,6 +11,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
 import estimateRoutes from './routes/estimateRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import providerRoutes from './routes/providerRoutes.js';
 import { UploadValidationError } from './middleware/providerCitizenshipUpload.js';
 import { deleteExpiredBookingMessages } from './services/bookingChatRetention.js';
@@ -37,6 +38,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/provider', providerRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/ai', aiEstimateRoutes);
 app.use('/api/estimate', estimateRoutes);
 

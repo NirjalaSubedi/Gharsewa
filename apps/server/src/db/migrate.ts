@@ -11,7 +11,8 @@ const migrationFiles = [
   '005_provider_service_price.sql',
   '006_remove_provider_availability.sql',
   '007_booking_reference_codes.sql',
-  '008_provider_favorites.sql'
+  '008_provider_favorites.sql',
+  '009_notifications.sql'
 ];
 const client = await pool.connect();
 
