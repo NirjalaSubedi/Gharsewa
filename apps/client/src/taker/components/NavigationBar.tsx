@@ -324,36 +324,34 @@ export default function NavigationBar() {
                 <MessageCircle size={18} aria-hidden="true" />
                 <span className="hidden sm:inline">Messages</span>
               </a>
-              <button
-                ref={profileMenuButton}
-                type="button"
-                aria-label="Open profile"
-                aria-haspopup="dialog"
-                aria-expanded={profileSidebarOpen}
-                title="Profile"
-                onClick={() => setProfileSidebarOpen(true)}
-                className="shrink-0 rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              <div
+                className="relative shrink-0"
+                onMouseEnter={() => setProfileSidebarOpen(true)}
+                onMouseLeave={closeProfileSidebar}
               >
-                <ProviderAvatar
-                  name={profile.name}
-                  photoUrl={resolveImageUrl(profile.profile_photo_url || profile.profile_pic)}
-                  className="h-10 w-10"
-                />
-              </button>
-              {profileSidebarOpen && (
-                <div className="fixed inset-0 z-[100]">
-                  <button
-                    type="button"
-                    aria-label="Close profile panel"
-                    onClick={closeProfileSidebar}
-                    className="absolute inset-0 h-full w-full bg-slate-950/40"
+                <button
+                  ref={profileMenuButton}
+                  type="button"
+                  aria-label="Open profile"
+                  aria-haspopup="dialog"
+                  aria-expanded={profileSidebarOpen}
+                  title="Profile"
+                  onClick={() => setProfileSidebarOpen((open) => !open)}
+                  className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <ProviderAvatar
+                    name={profile.name}
+                    photoUrl={resolveImageUrl(profile.profile_photo_url || profile.profile_pic)}
+                    className="h-10 w-10"
                   />
-                  <aside
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="profile-sidebar-title"
-                    className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl"
-                  >
+                </button>
+                {profileSidebarOpen && (
+                  <div className="absolute right-0 top-full z-[60] mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                    <section
+                      role="dialog"
+                      aria-labelledby="profile-sidebar-title"
+                      className="flex max-h-[calc(100vh-6rem)] flex-col"
+                    >
                     <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
                       <div>
                         <h2 id="profile-sidebar-title" className="text-lg font-bold text-slate-900">
@@ -377,7 +375,7 @@ export default function NavigationBar() {
                       </button>
                     </header>
 
-                    <div className="flex-1 overflow-y-auto p-5">
+                    <div className="overflow-y-auto p-4">
                       {profileEditing ? (
                         <form onSubmit={(event) => void handleProfileSave(event)}>
                           <div className="space-y-4">
@@ -572,26 +570,27 @@ export default function NavigationBar() {
                       ) : (
                         <>
                           <section className="rounded-xl border border-slate-200 p-4">
-                            <div className="flex items-center gap-3">
-                              <ProviderAvatar
-                                name={profile.name}
-                                photoUrl={resolveImageUrl(
-                                  profile.profile_photo_url || profile.profile_pic
-                                )}
-                                className="h-14 w-14"
-                              />
-                              <div className="min-w-0">
-                                <h3 className="truncate font-bold text-slate-900">
-                                  {profile.name || 'Your profile'}
-                                </h3>
-                                <p className="truncate text-sm text-slate-500">{profile.email}</p>
+                            <dl className="space-y-4 text-sm">
+                              <div>
+                                <dt className="font-semibold text-slate-500">Email</dt>
+                                <dd className="mt-0.5 break-all text-slate-800">
+                                  {profile.email}
+                                </dd>
                               </div>
-                            </div>
-                            <dl className="mt-5 space-y-3 text-sm">
                               <div>
                                 <dt className="font-semibold text-slate-500">Address</dt>
                                 <dd className="mt-0.5 break-words text-slate-800">
                                   {profile.location || 'Not added'}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold text-slate-500">Joined</dt>
+                                <dd className="mt-0.5 text-slate-800">
+                                  {new Date(profile.created_at).toLocaleDateString(undefined, {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric'
+                                  })}
                                 </dd>
                               </div>
                             </dl>
@@ -661,9 +660,10 @@ export default function NavigationBar() {
                         </>
                       )}
                     </div>
-                  </aside>
-                </div>
-              )}
+                    </section>
+                  </div>
+                )}
+              </div>
             </>
           )}
           {profileError && (

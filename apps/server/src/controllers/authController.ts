@@ -148,12 +148,12 @@ const loginSchema = z.object({
       path: [value.latitude === undefined ? 'latitude' : 'longitude'],
       message: 'Latitude and longitude must be provided together'
     });
-
-    const changeTakerPasswordSchema = z.object({
-      current_password: z.string().min(1).max(72),
-      new_password: z.string().min(8).max(72)
-    });
   }
+});
+
+const changeTakerPasswordSchema = z.object({
+  current_password: z.string().min(1).max(72),
+  new_password: z.string().min(8).max(72)
 });
 
 const providerVerificationParamsSchema = z.object({

@@ -552,7 +552,7 @@ export default function HomePage() {
                 <article key={provider.id} className="relative">
                   <a
                     href={`/providers/${provider.id}`}
-                    className="block rounded-2xl border border-slate-200 bg-white p-4 pr-14 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+                    className="block rounded-2xl border border-slate-200 bg-white p-4 pb-10 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
                   >
                     <div className="flex items-center gap-3">
                       <ProviderAvatar
@@ -583,11 +583,11 @@ export default function HomePage() {
                           : `${provider.distance_km.toFixed(1)} km away`}
                       </span>
                     </div>
-                    <p className="mt-2 truncate text-xs text-slate-500">
+                    <p className="mt-2 truncate pr-12 text-xs text-slate-500">
                       {provider.location || 'Location not listed'}
                     </p>
                   </a>
-                  <div className="absolute right-3 top-3">
+                  <div className="absolute bottom-3 right-3">
                     {renderFavoriteButton(provider.id, provider.name)}
                   </div>
                 </article>

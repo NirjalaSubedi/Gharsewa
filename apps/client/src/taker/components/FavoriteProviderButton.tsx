@@ -1,4 +1,4 @@
-import { Heart } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 
 type FavoriteProviderButtonProps = {
   providerId: number;
@@ -31,9 +31,9 @@ export default function FavoriteProviderButton({
         event.stopPropagation();
         onToggle(providerId);
       }}
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-rose-600 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-orange-600 transition hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <Heart size={19} aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} />
+      <Bookmark size={16} aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} />
     </button>
   );
 }
