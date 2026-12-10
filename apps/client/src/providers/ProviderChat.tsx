@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { MessageCircle, MoreHorizontal, Send, Trash2 } from 'lucide-react';
 import {
   fetchBookingMessages,
   hideBookingConversation,
+  resolveImageUrl,
   sendBookingMessage
 } from './api.js';
+import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderBooking, ProviderMessage } from './types.js';
 
 type ProviderChatProps = {
@@ -15,25 +17,24 @@ type ProviderChatProps = {
 
 export default function ProviderChat({ token, providerId, bookings }: ProviderChatProps) {
   const [hiddenConversationIds, setHiddenConversationIds] = useState<Array<number | string>>([]);
-  const conversations = useMemo(
-    () =>
-      bookings.filter(
-        (booking) =>
-          ['accepted', 'in_progress', 'completed'].includes(booking.status) &&
-          !booking.is_hidden &&
-          !hiddenConversationIds.includes(booking.id) &&
-          !booking.chat_expired
-      ),
-    [bookings, hiddenConversationIds]
-  );
-  const [selectedId, setSelectedId] = useState<number | string | null>(() => {
-    const requestedBookingId = new URLSearchParams(window.location.search).get('bookingId');
-    return (
-      conversations.find((booking) => String(booking.id) === requestedBookingId)?.id ??
-      conversations[0]?.id ??
-      null
-    );
-  });
+  const conversations = useMemo(() => {
+    const grouped = new Map<number, ProviderBooking>();
+    for (const booking of bookings) {
+      if (
+        ['accepted', 'in_progress', 'completed'].includes(booking.status) &&
+        !booking.is_hidden &&
+        !hiddenConversationIds.includes(booking.id) &&
+        !booking.chat_expired &&
+        !grouped.has(booking.customer_id)
+      ) {
+        grouped.set(booking.customer_id, booking);
+      }
+    }
+    return [...grouped.values()];
+  }, [bookings, hiddenConversationIds]);
+  const requestedBookingId = new URLSearchParams(window.location.search).get('bookingId');
+  const selectionInitialized = useRef(false);
+  const [selectedId, setSelectedId] = useState<number | string | null>(null);
   const [messages, setMessages] = useState<ProviderMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
@@ -43,10 +44,22 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!selectionInitialized.current) {
+      if (conversations.length === 0) return;
+      const requestedBooking = bookings.find(
+        (booking) => String(booking.id) === requestedBookingId
+      );
+      const requestedConversation = requestedBooking
+        ? conversations.find((booking) => booking.customer_id === requestedBooking.customer_id)
+        : undefined;
+      setSelectedId(requestedConversation?.id ?? conversations[0].id);
+      selectionInitialized.current = true;
+      return;
+    }
     if (!conversations.some((booking) => booking.id === selectedId)) {
       setSelectedId(conversations[0]?.id ?? null);
     }
-  }, [conversations, selectedId]);
+  }, [bookings, conversations, requestedBookingId, selectedId]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -103,7 +116,15 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
     setError('');
     try {
       await hideBookingConversation(token, id);
-      setHiddenConversationIds((current) => [...current, id]);
+      const customerId = bookings.find((booking) => booking.id === id)?.customer_id;
+      setHiddenConversationIds((current) => [
+        ...new Set([
+          ...current,
+          ...bookings
+            .filter((booking) => booking.customer_id === customerId)
+            .map((booking) => booking.id)
+        ])
+      ]);
       setOpenMenuId(null);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Unable to remove this chat.');
@@ -115,35 +136,56 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
   const selectedBooking = conversations.find((booking) => booking.id === selectedId);
 
   return (
-    <section id="provider-messages" className="card scroll-mt-24 overflow-hidden">
-      <div className="border-b border-slate-100 px-5 py-4">
-        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-          <MessageCircle size={20} aria-hidden="true" /> Customer messages
-        </h2>
-      </div>
+    <section id="provider-messages" className="scroll-mt-24">
       {error && (
-        <p role="alert" className="border-b border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700">
+        <p role="alert" className="mb-4 rounded-xl border border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
       {conversations.length === 0 ? (
-        <p className="p-6 text-sm text-slate-500">Chats are available after you accept a task.</p>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-sm">
+          <MessageCircle size={32} aria-hidden="true" className="mx-auto text-slate-300" />
+          <p className="mt-3 text-sm text-slate-600">Chats are available after you accept a task.</p>
+        </div>
       ) : (
-        <div className="grid min-h-[360px] md:grid-cols-[minmax(150px,0.8fr)_2fr]">
-          <nav aria-label="Customer conversations" className="border-b border-slate-100 p-2 md:border-b-0 md:border-r">
+        <div className="grid gap-4 md:min-h-[500px] md:grid-cols-[minmax(240px,0.8fr)_2fr]">
+          <nav
+            aria-label="Customer conversations"
+            className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+          >
+            <div className="flex items-center justify-between px-3 py-2">
+              <h2 className="text-sm font-bold text-slate-900">Conversations</h2>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                {conversations.length}
+              </span>
+            </div>
             {conversations.map((booking) => (
-              <div key={booking.id} className="group relative mb-1">
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(booking.id)}
-                  className={`w-full rounded-xl py-2 pl-3 pr-10 text-left text-sm ${
-                    selectedId === booking.id ? 'bg-orange-50 text-orange-600' : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="block truncate font-semibold">{booking.customer_name}</span>
-                  <span className="block truncate text-xs">{booking.title}</span>
-                </button>
-                <div className="absolute right-1 top-0.5">
+              <div
+                key={booking.id}
+                className={`group relative mb-1 rounded-xl transition ${
+                  selectedId === booking.id ? 'bg-orange-50' : 'hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-3 py-3 pl-3 pr-10">
+                  <ProviderAvatar
+                    name={booking.customer_name}
+                    photoUrl={resolveImageUrl(booking.customer_profile_pic)}
+                    className="h-10 w-10 shrink-0 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(booking.id)}
+                    className={`min-w-0 flex-1 text-left ${
+                      selectedId === booking.id ? 'text-orange-600' : 'text-slate-700'
+                    }`}
+                  >
+                    <span className="block truncate text-sm font-semibold">
+                      {booking.customer_name}
+                    </span>
+                    <span className="block truncate text-xs text-slate-500">{booking.title}</span>
+                  </button>
+                </div>
+                <div className="absolute right-1 top-1">
                   <button
                     type="button"
                     aria-label={`More options for chat with ${booking.customer_name}`}
@@ -176,17 +218,35 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
               </div>
             ))}
           </nav>
-          <div className="flex min-h-[360px] flex-col">
-            <div className="border-b border-slate-100 px-4 py-3">
-              <p className="font-semibold text-slate-900">{selectedBooking?.customer_name}</p>
-              <p className="text-xs text-slate-500">{selectedBooking?.title} · {selectedBooking?.location}</p>
+          <div className="flex min-h-[500px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+              {selectedBooking && (
+                <ProviderAvatar
+                  name={selectedBooking.customer_name}
+                  photoUrl={resolveImageUrl(selectedBooking.customer_profile_pic)}
+                  className="h-10 w-10 shrink-0 text-xs"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900">
+                  {selectedBooking?.customer_name}
+                </p>
+                <p className="truncate text-xs text-slate-500">
+                  {selectedBooking?.title}
+                  {selectedBooking?.location ? ` · ${selectedBooking.location}` : ''}
+                </p>
+              </div>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <div aria-live="polite" className="flex-1 space-y-3 overflow-y-auto p-4">
               {loading && messages.length === 0 && (
-                <p role="status" className="text-sm text-slate-500">Loading messages...</p>
+                <p role="status" className="text-sm text-slate-500">
+                  Loading messages...
+                </p>
               )}
               {!loading && messages.length === 0 && (
-                <p className="text-sm text-slate-500">Start the conversation to confirm task details.</p>
+                <p className="text-sm text-slate-500">
+                  Start the conversation to confirm task details.
+                </p>
               )}
               {messages.map((message) => (
                 <div
@@ -198,14 +258,19 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
                   }`}
                 >
                   <p>{message.body}</p>
-                  <time className="mt-1 block text-[10px] opacity-70" dateTime={message.created_at}>
+                  <time
+                    className="mt-1 block text-[10px] opacity-70"
+                    dateTime={message.created_at}
+                  >
                     {new Date(message.created_at).toLocaleTimeString()}
                   </time>
                 </div>
               ))}
             </div>
             <form onSubmit={handleSend} className="flex gap-2 border-t border-slate-100 p-3">
-              <label className="sr-only" htmlFor="provider-message">Message customer</label>
+              <label className="sr-only" htmlFor="provider-message">
+                Message customer
+              </label>
               <input
                 id="provider-message"
                 value={draft}

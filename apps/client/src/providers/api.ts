@@ -64,6 +64,7 @@ function isProviderBooking(value: unknown): value is ProviderBooking {
   return (
     isRecord(value) &&
     (typeof value.id === 'number' || typeof value.id === 'string') &&
+    typeof value.customer_id === 'number' &&
     isValidBookingReference(value.booking_reference_number) &&
     typeof value.title === 'string' &&
     typeof value.description === 'string' &&

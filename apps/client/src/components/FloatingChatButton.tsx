@@ -1,7 +1,8 @@
+import { createPortal } from 'react-dom';
 import { MessageCircle } from 'lucide-react';
 
 export default function FloatingChatButton({ href }: { href: string }) {
-  return (
+  return createPortal(
     <a
       href={href}
       aria-label="Open chat"
@@ -10,6 +11,7 @@ export default function FloatingChatButton({ href }: { href: string }) {
     >
       <MessageCircle size={19} aria-hidden="true" />
       Chat
-    </a>
+    </a>,
+    document.body
   );
 }

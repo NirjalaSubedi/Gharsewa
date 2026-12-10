@@ -213,7 +213,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
         aria-expanded={isOpen}
         aria-controls="notification-menu"
         onClick={() => setIsOpen((open) => !open)}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-600 transition hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
       >
         <Bell size={20} aria-hidden="true" />
         {unreadCount > 0 && (

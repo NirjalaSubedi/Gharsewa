@@ -285,6 +285,7 @@ export async function getProviderBookings(
     `
     SELECT
       b.id,
+      c.id AS customer_id,
       b.booking_reference_number::integer AS booking_reference_number,
       COALESCE(
         NULLIF(to_jsonb(b)->>'title', ''),
@@ -442,7 +443,18 @@ export async function hideBookingConversation(
   await pool.query(
     `
     INSERT INTO public.booking_conversation_hides (booking_id, user_id)
-    VALUES ($1, $2)
+    SELECT related.id, $2
+    FROM public.bookings AS selected
+    JOIN public.bookings AS related
+      ON related.provider_id = selected.provider_id
+      AND COALESCE(
+        to_jsonb(related)->>'customer_id',
+        to_jsonb(related)->>'taker_id'
+      ) = COALESCE(
+        to_jsonb(selected)->>'customer_id',
+        to_jsonb(selected)->>'taker_id'
+      )
+    WHERE selected.id = $1
     ON CONFLICT (booking_id, user_id) DO NOTHING
     `,
     [id, req.user!.id]
@@ -474,13 +486,37 @@ export async function getBookingMessages(
     SELECT m.id, m.body, m.created_at, m.sender_id,
       COALESCE(NULLIF(u.name, ''), u.email) AS sender_name
     FROM (
-      SELECT id::text AS id, message_text AS body, created_at, sender_id
-      FROM public.messages
-      WHERE booking_id = $1
+      WITH conversation_bookings AS (
+        SELECT related.id
+        FROM public.bookings AS selected
+        JOIN public.bookings AS related
+          ON related.provider_id = selected.provider_id
+          AND COALESCE(
+            to_jsonb(related)->>'customer_id',
+            to_jsonb(related)->>'taker_id'
+          ) = COALESCE(
+            to_jsonb(selected)->>'customer_id',
+            to_jsonb(selected)->>'taker_id'
+          )
+        WHERE selected.id = $1
+          AND (
+            related.status IN ('accepted', 'in_progress')
+            OR (
+              related.status = 'completed'
+              AND COALESCE(related.completed_at, related.updated_at, related.created_at)
+                > NOW() - INTERVAL '24 hours'
+            )
+          )
+      )
+      SELECT 'legacy-' || message.id::text AS id, message.message_text AS body,
+        message.created_at, message.sender_id
+      FROM public.messages AS message
+      JOIN conversation_bookings AS booking ON booking.id = message.booking_id
       UNION ALL
-      SELECT id::text AS id, body, created_at, sender_id
-      FROM public.booking_messages
-      WHERE booking_id = $1
+      SELECT 'booking-' || message.id::text AS id, message.body,
+        message.created_at, message.sender_id
+      FROM public.booking_messages AS message
+      JOIN conversation_bookings AS booking ON booking.id = message.booking_id
     ) AS m
     JOIN public.users AS u ON u.id = m.sender_id
     ORDER BY m.created_at ASC, m.id ASC

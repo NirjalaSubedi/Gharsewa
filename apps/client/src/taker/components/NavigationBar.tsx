@@ -692,7 +692,9 @@ export default function NavigationBar() {
         pauseOnHover
         theme="light"
       />
-      {profile && <FloatingChatButton href="/messages" />}
+      {profile && window.location.pathname !== '/messages' && (
+        <FloatingChatButton href="/messages" />
+      )}
     </>
   );
 }
