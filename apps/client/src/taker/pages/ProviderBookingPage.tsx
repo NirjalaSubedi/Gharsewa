@@ -130,16 +130,19 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
   return (
     <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-8 sm:px-6">
       <section className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-        <div className="flex items-center gap-3 border-b border-slate-100 pb-5">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-5">
           <ProviderAvatar
             name={provider.name}
             photoUrl={resolveImageUrl(provider.profile_pic)}
             className="h-12 w-12 shrink-0 text-sm"
           />
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Booking request</h1>
-            <p className="text-sm text-slate-600">{provider.category_name}</p>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-bold text-slate-900">{provider.name}</h1>
+            <p className="truncate text-sm text-slate-600">{provider.category_name}</p>
           </div>
+          <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+            Booking request
+          </span>
         </div>
 
         {!isTaker ? (

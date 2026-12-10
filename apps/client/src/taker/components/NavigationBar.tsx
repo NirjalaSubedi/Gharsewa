@@ -8,12 +8,12 @@ import {
   Loader2,
   LogOut,
   MapPin,
-  MessageCircle,
   Settings,
   X
 } from 'lucide-react';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import FloatingChatButton from '../../components/FloatingChatButton.js';
 import NotificationBell from '../../components/NotificationBell.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
@@ -330,14 +330,6 @@ export default function NavigationBar() {
           )}
           {profile && (
             <>
-              <a
-                href="/messages"
-                aria-label="Messages"
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-orange-600 bg-white px-3 text-sm font-semibold text-orange-600 transition hover:border-orange-700 hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
-              >
-                <MessageCircle size={18} aria-hidden="true" />
-                <span className="hidden sm:inline">Messages</span>
-              </a>
               <NotificationBell role="taker" />
               <div
                 ref={profileMenuRef}
@@ -700,6 +692,7 @@ export default function NavigationBar() {
         pauseOnHover
         theme="light"
       />
+      {profile && <FloatingChatButton href="/messages" />}
     </>
   );
 }

@@ -43,6 +43,8 @@ type Last24HoursCounts = {
   cancelled: number;
 };
 
+const bookingsPerPage = 4;
+
 const bookingStatuses: BookingStatus[] = [
   'pending',
   'accepted',
@@ -179,7 +181,7 @@ export default function AdminBookingsSection() {
   });
   const [pagination, setPagination] = useState<BookingPagination>({
     page: 1,
-    limit: 50,
+    limit: bookingsPerPage,
     total: 0,
     totalPages: 0
   });
@@ -204,7 +206,7 @@ export default function AdminBookingsSection() {
       setError('');
       const query = new URLSearchParams({
         page: String(page),
-        limit: '50',
+        limit: String(bookingsPerPage),
         status: statusFilter,
         last24Hours: String(last24HoursOnly)
       });

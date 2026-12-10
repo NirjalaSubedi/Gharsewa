@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Activity, Banknote, CheckCircle2, ClipboardList, ChevronRight, Star, Wallet } from 'lucide-react';
+import { toast, ToastContainer } from 'react-toastify';
 import {
   fetchProviderBookings,
   fetchProviderProfile,
@@ -38,7 +39,6 @@ export default function ProviderDashboard() {
   const [servicePriceNpr, setServicePriceNpr] = useState('');
   const [savingServicePrice, setSavingServicePrice] = useState(false);
   const [servicePriceError, setServicePriceError] = useState('');
-  const [servicePriceNotice, setServicePriceNotice] = useState('');
 
   useEffect(() => {
     setServicePriceNpr(profile?.service_price_npr?.toString() ?? '');
@@ -116,11 +116,10 @@ export default function ProviderDashboard() {
 
     setSavingServicePrice(true);
     setServicePriceError('');
-    setServicePriceNotice('');
     try {
       const updatedProfile = await updateProviderProfile(token, { servicePriceNpr: price });
       setProfile(updatedProfile);
-      setServicePriceNotice('Service price updated.');
+      toast.success('Price updated successfully.');
     } catch (failure) {
       setServicePriceError(
         failure instanceof Error ? failure.message : 'Unable to update your service price.'
@@ -258,7 +257,6 @@ export default function ProviderDashboard() {
                   onChange={(event) => {
                     setServicePriceNpr(event.target.value);
                     setServicePriceError('');
-                    setServicePriceNotice('');
                   }}
                   placeholder="Price per job (Rs)"
                   className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-600"
@@ -274,11 +272,6 @@ export default function ProviderDashboard() {
               {servicePriceError && (
                 <p role="alert" className="text-sm text-red-600 sm:basis-full">
                   {servicePriceError}
-                </p>
-              )}
-              {servicePriceNotice && (
-                <p role="status" className="text-sm text-emerald-700 sm:basis-full">
-                  {servicePriceNotice}
                 </p>
               )}
             </section>
@@ -309,6 +302,13 @@ export default function ProviderDashboard() {
           </div>
         )}
       </div>
+      <ToastContainer
+        position="bottom-right"
+        autoClose={3500}
+        closeOnClick={false}
+        pauseOnHover
+        theme="light"
+      />
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, MessageCircle, MoreHorizontal, Send, Trash2 } from 'lucide-react';
+import { MessageCircle, MoreHorizontal, Send, Trash2 } from 'lucide-react';
 import type { ProviderMessage } from '../../providers/types.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -197,13 +197,6 @@ export default function TakerMessagesPage() {
   return (
     <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl">
-        <a
-          href="/"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to home
-        </a>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
             <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900">

@@ -32,7 +32,6 @@ export default function ServicesPage() {
         const results = await getRegistrationCategories(controller.signal);
         if (!controller.signal.aborted) {
           setCategories(results);
-          setSelectedCategoryId(results[0]?.id ?? null);
         }
       } catch (failure) {
         if (!controller.signal.aborted) {
@@ -51,7 +50,6 @@ export default function ServicesPage() {
 
   useEffect(() => {
     const categoryId = selectedCategoryId;
-    if (typeof categoryId !== 'number') return;
 
     const controller = new AbortController();
     setProviders([]);
@@ -60,12 +58,12 @@ export default function ServicesPage() {
     setProvidersLoading(true);
     setLoadingMore(false);
 
-    async function loadProviders(categoryId: number) {
+    async function loadProviders(categoryId: number | null) {
       try {
         const results = await searchProviders('', null, {
-          categoryId,
           limit: providersPerPage,
-          signal: controller.signal
+          signal: controller.signal,
+          ...(categoryId === null ? {} : { categoryId })
         });
         if (!controller.signal.aborted) {
           setProviders(results);
@@ -88,15 +86,15 @@ export default function ServicesPage() {
 
   async function loadMoreProviders() {
     const categoryId = selectedCategoryId;
-    if (categoryId === null || loadingMore) return;
+    if (loadingMore) return;
 
     setLoadingMore(true);
     setProvidersError('');
     try {
       const results = await searchProviders('', null, {
-        categoryId,
         limit: providersPerPage,
-        offset: providers.length
+        offset: providers.length,
+        ...(categoryId === null ? {} : { categoryId })
       });
       if (selectedCategoryIdRef.current === categoryId) {
         setProviders((currentProviders) => [...currentProviders, ...results]);
@@ -114,6 +112,7 @@ export default function ServicesPage() {
   }
 
   const selectedCategory = categories.find((category) => category.id === selectedCategoryId);
+  const selectedCategoryName = selectedCategory?.name ?? 'All services';
 
   return (
     <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 pb-8 pt-4 sm:px-6">
@@ -149,6 +148,18 @@ export default function ServicesPage() {
           )}
           {categories.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-pressed={selectedCategoryId === null}
+                onClick={() => setSelectedCategoryId(null)}
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  selectedCategoryId === null
+                    ? 'border-orange-600 bg-orange-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
+                }`}
+              >
+                All services
+              </button>
               {categories.map((category) => (
                 <button
                   key={category.id}
@@ -168,15 +179,17 @@ export default function ServicesPage() {
           )}
         </section>
 
-        {selectedCategory && (
+        {(selectedCategoryId === null || selectedCategory) && (
           <section aria-labelledby="service-providers-title" className="mt-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 id="service-providers-title" className="text-xl font-bold text-slate-900">
-                  {selectedCategory.name} professionals
+                  {selectedCategoryName} professionals
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  Verified providers available for this service.
+                  {selectedCategory
+                    ? 'Verified providers available for this service.'
+                    : 'Verified providers available across all services.'}
                 </p>
               </div>
               {!providersLoading && (
@@ -188,7 +201,7 @@ export default function ServicesPage() {
 
             {providersLoading && (
               <p role="status" className="mt-5 text-sm text-slate-600">
-                Loading {selectedCategory.name.toLowerCase()} professionals...
+                Loading {selectedCategoryName.toLowerCase()} professionals...
               </p>
             )}
             {providersError && (
@@ -198,7 +211,9 @@ export default function ServicesPage() {
             )}
             {!providersLoading && !providersError && providers.length === 0 && (
               <p className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-                No verified professionals are listed for this service yet.
+                {selectedCategory
+                  ? 'No verified professionals are listed for this service yet.'
+                  : 'No verified professionals are listed yet.'}
               </p>
             )}
 
@@ -218,6 +233,7 @@ export default function ServicesPage() {
                         />
                         <div className="min-w-0">
                           <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
+                          <p className="truncate text-sm text-slate-600">{provider.category_name}</p>
                           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
                             <BadgeCheck size={14} aria-hidden="true" />
                             Verified

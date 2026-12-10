@@ -1,4 +1,5 @@
-import { LogOut, MapPin, MessageCircle } from 'lucide-react';
+import { LogOut, MapPin } from 'lucide-react';
+import FloatingChatButton from '../components/FloatingChatButton.js';
 import NotificationBell from '../components/NotificationBell.js';
 import { useCurrentLocation } from '../hooks/useCurrentLocation.js';
 import ProviderAvatar from './ProviderAvatar.js';
@@ -64,13 +65,6 @@ export default function ProviderHeader({
         <div className="ml-auto flex items-center gap-2">
           <NotificationBell role="provider" />
           <a
-            href="/provider/messages"
-            className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
-          >
-            <MessageCircle size={16} aria-hidden="true" />
-            Messages
-          </a>
-          <a
             href="/provider/profile"
             aria-label="View profile details"
             title="View profile details"
@@ -115,7 +109,7 @@ export default function ProviderHeader({
 
         <div className="w-full xl:hidden">{renderLocationBadge()}</div>
       </div>
-
+      <FloatingChatButton href="/provider/messages" />
     </header>
   );
 }
