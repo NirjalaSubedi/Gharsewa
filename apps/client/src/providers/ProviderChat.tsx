@@ -182,7 +182,9 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
                     <span className="block truncate text-sm font-semibold">
                       {booking.customer_name}
                     </span>
-                    <span className="block truncate text-xs text-slate-500">{booking.title}</span>
+                    <span className="block truncate text-xs text-slate-500">
+                      {booking.customer_location || 'Location not listed'}
+                    </span>
                   </button>
                 </div>
                 <div className="absolute right-1 top-1">
@@ -232,8 +234,7 @@ export default function ProviderChat({ token, providerId, bookings }: ProviderCh
                   {selectedBooking?.customer_name}
                 </p>
                 <p className="truncate text-xs text-slate-500">
-                  {selectedBooking?.title}
-                  {selectedBooking?.location ? ` · ${selectedBooking.location}` : ''}
+                  {selectedBooking?.customer_location || 'Location not listed'}
                 </p>
               </div>
             </div>

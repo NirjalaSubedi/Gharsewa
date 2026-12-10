@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Camera, FileCheck2, Loader2, MapPin } from 'lucide-react';
+import {
+  Camera,
+  ChevronDown,
+  FileCheck2,
+  KeyRound,
+  Loader2,
+  MapPin,
+  ShieldCheck,
+  Trash2
+} from 'lucide-react';
 import { useCurrentLocation } from '../hooks/useCurrentLocation.js';
 import {
+  changeProviderPassword,
+  deleteProviderAccount,
   fetchCitizenshipPhoto,
   reuploadCitizenship,
   updateProviderProfile
@@ -14,6 +25,7 @@ type ProviderProfileProps = {
   profile: ProviderProfileData;
   onProfileUpdated: (profile: ProviderProfileData) => void;
   onCitizenshipUpdated: () => Promise<void>;
+  onAccountDeleted: () => void;
 };
 
 function statusStyle(status: ProviderProfileData['verification_status']) {
@@ -26,7 +38,8 @@ export default function ProviderProfile({
   token,
   profile,
   onProfileUpdated,
-  onCitizenshipUpdated
+  onCitizenshipUpdated,
+  onAccountDeleted
 }: ProviderProfileProps) {
   const [name, setName] = useState(profile.name ?? '');
   const [location, setLocation] = useState(profile.location ?? '');
@@ -50,6 +63,19 @@ export default function ProviderProfile({
   const [photoError, setPhotoError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordNotice, setPasswordNotice] = useState('');
+  const [accountSecurityOpen, setAccountSecurityOpen] = useState(false);
+  const [deleteFormOpen, setDeleteFormOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteNotice, setDeleteNotice] = useState('');
   const photoInput = useRef<HTMLInputElement>(null);
   const {
     city: detectedCity,
@@ -185,6 +211,57 @@ export default function ProviderProfile({
       setError(failure instanceof Error ? failure.message : 'Unable to re-upload citizenship photos.');
     } finally {
       setSavingCitizenship(false);
+    }
+  }
+
+  async function handlePasswordChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+
+    setPasswordSaving(true);
+    setPasswordError('');
+    setPasswordNotice('');
+    try {
+      await changeProviderPassword(token, currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordNotice('Your password has been updated.');
+    } catch (failure) {
+      setPasswordError(
+        failure instanceof Error ? failure.message : 'Unable to update your password.'
+      );
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
+
+  async function handleAccountDelete(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (deleteConfirmation !== 'DELETE') {
+      setDeleteError('Type DELETE to confirm account removal.');
+      return;
+    }
+
+    setDeletingAccount(true);
+    setDeleteError('');
+    setDeleteNotice('');
+    try {
+      const result = await deleteProviderAccount(token, deletePassword);
+      setDeleteNotice(
+        result.cleanupWarning
+          ? result.cleanupWarning
+          : 'Account deleted. Signing you out...'
+      );
+      window.setTimeout(onAccountDeleted, 1800);
+    } catch (failure) {
+      setDeleteError(
+        failure instanceof Error ? failure.message : 'Unable to delete your account.'
+      );
+      setDeletingAccount(false);
     }
   }
 
@@ -390,6 +467,198 @@ export default function ProviderProfile({
               </button>
             </form>
           )}
+        </div>
+      </div>
+
+      <div className="mt-7 border-t border-slate-200 pt-6">
+        <button
+          type="button"
+          aria-expanded={accountSecurityOpen}
+          aria-controls="provider-account-security-panel"
+          onClick={() => setAccountSecurityOpen((open) => !open)}
+          className="flex w-full items-center justify-between gap-4 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+        >
+          <span>
+            <span className="block text-lg font-bold text-slate-900">Account security</span>
+            <span className="mt-1 block text-sm text-slate-500">
+              Keep your account protected and manage your access.
+            </span>
+          </span>
+          <ChevronDown
+            size={20}
+            aria-hidden="true"
+            className={`shrink-0 text-slate-500 transition-transform ${accountSecurityOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+        <div
+          id="provider-account-security-panel"
+          hidden={!accountSecurityOpen}
+          className="mt-4"
+        >
+          <div className="grid gap-4 lg:grid-cols-2">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="rounded-xl bg-orange-50 p-2.5 text-orange-700">
+                <ShieldCheck size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <h4 className="font-bold text-slate-900">Reset password</h4>
+                <p className="text-sm text-slate-500">Choose a new password for your account.</p>
+              </div>
+            </div>
+            <form onSubmit={(event) => void handlePasswordChange(event)} className="space-y-3">
+              <label className="block text-sm font-medium text-slate-700">
+                Current password
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  maxLength={72}
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                />
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                New password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={72}
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                />
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Confirm new password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={72}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                />
+              </label>
+              {passwordError && (
+                <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                  {passwordError}
+                </p>
+              )}
+              {passwordNotice && (
+                <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+                  {passwordNotice}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={passwordSaving}
+                className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
+              >
+                {passwordSaving ? (
+                  <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+                ) : (
+                  <KeyRound size={16} aria-hidden="true" />
+                )}
+                {passwordSaving ? 'Updating...' : 'Update password'}
+              </button>
+            </form>
+          </section>
+
+          <section className="rounded-2xl border border-red-200 bg-red-50/50 p-5">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="rounded-xl bg-red-100 p-2.5 text-red-700">
+                <Trash2 size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <h4 className="font-bold text-red-900">Delete account</h4>
+                <p className="text-sm text-red-800/80">Permanently remove your provider account.</p>
+              </div>
+            </div>
+            <p className="text-sm leading-6 text-slate-600">
+              This permanently deletes your profile, bookings, chats, reviews, and verification
+              files. This action cannot be undone.
+            </p>
+            {deleteError && (
+              <p role="alert" className="mt-3 rounded-lg bg-red-100 p-3 text-sm text-red-800">
+                {deleteError}
+              </p>
+            )}
+            {deleteNotice && (
+              <p role="status" className="mt-3 rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
+                {deleteNotice}
+              </p>
+            )}
+            {deleteFormOpen ? (
+              <form onSubmit={(event) => void handleAccountDelete(event)} className="mt-4 space-y-3">
+                <label className="block text-sm font-medium text-slate-700">
+                  Current password
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    maxLength={72}
+                    value={deletePassword}
+                    onChange={(event) => setDeletePassword(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-red-200 bg-white px-3 py-2 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  Type <span className="font-bold text-red-700">DELETE</span> to confirm
+                  <input
+                    required
+                    value={deleteConfirmation}
+                    onChange={(event) => setDeleteConfirmation(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-red-200 bg-white px-3 py-2 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="submit"
+                    disabled={deletingAccount || deleteConfirmation !== 'DELETE'}
+                    className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-60"
+                  >
+                    {deletingAccount && (
+                      <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+                    )}
+                    {deletingAccount ? 'Deleting...' : 'Permanently delete account'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingAccount}
+                    onClick={() => {
+                      setDeleteFormOpen(false);
+                      setDeletePassword('');
+                      setDeleteConfirmation('');
+                      setDeleteError('');
+                    }}
+                    className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteFormOpen(true);
+                  setDeleteError('');
+                  setDeleteNotice('');
+                }}
+                className="mt-4 inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Delete my account
+              </button>
+            )}
+          </section>
+          </div>
         </div>
       </div>
     </section>

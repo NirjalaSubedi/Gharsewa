@@ -108,6 +108,7 @@ export default function ProviderProfilePage() {
           profile={profile}
           onProfileUpdated={setProfile}
           onCitizenshipUpdated={refreshProfile}
+          onAccountDeleted={signOut}
         />
       </div>
     </main>

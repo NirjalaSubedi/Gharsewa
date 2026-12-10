@@ -1,5 +1,10 @@
 import { Router, type RequestHandler, type Response } from 'express';
-import { me, type AuthenticatedRequest } from '../controllers/authController.js';
+import {
+  changeProviderPassword,
+  deleteOwnProviderAccount,
+  me,
+  type AuthenticatedRequest
+} from '../controllers/authController.js';
 import {
   getProviderCitizenshipImage,
   getPublicProviderDetails,
@@ -54,6 +59,18 @@ router.delete(
 );
 router.get('/directory/:id', asyncHandler(getPublicProviderDetails));
 router.get('/profile', authMiddleware, requireRole('provider'), asyncHandler(me));
+router.patch(
+  '/password',
+  authMiddleware,
+  requireRole('provider'),
+  asyncHandler(changeProviderPassword)
+);
+router.delete(
+  '/account',
+  authMiddleware,
+  requireRole('provider'),
+  asyncHandler(deleteOwnProviderAccount)
+);
 router.patch(
   '/profile',
   authMiddleware,

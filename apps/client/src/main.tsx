@@ -9,6 +9,7 @@ import ProviderDashboard from './providers/ProviderDashboard.js';
 import ProviderMessagesPage from './providers/ProviderMessagesPage.js';
 import ProviderProfilePage from './providers/ProviderProfilePage.js';
 import ProviderIncomePage from './providers/ProviderIncomePage.js';
+import ProviderWorkPage from './providers/ProviderWorkPage.js';
 import TakerMessagesPage from './taker/pages/TakerMessagesPage.js';
 import TakerBookingsPage from './taker/pages/TakerBookingsPage.js';
 import TakerFavoritesPage from './taker/pages/TakerFavoritesPage.js';
@@ -57,6 +58,10 @@ function App() {
 
   if (window.location.pathname === '/provider/income') {
     return <ProviderIncomePage />;
+  }
+
+  if (window.location.pathname === '/provider/work') {
+    return <ProviderWorkPage />;
   }
 
   if (window.location.pathname === '/taker/profile') {

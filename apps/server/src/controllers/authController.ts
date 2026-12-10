@@ -15,6 +15,7 @@ import {
 import {
   readProfilePhoto,
   removeProfilePhoto,
+  removeProfilePhotoByUrl,
   storeProfilePhoto
 } from '../services/profilePhotoStorage.js';
 
@@ -151,9 +152,13 @@ const loginSchema = z.object({
   }
 });
 
-const changeTakerPasswordSchema = z.object({
+const changeAccountPasswordSchema = z.object({
   current_password: z.string().min(1).max(72),
   new_password: z.string().min(8).max(72)
+});
+
+const deleteProviderAccountSchema = z.object({
+  current_password: z.string().min(1).max(72)
 });
 
 const providerVerificationParamsSchema = z.object({
@@ -642,13 +647,28 @@ export async function changeTakerPassword(
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> {
-  const body = changeTakerPasswordSchema.parse(req.body);
+  await changeAccountPassword(req, res, 'taker');
+}
+
+export async function changeProviderPassword(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  await changeAccountPassword(req, res, 'provider');
+}
+
+async function changeAccountPassword(
+  req: AuthenticatedRequest,
+  res: Response,
+  role: 'taker' | 'provider'
+): Promise<void> {
+  const body = changeAccountPasswordSchema.parse(req.body);
   const accountResult = await pool.query<{ password: string }>(
     'SELECT password FROM public.users WHERE id = $1 AND role = $2',
-    [req.user!.id, 'taker']
+    [req.user!.id, role]
   );
   if (!accountResult.rowCount) {
-    res.status(404).json({ error: 'Taker account not found.' });
+    res.status(404).json({ error: 'Account not found.' });
     return;
   }
 
@@ -668,9 +688,100 @@ export async function changeTakerPassword(
   const newPasswordHash = await bcrypt.hash(body.new_password, 12);
   await pool.query(
     'UPDATE public.users SET password = $2 WHERE id = $1 AND role = $3',
-    [req.user!.id, newPasswordHash, 'taker']
+    [req.user!.id, newPasswordHash, role]
   );
   res.json({ message: 'Password updated successfully.' });
+}
+
+export async function deleteOwnProviderAccount(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const { current_password: currentPassword } = deleteProviderAccountSchema.parse(req.body);
+  const client = await pool.connect();
+  let deletedProfilePhoto: string | null = null;
+  const citizenshipImageUrls: string[] = [];
+
+  try {
+    await client.query('BEGIN');
+    const account = await client.query<{ password: string; profile_pic: string | null }>(
+      `
+      SELECT password, profile_pic
+      FROM public.users
+      WHERE id = $1 AND role = 'provider'
+      FOR UPDATE
+      `,
+      [req.user!.id]
+    );
+    if (!account.rowCount) {
+      await client.query('ROLLBACK');
+      res.status(404).json({ error: 'Provider account not found.' });
+      return;
+    }
+    if (!(await bcrypt.compare(currentPassword, account.rows[0].password))) {
+      await client.query('ROLLBACK');
+      res.status(400).json({ error: 'Current password is incorrect.' });
+      return;
+    }
+
+    deletedProfilePhoto = account.rows[0].profile_pic;
+    const images = await client.query<{
+      citizenship_front_url: string | null;
+      citizenship_back_url: string | null;
+    }>(
+      `
+      SELECT citizenship_front_url, citizenship_back_url
+      FROM public.provider_citizenship
+      WHERE user_id = $1
+      `,
+      [req.user!.id]
+    );
+    for (const image of images.rows) {
+      for (const url of [image.citizenship_front_url, image.citizenship_back_url]) {
+        if (url?.startsWith('/api/admin/provider-citizenship/')) {
+          citizenshipImageUrls.push(url);
+        }
+      }
+    }
+
+    const deleted = await client.query(
+      `DELETE FROM public.users WHERE id = $1 AND role = 'provider'`,
+      [req.user!.id]
+    );
+    if (!deleted.rowCount) {
+      await client.query('ROLLBACK');
+      res.status(404).json({ error: 'Provider account not found.' });
+      return;
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  const cleanupTasks = [
+    ...citizenshipImageUrls.map((url) => removeCitizenshipImageByUrl(url)),
+    ...(deletedProfilePhoto?.startsWith('/uploads/') ||
+    deletedProfilePhoto?.startsWith('/api/auth/profile-photo/')
+      ? [removeProfilePhotoByUrl(deletedProfilePhoto)]
+      : [])
+  ];
+  const cleanupResults = await Promise.allSettled(cleanupTasks);
+  const cleanupFailures = cleanupResults.filter((result) => result.status === 'rejected');
+  for (const failure of cleanupFailures) {
+    if (failure.status === 'rejected') {
+      console.error('Failed to remove a provider image after account deletion:', failure.reason);
+    }
+  }
+
+  res.json({
+    message: 'Provider account deleted.',
+    ...(cleanupFailures.length > 0
+      ? { cleanupWarning: 'Account was deleted, but one or more profile images could not be removed.' }
+      : {})
+  });
 }
 
 export async function updateProviderVerification(

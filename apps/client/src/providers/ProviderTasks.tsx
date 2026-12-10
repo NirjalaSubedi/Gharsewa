@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Check, Clock3, MapPin, Star, X } from 'lucide-react';
+import { Check, ChevronRight, Clock3, MapPin, Star, X } from 'lucide-react';
 import { formatBookingReference } from '../bookingReference.js';
 import { updateBooking } from './api.js';
 import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderBooking } from './types.js';
 
-type TaskTab = 'pending' | 'in-progress' | 'completed';
+type TaskTab = 'pending' | 'in-progress' | 'completed' | 'cancelled';
 
 type ProviderTasksProps = {
   token: string;
   bookings: ProviderBooking[];
   onRefresh: () => Promise<void>;
+  recentOnly?: boolean;
+  showViewAll?: boolean;
+  title?: string;
 };
 
 function formatDate(value: string | null) {
@@ -27,21 +30,36 @@ function formatBudget(value: string | null) {
     : null;
 }
 
-export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTasksProps) {
+export default function ProviderTasks({
+  token,
+  bookings,
+  onRefresh,
+  recentOnly = false,
+  showViewAll = false,
+  title = 'Work management'
+}: ProviderTasksProps) {
   const [activeTab, setActiveTab] = useState<TaskTab>('pending');
   const [busyBookingId, setBusyBookingId] = useState<number | string | null>(null);
   const [error, setError] = useState('');
+  const recentBookings = recentOnly
+    ? bookings.filter((booking) => {
+        const createdAt = Date.parse(booking.created_at);
+        return Number.isFinite(createdAt) && createdAt >= Date.now() - 24 * 60 * 60 * 1000;
+      })
+    : bookings;
   const tabs: { id: TaskTab; label: string }[] = [
-    { id: 'pending', label: `New Requests (${bookings.filter((booking) => booking.status === 'pending').length})` },
+    { id: 'pending', label: `New Requests (${recentBookings.filter((booking) => booking.status === 'pending').length})` },
     { id: 'in-progress', label: 'In Progress' },
-    { id: 'completed', label: 'Completed' }
+    { id: 'completed', label: 'Completed' },
+    { id: 'cancelled', label: 'Cancelled' }
   ];
-  const visibleBookings = bookings.filter((booking) => {
+  const visibleBookings = recentBookings.filter((booking) => {
     if (activeTab === 'pending') return booking.status === 'pending';
     if (activeTab === 'in-progress') {
       return booking.status === 'accepted' || booking.status === 'in_progress';
     }
-    return booking.status === 'completed';
+    if (activeTab === 'completed') return booking.status === 'completed';
+    return booking.status === 'declined' || booking.status === 'cancelled';
   });
 
   async function handleAction(id: number | string, action: 'accept' | 'decline' | 'complete') {
@@ -61,11 +79,20 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
     <section id="provider-tasks" className="card scroll-mt-24 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Work management</h2>
+          <h2 className="text-xl font-bold text-slate-900">{title}</h2>
           <p className="mt-1 text-sm text-slate-500">
             Payment is handled directly between you and the customer after work is completed.
           </p>
         </div>
+        {showViewAll && (
+          <a
+            href="/provider/work"
+            className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 hover:text-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+          >
+            View all
+            <ChevronRight size={16} aria-hidden="true" />
+          </a>
+        )}
       </div>
       <div role="tablist" aria-label="Task status" className="mt-5 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {tabs.map((tab) => (
@@ -110,12 +137,16 @@ export default function ProviderTasks({ token, bookings, onRefresh }: ProviderTa
                     className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
                       booking.status === 'completed'
                         ? 'bg-emerald-50 text-emerald-700'
-                        : booking.status === 'pending'
-                          ? 'bg-amber-50 text-amber-800'
-                          : 'bg-orange-50 text-orange-800'
+                        : booking.status === 'declined' || booking.status === 'cancelled'
+                          ? 'bg-red-50 text-red-700'
+                          : booking.status === 'pending'
+                            ? 'bg-amber-50 text-amber-800'
+                            : 'bg-orange-50 text-orange-800'
                     }`}
                   >
-                    {booking.status.replace('_', ' ')}
+                    {booking.status === 'declined'
+                      ? 'Cancelled'
+                      : booking.status.replace('_', ' ')}
                   </span>
                 </div>
               </div>

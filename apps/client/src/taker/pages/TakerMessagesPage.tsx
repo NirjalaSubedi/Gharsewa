@@ -285,7 +285,7 @@ export default function TakerMessagesPage() {
                           {conversation.provider_name}
                         </span>
                         <span className="block truncate text-xs text-slate-500">
-                          {conversation.title}
+                          {conversation.provider_location || 'Location not listed'}
                         </span>
                       </button>
                     </div>
@@ -345,10 +345,7 @@ export default function TakerMessagesPage() {
                       {selectedConversation?.provider_name}
                     </p>
                     <p className="truncate text-xs text-slate-500">
-                      {selectedConversation?.title}
-                      {selectedConversation?.provider_location
-                        ? ` · ${selectedConversation.provider_location}`
-                        : ''}
+                      {selectedConversation?.provider_location || 'Location not listed'}
                     </p>
                   </div>
                 </div>

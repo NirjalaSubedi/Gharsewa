@@ -27,6 +27,27 @@ export async function removeProfilePhoto(path: string): Promise<void> {
   await unlink(path);
 }
 
+export async function removeProfilePhotoByUrl(url: string): Promise<void> {
+  const prefixes = ['/uploads/', '/api/auth/profile-photo/'];
+  const prefix = prefixes.find((candidate) => url.startsWith(candidate));
+  if (!prefix) {
+    throw new Error('Invalid stored profile photo URL.');
+  }
+
+  const filename = url.slice(prefix.length);
+  if (basename(filename) !== filename || !/^[0-9a-f-]{36}\.[a-z0-9]{2,5}$/i.test(filename)) {
+    throw new Error('Invalid stored profile photo URL.');
+  }
+
+  try {
+    await unlink(join(profilePhotoUploadDirectory, filename));
+  } catch (error) {
+    if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') {
+      throw error;
+    }
+  }
+}
+
 export async function readProfilePhoto(filename: string): Promise<Buffer | null> {
   if (basename(filename) !== filename || !/^[0-9a-f-]{36}\.[a-z0-9]{2,5}$/i.test(filename)) {
     return null;

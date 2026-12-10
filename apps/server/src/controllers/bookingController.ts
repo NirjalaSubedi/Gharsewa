@@ -349,7 +349,6 @@ export async function getProviderBookings(
       )
     LEFT JOIN public.provider_reviews AS review ON review.booking_id = b.id
     WHERE b.provider_id = $1
-      AND b.status <> 'declined'
       AND b.status = ANY($2::text[])
     ORDER BY
       CASE b.status
@@ -360,7 +359,7 @@ export async function getProviderBookings(
       END,
       b.created_at DESC
     `,
-    [req.user!.id, ['pending', 'accepted', 'in_progress', 'completed']]
+    [req.user!.id, ['pending', 'accepted', 'in_progress', 'completed', 'declined', 'cancelled']]
   );
   res.json({ bookings: result.rows });
 }

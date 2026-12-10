@@ -78,7 +78,9 @@ function isProviderBooking(value: unknown): value is ProviderBooking {
     (value.status === 'pending' ||
       value.status === 'accepted' ||
       value.status === 'in_progress' ||
-      value.status === 'completed') &&
+      value.status === 'completed' ||
+      value.status === 'declined' ||
+      value.status === 'cancelled') &&
     typeof value.created_at === 'string' &&
     isNullableString(value.accepted_at) &&
     isNullableString(value.completed_at) &&
@@ -174,6 +176,44 @@ export async function fetchProviderProfile(token: string): Promise<ProviderProfi
     throw new Error('The server returned an invalid provider profile.');
   }
   return payload;
+}
+
+export async function changeProviderPassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  await requestJson(
+    '/api/provider/password',
+    token,
+    (value): value is { message: string } =>
+      isRecord(value) && typeof value.message === 'string',
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword
+      })
+    }
+  );
+}
+
+export async function deleteProviderAccount(
+  token: string,
+  currentPassword: string
+): Promise<{ cleanupWarning?: string }> {
+  return requestJson(
+    '/api/provider/account',
+    token,
+    (value): value is { message: string; cleanupWarning?: string } =>
+      isRecord(value) &&
+      typeof value.message === 'string' &&
+      (!('cleanupWarning' in value) || typeof value.cleanupWarning === 'string'),
+    {
+      method: 'DELETE',
+      body: JSON.stringify({ current_password: currentPassword })
+    }
+  );
 }
 
 export async function updateProviderProfile(

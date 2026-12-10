@@ -23,7 +23,9 @@ export type ProviderBookingStatus =
   | 'pending'
   | 'accepted'
   | 'in_progress'
-  | 'completed';
+  | 'completed'
+  | 'declined'
+  | 'cancelled';
 
 export type ProviderBooking = {
   id: number | string;

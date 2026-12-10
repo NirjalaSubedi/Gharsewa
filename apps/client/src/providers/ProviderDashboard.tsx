@@ -277,7 +277,13 @@ export default function ProviderDashboard() {
             </section>
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             {dataLoading && <p role="status" className="text-sm text-slate-500">Refreshing dashboard data...</p>}
-            <ProviderTasks token={token} bookings={bookings} onRefresh={() => refreshDashboardData(token)} />
+            <ProviderTasks
+              token={token}
+              bookings={bookings}
+              onRefresh={() => refreshDashboardData(token)}
+              recentOnly
+              showViewAll
+            />
             <div className="grid items-start gap-6 xl:grid-cols-2">
               <ProviderChat token={token} providerId={profile.id} bookings={bookings} />
               <ProviderReviews summary={reviews} />
