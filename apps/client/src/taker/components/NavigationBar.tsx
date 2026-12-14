@@ -301,388 +301,390 @@ export default function NavigationBar() {
     <>
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-slate-50/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:px-6">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <a href="/" className="flex shrink-0 items-center gap-2" aria-label="GharSewa home">
-            <img
-              src="/assets/gharsewalogo.png"
-              alt=""
-              className="h-11 w-11 rounded-lg object-contain"
-            />
-            <span className="leading-tight">
-              <span className="block text-lg font-bold tracking-tight text-slate-900">
-                GharSewa
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <a href="/" className="flex shrink-0 items-center gap-2" aria-label="GharSewa home">
+              <img
+                src="/assets/gharsewalogo.png"
+                alt=""
+                className="h-11 w-11 rounded-lg object-contain"
+              />
+              <span className="leading-tight">
+                <span className="block text-lg font-bold tracking-tight text-slate-900">
+                  GharSewa
+                </span>
+                <span className="block text-[9px] font-semibold tracking-[0.18em] text-orange-600">
+                  GHAR KO SEVA
+                </span>
               </span>
-              <span className="block text-[9px] font-semibold tracking-[0.18em] text-orange-600">
-                GHAR KO SEVA
-              </span>
-            </span>
-          </a>
-          {renderLocationSelector()}
-        </div>
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          {!token && (
-            <a
-              href="/signin"
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-orange-600 px-4 text-sm font-semibold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
-            >
-              Sign in
             </a>
-          )}
-          {profile && (
-            <>
-              <NotificationBell role="taker" />
-              <div
-                ref={profileMenuRef}
-                className="relative shrink-0"
-                onMouseEnter={() => setProfileSidebarOpen(true)}
+            {renderLocationSelector()}
+          </div>
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            {!token && (
+              <a
+                href="/signin"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-orange-600 px-4 text-sm font-semibold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
               >
-                <button
-                  ref={profileMenuButton}
-                  type="button"
-                  aria-label="Open profile"
-                  aria-haspopup="dialog"
-                  aria-expanded={profileSidebarOpen}
-                  title="Profile"
-                  onClick={() => setProfileSidebarOpen(true)}
-                  className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                Sign in
+              </a>
+            )}
+            {profile && (
+              <>
+                <NotificationBell role="taker" />
+                <div
+                  ref={profileMenuRef}
+                  className="relative shrink-0"
+                  onMouseEnter={() => setProfileSidebarOpen(true)}
                 >
-                  <ProviderAvatar
-                    name={profile.name}
-                    photoUrl={resolveImageUrl(profile.profile_photo_url || profile.profile_pic)}
-                    className="h-10 w-10"
-                  />
-                </button>
-                {profileSidebarOpen && (
-                  <div className="absolute right-0 top-full z-[60] mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-                    <section
-                      role="dialog"
-                      aria-labelledby="profile-sidebar-title"
-                      className="flex max-h-[calc(100vh-6rem)] flex-col"
-                    >
-                    <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                      <div>
-                        <h2 id="profile-sidebar-title" className="text-lg font-bold text-slate-900">
-                          {profileEditing
-                            ? 'Edit profile'
-                            : passwordResetOpen
-                              ? 'Reset password'
-                              : 'Your profile'}
-                        </h2>
-                        <p className="mt-0.5 text-sm text-slate-500">
-                          Manage your account and settings
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label="Close profile panel"
-                        onClick={() => closeProfileSidebar()}
-                        className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  <button
+                    ref={profileMenuButton}
+                    type="button"
+                    aria-label="Open profile"
+                    aria-haspopup="dialog"
+                    aria-expanded={profileSidebarOpen}
+                    title="Profile"
+                    onClick={() => setProfileSidebarOpen(true)}
+                    className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    <ProviderAvatar
+                      name={profile.name}
+                      photoUrl={resolveImageUrl(profile.profile_photo_url || profile.profile_pic)}
+                      className="h-10 w-10"
+                    />
+                  </button>
+                  {profileSidebarOpen && (
+                    <div className="absolute right-0 top-full z-[60] mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl">
+                      <section
+                        role="dialog"
+                        aria-labelledby="profile-sidebar-title"
+                        className="flex max-h-[calc(100vh-6rem)] flex-col"
                       >
-                        <X size={20} aria-hidden="true" />
-                      </button>
-                    </header>
-
-                    <div className="overflow-y-auto p-4">
-                      {profileEditing ? (
-                        <form onSubmit={(event) => void handleProfileSave(event)}>
-                          <div className="space-y-4">
-                            <div>
-                              <label
-                                htmlFor="taker-profile-photo"
-                                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                              >
-                                <Camera size={16} aria-hidden="true" />
-                                Change profile photo
-                              </label>
-                              <input
-                                ref={profilePhotoInput}
-                                id="taker-profile-photo"
-                                type="file"
-                                accept="image/*"
-                                onChange={(event) =>
-                                  setProfilePhoto(event.target.files?.[0] ?? null)
-                                }
-                                className="sr-only"
-                              />
-                              <p className="mt-1 truncate text-xs text-slate-500">
-                                {profilePhoto?.name || 'Image file up to 5 MB'}
-                              </p>
-                            </div>
-                            <div>
-                              <label
-                                htmlFor="taker-profile-email"
-                                className="mb-1 block text-sm font-semibold text-slate-600"
-                              >
-                                Email
-                              </label>
-                              <input
-                                id="taker-profile-email"
-                                type="email"
-                                value={profile.email}
-                                readOnly
-                                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500"
-                              />
-                              <p className="mt-1 text-xs text-slate-500">
-                                Email address cannot be changed here.
-                              </p>
-                            </div>
-                            <div>
-                              <label
-                                htmlFor="taker-profile-name"
-                                className="mb-1 block text-sm font-semibold text-slate-600"
-                              >
-                                Name
-                              </label>
-                              <input
-                                id="taker-profile-name"
-                                type="text"
-                                value={profileName}
-                                onChange={(event) => setProfileName(event.target.value)}
-                                minLength={2}
-                                maxLength={100}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
-                              />
-                            </div>
-                            <div>
-                              <label
-                                htmlFor="taker-profile-address"
-                                className="mb-1 block text-sm font-semibold text-slate-600"
-                              >
-                                Address
-                              </label>
-                              <input
-                                id="taker-profile-address"
-                                type="text"
-                                value={profileAddress}
-                                onChange={(event) => setProfileAddress(event.target.value)}
-                                maxLength={255}
-                                placeholder="Enter your address"
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
-                              />
-                            </div>
-                          </div>
-                          {profileEditError && (
-                            <p role="alert" className="mt-3 text-sm text-red-600">
-                              {profileEditError}
+                        <header className="flex items-center justify-between bg-slate-50/50 px-5 py-4">
+                          <div>
+                            <h2 id="profile-sidebar-title" className="text-base font-semibold text-slate-900">
+                              {profileEditing
+                                ? 'Edit profile'
+                                : passwordResetOpen
+                                  ? 'Reset password'
+                                  : 'Account'}
+                            </h2>
+                            <p className="text-xs text-slate-500">
+                              Manage your account settings
                             </p>
-                          )}
-                          <div className="mt-6 flex justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={cancelProfileEdit}
-                              disabled={profileSaving}
-                              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="submit"
-                              disabled={profileSaving}
-                              className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
-                            >
-                              {profileSaving ? 'Saving...' : 'Save changes'}
-                            </button>
                           </div>
-                        </form>
-                      ) : passwordResetOpen ? (
-                        <form onSubmit={(event) => void handlePasswordReset(event)}>
-                          <div className="space-y-4">
-                            <div>
-                              <label
-                                htmlFor="taker-current-password"
-                                className="mb-1 block text-sm font-semibold text-slate-600"
-                              >
-                                Current password
-                              </label>
-                              <input
-                                id="taker-current-password"
-                                type="password"
-                                autoComplete="current-password"
-                                value={currentPassword}
-                                onChange={(event) => setCurrentPassword(event.target.value)}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
-                              />
-                            </div>
-                            <div>
-                              <label
-                                htmlFor="taker-new-password"
-                                className="mb-1 block text-sm font-semibold text-slate-600"
-                              >
-                                New password
-                              </label>
-                              <input
-                                id="taker-new-password"
-                                type="password"
-                                autoComplete="new-password"
-                                value={newPassword}
-                                onChange={(event) => setNewPassword(event.target.value)}
-                                minLength={8}
-                                maxLength={72}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
-                              />
-                              <p className="mt-1 text-xs text-slate-500">
-                                Use 8 to 72 characters.
-                              </p>
-                            </div>
-                            <div>
-                              <label
-                                htmlFor="taker-confirm-password"
-                                className="mb-1 block text-sm font-semibold text-slate-600"
-                              >
-                                Confirm new password
-                              </label>
-                              <input
-                                id="taker-confirm-password"
-                                type="password"
-                                autoComplete="new-password"
-                                value={confirmPassword}
-                                onChange={(event) => setConfirmPassword(event.target.value)}
-                                minLength={8}
-                                maxLength={72}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
-                              />
-                            </div>
-                          </div>
-                          {passwordError && (
-                            <p role="alert" className="mt-3 text-sm text-red-600">
-                              {passwordError}
-                            </p>
-                          )}
-                          <div className="mt-6 flex justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPasswordResetOpen(false);
-                                setSettingsOpen(true);
-                                setPasswordError('');
-                              }}
-                              disabled={passwordSaving}
-                              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="submit"
-                              disabled={passwordSaving}
-                              className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
-                            >
-                              {passwordSaving ? 'Updating...' : 'Update password'}
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <>
-                          <section className="rounded-xl border border-slate-200 p-4">
-                            <dl className="space-y-4 text-sm">
-                              <div>
-                                <dt className="font-semibold text-slate-500">Email</dt>
-                                <dd className="mt-0.5 break-all text-slate-800">
-                                  {profile.email}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt className="font-semibold text-slate-500">Address</dt>
-                                <dd className="mt-0.5 break-words text-slate-800">
-                                  {profile.location || 'Not added'}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt className="font-semibold text-slate-500">Joined</dt>
-                                <dd className="mt-0.5 text-slate-800">
-                                  {new Date(profile.created_at).toLocaleDateString(undefined, {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric'
-                                  })}
-                                </dd>
-                              </div>
-                            </dl>
-                          </section>
-
-                          <section className="mt-5">
-                            <button
-                              type="button"
-                              aria-expanded={settingsOpen}
-                              aria-controls="profile-settings-options"
-                              onClick={() => setSettingsOpen((open) => !open)}
-                              className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                            >
-                              <span className="flex items-center gap-3">
-                                <Settings size={18} aria-hidden="true" className="text-orange-600" />
-                                Settings
-                              </span>
-                              <ChevronDown
-                                size={18}
-                                aria-hidden="true"
-                                className={`transition-transform ${settingsOpen ? 'rotate-180' : ''}`}
-                              />
-                            </button>
-                            {settingsOpen && (
-                              <nav id="profile-settings-options" className="mt-2 space-y-1">
-                                <a
-                                  href="/taker/bookings"
-                                  className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
-                                >
-                                  <ClipboardList size={18} aria-hidden="true" />
-                                  Bookings
-                                </a>
-                                <button
-                                  type="button"
-                                  onClick={startProfileEdit}
-                                  className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
-                                >
-                                  <Camera size={18} aria-hidden="true" />
-                                  Edit profile
-                                </button>
-                                <a
-                                  href="/taker/favorites"
-                                  className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
-                                >
-                                  <Heart size={18} aria-hidden="true" />
-                                  Favorites
-                                </a>
-                                <button
-                                  type="button"
-                                  onClick={startPasswordReset}
-                                  className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
-                                >
-                                  <KeyRound size={18} aria-hidden="true" />
-                                  Reset password
-                                </button>
-                              </nav>
-                            )}
-                          </section>
                           <button
                             type="button"
-                            onClick={signOut}
-                            className="mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                            aria-label="Close profile panel"
+                            onClick={() => closeProfileSidebar()}
+                            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                           >
-                            <LogOut size={18} aria-hidden="true" />
-                            Log out
+                            <X size={18} aria-hidden="true" />
                           </button>
-                        </>
-                      )}
+                        </header>
+
+                        <div className="overflow-y-auto p-4">
+                          {profileEditing ? (
+                            <form onSubmit={(event) => void handleProfileSave(event)}>
+                              <div className="space-y-4">
+                                <div>
+                                  <label
+                                    htmlFor="taker-profile-photo"
+                                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                                  >
+                                    <Camera size={16} aria-hidden="true" />
+                                    Change profile photo
+                                  </label>
+                                  <input
+                                    ref={profilePhotoInput}
+                                    id="taker-profile-photo"
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(event) =>
+                                      setProfilePhoto(event.target.files?.[0] ?? null)
+                                    }
+                                    className="sr-only"
+                                  />
+                                  <p className="mt-1 truncate text-xs text-slate-500">
+                                    {profilePhoto?.name || 'Image file up to 5 MB'}
+                                  </p>
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor="taker-profile-email"
+                                    className="mb-1 block text-sm font-semibold text-slate-600"
+                                  >
+                                    Email
+                                  </label>
+                                  <input
+                                    id="taker-profile-email"
+                                    type="email"
+                                    value={profile.email}
+                                    readOnly
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500"
+                                  />
+                                  <p className="mt-1 text-xs text-slate-500">
+                                    Email address cannot be changed here.
+                                  </p>
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor="taker-profile-name"
+                                    className="mb-1 block text-sm font-semibold text-slate-600"
+                                  >
+                                    Name
+                                  </label>
+                                  <input
+                                    id="taker-profile-name"
+                                    type="text"
+                                    value={profileName}
+                                    onChange={(event) => setProfileName(event.target.value)}
+                                    minLength={2}
+                                    maxLength={100}
+                                    required
+                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                                  />
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor="taker-profile-address"
+                                    className="mb-1 block text-sm font-semibold text-slate-600"
+                                  >
+                                    Address
+                                  </label>
+                                  <input
+                                    id="taker-profile-address"
+                                    type="text"
+                                    value={profileAddress}
+                                    onChange={(event) => setProfileAddress(event.target.value)}
+                                    maxLength={255}
+                                    placeholder="Enter your address"
+                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                                  />
+                                </div>
+                              </div>
+                              {profileEditError && (
+                                <p role="alert" className="mt-3 text-sm text-red-600">
+                                  {profileEditError}
+                                </p>
+                              )}
+                              <div className="mt-6 flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={cancelProfileEdit}
+                                  disabled={profileSaving}
+                                  className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={profileSaving}
+                                  className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                                >
+                                  {profileSaving ? 'Saving...' : 'Save changes'}
+                                </button>
+                              </div>
+                            </form>
+                          ) : passwordResetOpen ? (
+                            <form onSubmit={(event) => void handlePasswordReset(event)}>
+                              <div className="space-y-4">
+                                <div>
+                                  <label
+                                    htmlFor="taker-current-password"
+                                    className="mb-1 block text-sm font-semibold text-slate-600"
+                                  >
+                                    Current password
+                                  </label>
+                                  <input
+                                    id="taker-current-password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    value={currentPassword}
+                                    onChange={(event) => setCurrentPassword(event.target.value)}
+                                    required
+                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                                  />
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor="taker-new-password"
+                                    className="mb-1 block text-sm font-semibold text-slate-600"
+                                  >
+                                    New password
+                                  </label>
+                                  <input
+                                    id="taker-new-password"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    value={newPassword}
+                                    onChange={(event) => setNewPassword(event.target.value)}
+                                    minLength={8}
+                                    maxLength={72}
+                                    required
+                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                                  />
+                                  <p className="mt-1 text-xs text-slate-500">
+                                    Use 8 to 72 characters.
+                                  </p>
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor="taker-confirm-password"
+                                    className="mb-1 block text-sm font-semibold text-slate-600"
+                                  >
+                                    Confirm new password
+                                  </label>
+                                  <input
+                                    id="taker-confirm-password"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    value={confirmPassword}
+                                    onChange={(event) => setConfirmPassword(event.target.value)}
+                                    minLength={8}
+                                    maxLength={72}
+                                    required
+                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
+                                  />
+                                </div>
+                              </div>
+                              {passwordError && (
+                                <p role="alert" className="mt-3 text-sm text-red-600">
+                                  {passwordError}
+                                </p>
+                              )}
+                              <div className="mt-6 flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPasswordResetOpen(false);
+                                    setSettingsOpen(true);
+                                    setPasswordError('');
+                                  }}
+                                  disabled={passwordSaving}
+                                  className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={passwordSaving}
+                                  className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                                >
+                                  {passwordSaving ? 'Updating...' : 'Update password'}
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <>
+                              <section className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
+                                <dl className="grid grid-cols-1 gap-4 text-sm">
+                                  <div>
+                                    <dt className="text-xs font-medium text-slate-500 uppercase tracking-wider">Email</dt>
+                                    <dd className="mt-1 break-all text-slate-900 font-medium">
+                                      {profile.email}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-xs font-medium text-slate-500 uppercase tracking-wider">Address</dt>
+                                    <dd className="mt-1 break-words text-slate-900 font-medium">
+                                      {profile.location || 'Not added'}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-xs font-medium text-slate-500 uppercase tracking-wider">Joined</dt>
+                                    <dd className="mt-1 text-slate-900 font-medium">
+                                      {new Date(profile.created_at).toLocaleDateString(undefined, {
+                                        year: 'numeric',
+                                        month: 'long',
+                                        day: 'numeric'
+                                      })}
+                                    </dd>
+                                  </div>
+                                </dl>
+                              </section>
+
+                              <section className="mt-4">
+                                <button
+                                  type="button"
+                                  aria-expanded={settingsOpen}
+                                  aria-controls="profile-settings-options"
+                                  onClick={() => setSettingsOpen((open) => !open)}
+                                  className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                                >
+                                  <span className="flex items-center gap-3">
+                                    <Settings size={18} aria-hidden="true" className="text-orange-600" />
+                                    Account Settings
+                                  </span>
+                                  <ChevronDown
+                                    size={18}
+                                    aria-hidden="true"
+                                    className={`transition-transform text-slate-400 ${settingsOpen ? 'rotate-180' : ''}`}
+                                  />
+                                </button>
+                                {settingsOpen && (
+                                  <nav id="profile-settings-options" className="mt-2 space-y-1">
+                                    <a
+                                      href="/taker/bookings"
+                                      className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                                    >
+                                      <ClipboardList size={18} aria-hidden="true" />
+                                      Bookings
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={startProfileEdit}
+                                      className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                                    >
+                                      <Camera size={18} aria-hidden="true" />
+                                      Edit profile
+                                    </button>
+                                    <a
+                                      href="/taker/favorites"
+                                      className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                                    >
+                                      <Heart size={18} aria-hidden="true" />
+                                      Favorites
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={startPasswordReset}
+                                      className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                                    >
+                                      <KeyRound size={18} aria-hidden="true" />
+                                      Reset password
+                                    </button>
+                                  </nav>
+                                )}
+                              </section>
+                              <div className="mt-4 border-t border-slate-100 pt-4">
+                                <button
+                                  type="button"
+                                  onClick={signOut}
+                                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                                >
+                                  <LogOut size={18} aria-hidden="true" />
+                                  Log out
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </section>
                     </div>
-                    </section>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-          {profileError && (
-            <span
-              role="alert"
-              title={profileError}
-              className="max-w-24 truncate text-[10px] font-medium text-red-600 sm:max-w-40 sm:text-xs"
-            >
-              Profile unavailable
-            </span>
-          )}
-        </div>
+                  )}
+                </div>
+              </>
+            )}
+            {profileError && (
+              <span
+                role="alert"
+                title={profileError}
+                className="max-w-24 truncate text-[10px] font-medium text-red-600 sm:max-w-40 sm:text-xs"
+              >
+                Profile unavailable
+              </span>
+            )}
+          </div>
         </div>
       </header>
       <ToastContainer

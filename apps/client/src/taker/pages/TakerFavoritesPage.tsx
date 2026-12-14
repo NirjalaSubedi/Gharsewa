@@ -1,4 +1,5 @@
-import { Heart, MapPin, Star } from 'lucide-react';
+import { Heart, MapPin } from 'lucide-react';
+import StarIcon from '../../components/StarIcon.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import FavoriteProviderButton from '../components/FavoriteProviderButton.js';
@@ -105,9 +106,9 @@ export default function TakerFavoritesPage() {
                 </a>
                 <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
                   <span className="inline-flex items-center gap-1 text-slate-700">
-                    <Star
+                    <StarIcon
                       size={15}
-                      aria-hidden="true"
+                      ariaHidden={true}
                       className="fill-amber-400 text-amber-400"
                     />
                     {provider.average_rating.toFixed(1)} ({provider.total_reviews})

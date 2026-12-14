@@ -24,6 +24,7 @@ import {
   getFavoriteProviders,
   removeFavoriteProvider
 } from '../controllers/favoriteController.js';
+import { createProviderReport } from '../controllers/providerReportController.js';
 import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
 import { providerCitizenshipUpload } from '../middleware/providerCitizenshipUpload.js';
 import { requireApprovedProvider } from '../middleware/requireApprovedProvider.js';
@@ -58,6 +59,12 @@ router.delete(
   asyncHandler(removeFavoriteProvider)
 );
 router.get('/directory/:id', asyncHandler(getPublicProviderDetails));
+router.post(
+  '/:providerId/reports',
+  authMiddleware,
+  requireRole('taker'),
+  asyncHandler(createProviderReport)
+);
 router.get('/profile', authMiddleware, requireRole('provider'), asyncHandler(me));
 router.patch(
   '/password',

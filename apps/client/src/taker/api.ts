@@ -221,6 +221,22 @@ export async function submitTakerBookingReview(
   );
 }
 
+export async function submitTakerProviderReport(
+  token: string,
+  providerId: number,
+  reason: string
+): Promise<void> {
+  await requestJson(
+    `/api/provider/${providerId}/reports`,
+    token,
+    (value): value is { report: { id: number } } =>
+      isRecord(value) &&
+      isRecord(value.report) &&
+      typeof value.report.id === 'number',
+    { method: 'POST', body: JSON.stringify({ reason }) }
+  );
+}
+
 export async function fetchTakerBookingMessages(
   token: string,
   bookingId: number | string

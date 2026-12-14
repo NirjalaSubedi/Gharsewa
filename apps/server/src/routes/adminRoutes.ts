@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import {
   getProviderCitizenshipImage,
   deleteProviderAccount,
@@ -8,11 +8,27 @@ import {
 } from '../controllers/authController.js';
 import { getAdminBookings } from '../controllers/bookingController.js';
 import { createCategory, deleteCategory, listCategories } from '../controllers/categoryController.js';
+import { listProviderReports } from '../controllers/providerReportController.js';
 import { authMiddleware, requireRole } from '../middleware/authMiddleware.js';
+import type { AuthenticatedRequest } from '../controllers/authController.js';
 
 const router = Router();
 
+function asyncHandler(
+  handler: (req: AuthenticatedRequest, res: Response) => Promise<void>
+): RequestHandler {
+  return (req, res, next) => {
+    void handler(req as AuthenticatedRequest, res).catch(next);
+  };
+}
+
 router.get('/bookings', authMiddleware, requireRole('admin'), getAdminBookings);
+router.get(
+  '/provider-reports',
+  authMiddleware,
+  requireRole('admin'),
+  asyncHandler(listProviderReports)
+);
 router.get('/users', authMiddleware, requireRole('admin'), listUsers);
 router.patch(
   '/providers/:id/block',

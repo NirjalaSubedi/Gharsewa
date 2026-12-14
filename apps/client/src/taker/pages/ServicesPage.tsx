@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { BadgeCheck, Star } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
+import StarIcon from '../../components/StarIcon.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
@@ -152,11 +153,10 @@ export default function ServicesPage() {
                 type="button"
                 aria-pressed={selectedCategoryId === null}
                 onClick={() => setSelectedCategoryId(null)}
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                  selectedCategoryId === null
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${selectedCategoryId === null
                     ? 'border-orange-600 bg-orange-600 text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
-                }`}
+                  }`}
               >
                 All services
               </button>
@@ -166,11 +166,10 @@ export default function ServicesPage() {
                   type="button"
                   aria-pressed={selectedCategoryId === category.id}
                   onClick={() => setSelectedCategoryId(category.id)}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                    selectedCategoryId === category.id
+                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${selectedCategoryId === category.id
                       ? 'border-orange-600 bg-orange-600 text-white'
                       : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
-                  }`}
+                    }`}
                 >
                   {category.name}
                 </button>
@@ -242,9 +241,9 @@ export default function ServicesPage() {
                       </div>
                       <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                          <Star
+                          <StarIcon
                             size={15}
-                            aria-hidden="true"
+                            ariaHidden={true}
                             className="fill-amber-400 text-amber-400"
                           />
                           {provider.average_rating.toFixed(1)}

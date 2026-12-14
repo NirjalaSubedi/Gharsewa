@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, ChevronRight, Clock3, MapPin, Star, X } from 'lucide-react';
+import { Check, ChevronRight, Clock3, MapPin, X } from 'lucide-react';
+import StarIcon from '../components/StarIcon.js';
 import { formatBookingReference } from '../bookingReference.js';
 import { updateBooking } from './api.js';
 import ProviderAvatar from './ProviderAvatar.js';
@@ -43,9 +44,9 @@ export default function ProviderTasks({
   const [error, setError] = useState('');
   const recentBookings = recentOnly
     ? bookings.filter((booking) => {
-        const createdAt = Date.parse(booking.created_at);
-        return Number.isFinite(createdAt) && createdAt >= Date.now() - 24 * 60 * 60 * 1000;
-      })
+      const createdAt = Date.parse(booking.created_at);
+      return Number.isFinite(createdAt) && createdAt >= Date.now() - 24 * 60 * 60 * 1000;
+    })
     : bookings;
   const tabs: { id: TaskTab; label: string }[] = [
     { id: 'pending', label: `New Requests (${recentBookings.filter((booking) => booking.status === 'pending').length})` },
@@ -102,11 +103,10 @@ export default function ProviderTasks({
             role="tab"
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-              activeTab === tab.id
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${activeTab === tab.id
                 ? 'bg-orange-600 text-white hover:bg-orange-700'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
+              }`}
           >
             {tab.label}
           </button>
@@ -134,15 +134,14 @@ export default function ProviderTasks({
                     </span>
                   )}
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-                      booking.status === 'completed'
+                    className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${booking.status === 'completed'
                         ? 'bg-emerald-50 text-emerald-700'
                         : booking.status === 'declined' || booking.status === 'cancelled'
                           ? 'bg-red-50 text-red-700'
                           : booking.status === 'pending'
                             ? 'bg-amber-50 text-amber-800'
                             : 'bg-orange-50 text-orange-800'
-                    }`}
+                      }`}
                   >
                     {booking.status === 'declined'
                       ? 'Cancelled'
@@ -206,10 +205,10 @@ export default function ProviderTasks({
                         className="inline-flex items-center gap-0.5 text-amber-400"
                       >
                         {Array.from({ length: 5 }, (_, index) => (
-                          <Star
+                          <StarIcon
                             key={index}
                             size={15}
-                            aria-hidden="true"
+                            ariaHidden={true}
                             fill="currentColor"
                             className={index < (booking.rating ?? 0) ? '' : 'text-amber-200'}
                           />

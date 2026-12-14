@@ -1,22 +1,25 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   BadgeCheck,
   Banknote,
   BriefcaseBusiness,
   CheckCircle2,
+  Flag,
   MapPin,
   MessageCircle,
+  MoreVertical,
   ShieldCheck,
-  Star,
   Users
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import StarIcon from '../../components/StarIcon.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import {
   fetchTakerBookings,
   fetchTakerProfile,
   submitTakerBookingReview,
+  submitTakerProviderReport,
   TakerApiError,
   type TakerConversation
 } from '../api.js';
@@ -32,12 +35,29 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   const [bookings, setBookings] = useState<TakerConversation[]>([]);
   const [token, setToken] = useState('');
   const [isTaker, setIsTaker] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reviewRating, setReviewRating] = useState('');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [reportFormOpen, setReportFormOpen] = useState(false);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -63,7 +83,12 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
 
         try {
           const profile = await fetchTakerProfile(accessToken);
-          if (!active || profile.role !== 'taker') return;
+          if (!active) return;
+          if (profile.role === 'admin') {
+            setIsAdmin(true);
+            return;
+          }
+          if (profile.role !== 'taker') return;
           setToken(accessToken);
           setIsTaker(true);
           setBookings(await fetchTakerBookings(accessToken));
@@ -137,6 +162,25 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
       setActionError(failure instanceof Error ? failure.message : 'Unable to submit your review.');
     } finally {
       setReviewSubmitting(false);
+    }
+  }
+
+  async function handleProviderReportSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!token || !isTaker) return;
+
+    setReportSubmitting(true);
+    setActionError('');
+    try {
+      await submitTakerProviderReport(token, providerId, reportReason.trim());
+      setReportSubmitted(true);
+      setReportFormOpen(false);
+      setReportReason('');
+      toast.success('Your report has been sent to the admin team.');
+    } catch (failure) {
+      setActionError(failure instanceof Error ? failure.message : 'Unable to report this provider.');
+    } finally {
+      setReportSubmitting(false);
     }
   }
 
@@ -292,41 +336,106 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-              {isTaker ? (
-                <a
-                  href={`/providers/${provider.id}/book`}
-                  className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
-                >
-                  Book provider
-                </a>
-              ) : (
-                <a
-                  href={`/signin?next=${encodeURIComponent(`/providers/${provider.id}/book`)}`}
-                  className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
-                >
-                  Sign in to book
-                </a>
+              {!isAdmin && (
+                isTaker ? (
+                  <a
+                    href={`/providers/${provider.id}/book`}
+                    className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
+                  >
+                    Book provider
+                  </a>
+                ) : (
+                  <a
+                    href={`/signin?next=${encodeURIComponent(`/providers/${provider.id}/book`)}`}
+                    className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
+                  >
+                    Sign in to book
+                  </a>
+                )
               )}
-              {chatBooking ? (
-                <a
-                  href={`/messages?bookingId=${encodeURIComponent(String(chatBooking.id))}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
-                >
-                  <MessageCircle size={16} aria-hidden="true" />
-                  Chat
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handleChatClick()}
-                  className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
-                >
-                  <MessageCircle size={16} aria-hidden="true" />
-                  Chat
-                </button>
+              {!isAdmin && (
+                chatBooking ? (
+                  <a
+                    href={`/messages?bookingId=${encodeURIComponent(String(chatBooking.id))}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
+                  >
+                    <MessageCircle size={16} aria-hidden="true" />
+                    Chat
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleChatClick()}
+                    className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
+                  >
+                    <MessageCircle size={16} aria-hidden="true" />
+                    Chat
+                  </button>
+                )
+              )}
+              {!isAdmin && isTaker && !reportSubmitted && (
+                <div className="relative" ref={menuRef}>
+                  <button
+                    type="button"
+                    aria-label="More actions"
+                    aria-haspopup="true"
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuOpen((o) => !o)}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200/80 bg-white/35 text-orange-800 transition hover:bg-orange-50/80"
+                  >
+                    <MoreVertical size={18} aria-hidden="true" />
+                  </button>
+                  {menuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-xl border border-red-100 bg-white shadow-lg"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setReportFormOpen(true);
+                          setMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                      >
+                        <Flag size={15} aria-hidden="true" />
+                        Report provider
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
+          {isTaker && reportFormOpen && !reportSubmitted && (
+            <form
+              onSubmit={handleProviderReportSubmit}
+              className="mt-5 max-w-xl rounded-xl border border-red-100 bg-red-50/60 p-4"
+            >
+              <label htmlFor="provider-report-reason" className="mb-1.5 block text-sm font-semibold text-slate-800">
+                Why are you reporting this provider?
+              </label>
+              <textarea
+                id="provider-report-reason"
+                required
+                minLength={10}
+                maxLength={2000}
+                rows={4}
+                value={reportReason}
+                onChange={(event) => setReportReason(event.target.value)}
+                placeholder="Describe the issue (at least 10 characters)."
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={reportSubmitting || reportReason.trim().length < 10}
+                className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {reportSubmitting ? 'Sending report...' : 'Send report'}
+              </button>
+            </form>
+          )}
         </section>
 
         <section className="p-5 sm:p-6">
@@ -441,15 +550,14 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                         />
                         <span
                           aria-hidden="true"
-                          className={`inline-flex rounded p-1 text-[42px] leading-none peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500 ${
-                            Number(reviewRating) >= rating
-                              ? 'text-amber-400'
-                              : 'text-amber-200 group-hover:text-amber-300'
-                          }`}
+                          className={`inline-flex rounded p-1 text-[42px] leading-none peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500 ${Number(reviewRating) >= rating
+                            ? 'text-amber-400'
+                            : 'text-amber-200 group-hover:text-amber-300'
+                            }`}
                         >
-                          <Star
+                          <StarIcon
                             size={38}
-                            aria-hidden="true"
+                            ariaHidden={true}
                             fill="currentColor"
                             className={Number(reviewRating) >= rating ? '' : 'text-amber-200'}
                           />
@@ -524,10 +632,10 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                       className="inline-flex items-center gap-0.5 text-amber-400"
                     >
                       {Array.from({ length: 5 }, (_, index) => (
-                        <Star
+                        <StarIcon
                           key={index}
                           size={16}
-                          aria-hidden="true"
+                          ariaHidden={true}
                           fill="currentColor"
                           className={index < review.rating ? '' : 'text-amber-200'}
                         />

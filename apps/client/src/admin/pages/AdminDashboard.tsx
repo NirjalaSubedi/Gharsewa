@@ -1,4 +1,4 @@
-import { Bell, X } from 'lucide-react';
+import { Bell, Flag, X } from 'lucide-react';
 import { toast, ToastContainer, type Id } from 'react-toastify';
 import { useEffect, useState, type FormEvent } from 'react';
 import AdminNavbar, { type AdminSection } from '../components/AdminNavbar.js';
@@ -38,6 +38,23 @@ type AdminCategory = {
   description: string | null;
   is_active: boolean;
   created_at: string;
+};
+
+type AdminProviderReport = {
+  id: number;
+  provider_id: number;
+  provider_name: string;
+  provider_is_blocked: boolean;
+  provider_is_deleted: boolean;
+  reporter_name: string;
+  reporter_email: string;
+  reason: string;
+  created_at: string;
+};
+
+type AdminProviderReportsResponse = {
+  reports: AdminProviderReport[];
+  total: number;
 };
 
 function isAdminUser(value: unknown): value is AdminUser {
@@ -94,6 +111,34 @@ function isAdminCategoriesResponse(value: unknown): value is { categories: Admin
     'categories' in value &&
     Array.isArray(value.categories) &&
     value.categories.every(isAdminCategory)
+  );
+}
+
+function isAdminProviderReport(value: unknown): value is AdminProviderReport {
+  if (typeof value !== 'object' || value === null) return false;
+  const report = value as Record<string, unknown>;
+  return (
+    typeof report.id === 'number' &&
+    typeof report.provider_id === 'number' &&
+    typeof report.provider_name === 'string' &&
+    typeof report.provider_is_blocked === 'boolean' &&
+    typeof report.provider_is_deleted === 'boolean' &&
+    typeof report.reporter_name === 'string' &&
+    typeof report.reporter_email === 'string' &&
+    typeof report.reason === 'string' &&
+    typeof report.created_at === 'string'
+  );
+}
+
+function isAdminProviderReportsResponse(value: unknown): value is AdminProviderReportsResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'reports' in value &&
+    'total' in value &&
+    Array.isArray(value.reports) &&
+    value.reports.every(isAdminProviderReport) &&
+    typeof value.total === 'number'
   );
 }
 
@@ -240,6 +285,9 @@ function CitizenshipPhoto({ imageUrl, label }: { imageUrl: string | null; label:
 export default function AdminDashboard() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [providerReports, setProviderReports] = useState<AdminProviderReport[]>([]);
+  const [totalProviderReports, setTotalProviderReports] = useState(0);
+  const [providerReportsError, setProviderReportsError] = useState('');
   const [totalUsers, setTotalUsers] = useState(0);
   const [totalTakers, setTotalTakers] = useState(0);
   const [totalProviders, setTotalProviders] = useState(0);
@@ -289,7 +337,8 @@ export default function AdminDashboard() {
           fetch(`${apiBaseUrl}/api/admin/users?page=1&limit=1`, { headers, signal: controller.signal }),
           fetch(`${apiBaseUrl}/api/admin/categories`, { headers, signal: controller.signal })
         ]);
-        const [takersPayload, providersPayload, allUsersPayload, categoriesPayload]: [unknown, unknown, unknown, unknown] =
+        const [takersPayload, providersPayload, allUsersPayload, categoriesPayload]:
+          [unknown, unknown, unknown, unknown] =
           await Promise.all([
           takersResponse.json(),
           providersResponse.json(),
@@ -320,12 +369,36 @@ export default function AdminDashboard() {
         if (!isAdminCategoriesResponse(categoriesPayload)) {
           throw new Error('Invalid categories response from the server');
         }
-
         setUsers([...takersPayload.users, ...providersPayload.users]);
         setTotalTakers(takersPayload.pagination.total);
         setTotalProviders(providersPayload.pagination.total);
         setTotalUsers(allUsersPayload.pagination.total);
         setCategories(categoriesPayload.categories);
+
+        try {
+          const reportsResponse = await fetch(`${apiBaseUrl}/api/admin/provider-reports`, {
+            headers,
+            signal: controller.signal
+          });
+          const reportsPayload: unknown = await reportsResponse.json();
+          if (!reportsResponse.ok) {
+            throw new Error(
+              getApiError(reportsPayload, `Unable to load provider reports (HTTP ${reportsResponse.status})`)
+            );
+          }
+          if (!isAdminProviderReportsResponse(reportsPayload)) {
+            throw new Error('Invalid provider reports response from the server');
+          }
+          setProviderReports(reportsPayload.reports);
+          setTotalProviderReports(reportsPayload.total);
+          setProviderReportsError('');
+        } catch (reportsError) {
+          if (!controller.signal.aborted) {
+            setProviderReportsError(
+              reportsError instanceof Error ? reportsError.message : 'Unable to load provider reports.'
+            );
+          }
+        }
       } catch (loadError) {
         if (!controller.signal.aborted) {
           toast.error(loadError instanceof Error ? loadError.message : 'Unable to load admin dashboard');
@@ -338,6 +411,51 @@ export default function AdminDashboard() {
     void loadDashboard();
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (loading || activeSection !== 'overview') return;
+    const token = localStorage.getItem('gharsewaToken');
+    if (!token) return;
+
+    const controller = new AbortController();
+    const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
+    let requestInFlight = false;
+
+    async function refreshProviderReports() {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const response = await fetch(`${apiBaseUrl}/api/admin/provider-reports`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal
+        });
+        const payload: unknown = await response.json();
+        if (!response.ok) {
+          throw new Error(getApiError(payload, `Unable to refresh provider reports (HTTP ${response.status})`));
+        }
+        if (!isAdminProviderReportsResponse(payload)) {
+          throw new Error('Invalid provider reports response from the server');
+        }
+        setProviderReports(payload.reports);
+        setTotalProviderReports(payload.total);
+        setProviderReportsError('');
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setProviderReportsError(
+            failure instanceof Error ? failure.message : 'Unable to refresh provider reports.'
+          );
+        }
+      } finally {
+        requestInFlight = false;
+      }
+    }
+
+    const intervalId = window.setInterval(() => void refreshProviderReports(), 10000);
+    return () => {
+      controller.abort();
+      window.clearInterval(intervalId);
+    };
+  }, [activeSection, loading]);
 
   async function setProviderVerification(userId: number, status: 'approved' | 'rejected') {
     const rejectionReason =
@@ -513,6 +631,13 @@ export default function AdminDashboard() {
       setUsers((currentUsers) =>
         currentUsers.map((user) => (user.id === userId ? { ...user, is_blocked: blocked } : user))
       );
+      setProviderReports((currentReports) =>
+        currentReports.map((report) =>
+          report.provider_id === userId
+            ? { ...report, provider_is_blocked: blocked }
+            : report
+        )
+      );
       toast.success(blocked ? 'Provider account blocked.' : 'Provider account unblocked.');
     } catch (blockError) {
       toast.error(blockError instanceof Error ? blockError.message : 'Unable to update provider access');
@@ -610,28 +735,106 @@ export default function AdminDashboard() {
       <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           {activeSection === 'overview' && (
-            <section className="mb-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-sm font-medium text-slate-500">Registered accounts</p>
-                <p className="mt-2 text-3xl font-bold">{loading ? '—' : totalUsers}</p>
-              </div>
-              {!loading && pendingProviders.length > 0 && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="inline-flex w-fit items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900"
-                >
-                  <Bell size={16} aria-hidden="true" />
-                  <div>
-                    <p className="text-sm font-semibold">Pending provider reviews</p>
-                    <p className="text-xs text-amber-700">Needs your attention</p>
+            <>
+              <section className="mb-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <p className="text-sm font-medium text-slate-500">Registered accounts</p>
+                  <p className="mt-2 text-3xl font-bold">{loading ? '—' : totalUsers}</p>
+                </div>
+                {!loading && pendingProviders.length > 0 && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="inline-flex w-fit items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900"
+                  >
+                    <Bell size={16} aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-semibold">Pending provider reviews</p>
+                      <p className="text-xs text-amber-700">Needs your attention</p>
+                    </div>
+                    <span className="rounded-full bg-amber-200 px-2.5 py-1 text-sm font-bold text-amber-900">
+                      {pendingProviders.length}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-amber-200 px-2.5 py-1 text-sm font-bold text-amber-900">
-                    {pendingProviders.length}
+                )}
+              </section>
+              <section aria-label="Provider reports" className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+                      <Flag size={19} aria-hidden="true" className="text-red-600" />
+                      Reported providers
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-600">Recent reports submitted by customers.</p>
+                  </div>
+                  <span className="rounded-full bg-red-50 px-3 py-1 text-sm font-bold text-red-700">
+                    {totalProviderReports} total
                   </span>
                 </div>
-              )}
-            </section>
+                {providerReportsError && (
+                  <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    {providerReportsError}
+                  </p>
+                )}
+                {loading ? (
+                  <p role="status" className="mt-4 text-sm text-slate-500">Loading reports...</p>
+                ) : providerReports.length === 0 ? (
+                  <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
+                    No provider reports have been submitted.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-slate-100">
+                    {providerReports.slice(0, 10).map((report) => (
+                      <li key={report.id} className="py-4 first:pt-0 last:pb-0">
+                        <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                          <p className="font-semibold text-slate-900">
+                            {report.provider_name}
+                            <span className="ml-2 text-xs font-normal text-slate-500">
+                              Provider #{report.provider_id}
+                            </span>
+                          </p>
+                          <time dateTime={report.created_at} className="text-xs text-slate-500">
+                            {new Date(report.created_at).toLocaleString()}
+                          </time>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Reported by {report.reporter_name} ({report.reporter_email})
+                        </p>
+                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{report.reason}</p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <a
+                            href={`/providers/${report.provider_id}`}
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            View profile
+                          </a>
+                          {!report.provider_is_deleted && (
+                            <button
+                              type="button"
+                              disabled={busyAccountId === report.provider_id}
+                              onClick={() =>
+                                void setProviderBlocked(report.provider_id, !report.provider_is_blocked)
+                              }
+                              className={`rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 ${
+                                report.provider_is_blocked
+                                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                                  : 'bg-amber-600 hover:bg-amber-700'
+                              }`}
+                            >
+                              {busyAccountId === report.provider_id
+                                ? 'Updating...'
+                                : report.provider_is_blocked
+                                  ? 'Unblock provider'
+                                  : 'Block provider'}
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
           )}
 
           {activeSection === 'categories' && (

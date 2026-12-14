@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import StarIcon from '../components/StarIcon.js';
 import ProviderAvatar from './ProviderAvatar.js';
 import type { ProviderReviewSummary } from './types.js';
 
@@ -11,7 +11,7 @@ export default function ProviderReviews({ summary }: { summary: ProviderReviewSu
           <p className="mt-1 text-sm text-slate-500">Feedback from your customers</p>
         </div>
         <div className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-amber-800">
-          <Star size={20} fill="currentColor" aria-hidden="true" className="text-amber-400" />
+          <StarIcon size={20} fill="currentColor" ariaHidden={true} className="text-amber-400" />
           <span className="text-xl font-bold">{summary.average_rating.toFixed(1)}</span>
           <span className="text-xs">{summary.total_reviews} reviews</span>
         </div>
@@ -41,10 +41,10 @@ export default function ProviderReviews({ summary }: { summary: ProviderReviewSu
                 aria-label={`${review.rating} out of 5 stars`}
               >
                 {Array.from({ length: 5 }, (_, index) => (
-                  <Star
+                  <StarIcon
                     key={index}
                     size={16}
-                    aria-hidden="true"
+                    ariaHidden={true}
                     fill="currentColor"
                     className={index < review.rating ? '' : 'text-amber-200'}
                   />

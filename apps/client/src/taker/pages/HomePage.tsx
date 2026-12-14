@@ -8,9 +8,9 @@ import {
   MapPin,
   MessageCircle,
   Music2,
-  Search,
-  Star
+  Search
 } from 'lucide-react';
+import StarIcon from '../../components/StarIcon.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation.js';
@@ -214,7 +214,7 @@ export default function HomePage() {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="inline-flex items-center gap-1 text-slate-700">
-            <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-400" />
+            <StarIcon size={14} ariaHidden={true} className="fill-amber-400 text-amber-400" />
             {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
             {provider.total_reviews === 1 ? 'review' : 'reviews'})
           </span>
@@ -321,15 +321,13 @@ export default function HomePage() {
                   <MapPin size={18} aria-hidden="true" />
                   Near Me
                   <span
-                    className={`relative h-5 w-9 rounded-full transition ${
-                      nearMe ? 'bg-orange-600' : 'bg-slate-300'
-                    }`}
+                    className={`relative h-5 w-9 rounded-full transition ${nearMe ? 'bg-orange-600' : 'bg-slate-300'
+                      }`}
                     aria-hidden="true"
                   >
                     <span
-                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${
-                        nearMe ? 'left-[18px]' : 'left-0.5'
-                      }`}
+                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${nearMe ? 'left-[18px]' : 'left-0.5'
+                        }`}
                     />
                   </span>
                 </button>
@@ -443,7 +441,7 @@ export default function HomePage() {
                             </div>
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                               <span className="inline-flex items-center gap-1">
-                                <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-400" />
+                                <StarIcon size={14} ariaHidden={true} className="fill-amber-400 text-amber-400" />
                                 {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
                                 {provider.total_reviews === 1 ? 'review' : 'reviews'})
                               </span>
@@ -569,9 +567,9 @@ export default function HomePage() {
                     </div>
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                       <span className="inline-flex items-center gap-1">
-                        <Star
+                        <StarIcon
                           size={14}
-                          aria-hidden="true"
+                          ariaHidden={true}
                           className="fill-amber-400 text-amber-400"
                         />
                         {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
@@ -738,59 +736,59 @@ export default function HomePage() {
                         {estimate.providers.some(
                           (provider) => provider.service_zone === 'local'
                         ) && (
-                          <div>
-                            <h4 className="text-sm font-bold text-emerald-800">
-                              Within 5 km · Best local match
-                            </h4>
-                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.providers
-                                .filter((provider) => provider.service_zone === 'local')
-                                .map(renderMatchedProvider)}
+                            <div>
+                              <h4 className="text-sm font-bold text-emerald-800">
+                                Within 5 km · Best local match
+                              </h4>
+                              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                                {estimate.providers
+                                  .filter((provider) => provider.service_zone === 'local')
+                                  .map(renderMatchedProvider)}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
                         {estimate.providers.some(
                           (provider) => provider.service_zone === 'extended'
                         ) && (
-                          <div>
-                            <h4 className="text-sm font-bold text-orange-800">
-                              Beyond 5 km · Distance-adjusted rate
-                            </h4>
-                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.providers
-                                .filter((provider) => provider.service_zone === 'extended')
-                                .map(renderMatchedProvider)}
+                            <div>
+                              <h4 className="text-sm font-bold text-orange-800">
+                                Beyond 5 km · Distance-adjusted rate
+                              </h4>
+                              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                                {estimate.providers
+                                  .filter((provider) => provider.service_zone === 'extended')
+                                  .map(renderMatchedProvider)}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
                         {estimate.providers.some(
                           (provider) => provider.service_zone === 'location_match'
                         ) && (
-                          <div>
-                            <h4 className="text-sm font-bold text-slate-700">
-                              Providers in your selected area
-                            </h4>
-                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.providers
-                                .filter((provider) => provider.service_zone === 'location_match')
-                                .map(renderMatchedProvider)}
+                            <div>
+                              <h4 className="text-sm font-bold text-slate-700">
+                                Providers in your selected area
+                              </h4>
+                              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                                {estimate.providers
+                                  .filter((provider) => provider.service_zone === 'location_match')
+                                  .map(renderMatchedProvider)}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
                         {estimate.providers.some(
                           (provider) => provider.service_zone === 'unknown'
                         ) && (
-                          <div>
-                            <h4 className="text-sm font-bold text-slate-700">
-                              Providers · distance unavailable
-                            </h4>
-                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                              {estimate.providers
-                                .filter((provider) => provider.service_zone === 'unknown')
-                                .map(renderMatchedProvider)}
+                            <div>
+                              <h4 className="text-sm font-bold text-slate-700">
+                                Providers · distance unavailable
+                              </h4>
+                              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                                {estimate.providers
+                                  .filter((provider) => provider.service_zone === 'unknown')
+                                  .map(renderMatchedProvider)}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
                       </div>
                     )}
                   </section>

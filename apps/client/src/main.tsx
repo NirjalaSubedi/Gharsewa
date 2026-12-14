@@ -121,9 +121,19 @@ function App() {
   }
 
   if (providerDetailMatch) {
+    const isAdmin = getStoredRole() === 'admin';
     return (
       <div className="min-h-screen">
-        <NavigationBar />
+        {isAdmin ? (
+          <a
+            href="/admin"
+            className="block border-b border-slate-200 bg-white px-4 py-4 text-sm font-semibold text-orange-700 hover:text-orange-800"
+          >
+            Back to admin dashboard
+          </a>
+        ) : (
+          <NavigationBar />
+        )}
         <ProviderDetailPage providerId={Number(providerDetailMatch[1])} />
       </div>
     );
