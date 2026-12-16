@@ -406,10 +406,12 @@ export default function HomePage() {
               alt="Professional home services"
               className="h-full w-full object-cover"
             />
-            {/* Mobile: top edge blends into the text column above */}
-            <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#FFFBF7] via-[#FFFBF7]/60 to-transparent lg:hidden pointer-events-none" />
-            {/* Desktop: left edge blends into the text column beside */}
-            <div className="absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#FFF5ED] via-[#FFF5ED]/60 to-transparent hidden lg:block pointer-events-none" />
+            {/* Mobile: top edge blur + fade */}
+            <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#FFFBF7] to-transparent lg:hidden pointer-events-none" />
+            <div className="absolute inset-x-0 top-0 h-16 backdrop-blur-[4px] lg:hidden pointer-events-none" />
+            {/* Desktop: left edge blur + fade */}
+            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#FFFBF7] to-transparent hidden lg:block pointer-events-none" />
+            <div className="absolute inset-y-0 left-0 w-16 backdrop-blur-[4px] hidden lg:block pointer-events-none" />
           </div>
         </div>
       </section>
@@ -497,11 +499,14 @@ export default function HomePage() {
                           {provider.location || cityDisplay}
                         </span>
                       </div>
-                      <p className="mt-2 text-sm font-bold text-slate-900">
-                        {provider.service_price_npr === null
-                          ? 'From Rs. 500'
-                          : `From Rs. ${nprFormatter.format(provider.service_price_npr)}`}
-                      </p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <p className="text-sm font-bold text-slate-900">
+                          From Rs. {provider.service_price_npr === null
+                            ? '500'
+                            : nprFormatter.format(provider.service_price_npr)}
+                        </p>
+                        {renderFavoriteButton(provider.id, provider.name)}
+                      </div>
                       <div className="mt-3 flex gap-2">
                         <a
                           href={`/providers/${provider.id}`}
@@ -509,9 +514,6 @@ export default function HomePage() {
                         >
                           View Profile
                         </a>
-                      </div>
-                      <div className="absolute right-3 top-3">
-                        {renderFavoriteButton(provider.id, provider.name)}
                       </div>
                     </article>
                   ))}
@@ -573,10 +575,7 @@ export default function HomePage() {
                   </div>
 
                   <div className="mt-3">
-                    <div className="flex items-center justify-between gap-1">
-                      <h3 className="truncate font-bold text-slate-900 text-base">{provider.name}</h3>
-                      <CheckCircle2 size={15} className="text-blue-500 shrink-0" />
-                    </div>
+                    <h3 className="truncate font-bold text-slate-900 text-base">{provider.name}</h3>
                     <p className="text-xs font-semibold text-slate-500 mt-0.5">{provider.category_name}</p>
 
                     <div className="mt-2 flex items-center gap-1 text-xs font-bold text-slate-800">
@@ -595,9 +594,12 @@ export default function HomePage() {
                       )}
                     </p>
 
-                    <p className="mt-2 text-sm font-bold text-slate-900">
-                      From Rs. {provider.service_price_npr ? nprFormatter.format(provider.service_price_npr) : '500'}
-                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-slate-900">
+                        From Rs. {provider.service_price_npr ? nprFormatter.format(provider.service_price_npr) : '500'}
+                      </p>
+                      {renderFavoriteButton(provider.id, provider.name)}
+                    </div>
                   </div>
                 </div>
 
@@ -616,10 +618,10 @@ export default function HomePage() {
             {/* Default mock/fallback cards if less than 4 live providers */}
             {nearbyProviders.length < 4 &&
               [
-                { id: 101, name: 'Rajan Rai', category: 'Plumber', rating: 4.8, reviews: 120, location: 'Itahari, 2 km', price: 'From Rs. 500' },
-                { id: 102, name: 'Sujan Karki', category: 'Electrician', rating: 4.7, reviews: 98, location: 'Itahari, 1.5 km', price: 'From Rs. 400' },
-                { id: 103, name: 'Dipesh Lama', category: 'Carpenter', rating: 4.9, reviews: 76, location: 'Itahari, 3 km', price: 'From Rs. 600' },
-                { id: 104, name: 'Maya Gurung', category: 'Cleaner', rating: 4.8, reviews: 65, location: 'Itahari, 1 km', price: 'From Rs. 300' }
+                { id: 101, name: 'Rajan Rai', category: 'Plumber', rating: 4.8, reviews: 120, location: 'Itahari, 2 km', price: 'Estimated Price Rs. 500' },
+                { id: 102, name: 'Sujan Karki', category: 'Electrician', rating: 4.7, reviews: 98, location: 'Itahari, 1.5 km', price: 'Estimated Price Rs. 400' },
+                { id: 103, name: 'Dipesh Lama', category: 'Carpenter', rating: 4.9, reviews: 76, location: 'Itahari, 3 km', price: 'Estimated Price Rs. 600' },
+                { id: 104, name: 'Maya Gurung', category: 'Cleaner', rating: 4.8, reviews: 65, location: 'Itahari, 1 km', price: 'Estimated Price Rs. 300' }
               ].slice(0, 4 - nearbyProviders.length).map((fallback) => (
                 <article
                   key={fallback.id}
@@ -636,7 +638,13 @@ export default function HomePage() {
                     <div className="mt-3">
                       <div className="flex items-center justify-between gap-1">
                         <h3 className="truncate font-bold text-slate-900 text-base">{fallback.name}</h3>
-                        <CheckCircle2 size={15} className="text-blue-500 shrink-0" />
+                        <FavoriteProviderButton
+                          providerId={fallback.id}
+                          providerName={fallback.name}
+                          isFavorite={false}
+                          disabled
+                          onToggle={() => { }}
+                        />
                       </div>
                       <p className="text-xs font-semibold text-slate-500 mt-0.5">{fallback.category}</p>
                       <div className="mt-2 flex items-center gap-1 text-xs font-bold text-slate-800">

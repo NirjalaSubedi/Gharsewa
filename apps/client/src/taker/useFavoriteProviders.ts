@@ -74,9 +74,11 @@ export function useFavoriteProviders() {
           nextIds.delete(providerId);
           return nextIds;
         });
+        toast.success('Removed from favorites.');
       } else {
         await addFavoriteProvider(token, providerId);
         setFavoriteIds((currentIds) => new Set(currentIds).add(providerId));
+        toast.success('Added to favorites.');
       }
     } catch (failure) {
       const message =

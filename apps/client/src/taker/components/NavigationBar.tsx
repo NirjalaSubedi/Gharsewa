@@ -174,6 +174,24 @@ export default function NavigationBar() {
     window.location.replace('/signin');
   }
 
+  const NAV_ACTIVE_CLASS =
+    'bg-orange-600 text-white shadow-sm';
+  const NAV_IDLE_CLASS =
+    'text-slate-700 hover:bg-orange-100 hover:text-orange-700';
+
+  function isNavActive(href: string): boolean {
+    const { pathname, hash } = window.location;
+    const [pathPart, hashPart] = href.split('#');
+    if (hashPart) {
+      // Anchor links (e.g. /#how-it-works) are only "active" when the page
+      // matches AND the matching hash is present in the URL.
+      return pathname === (pathPart || '/') && hash === `#${hashPart}`;
+    }
+    return pathname === pathPart;
+  }
+
+  const servicesActive = isNavActive('/services');
+
   function startProfileEdit() {
     if (!profile) return;
     setProfileName(profile.name ?? '');
@@ -377,9 +395,9 @@ export default function NavigationBar() {
           <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             <a
               href="/"
-              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${window.location.pathname === '/'
-                ? 'bg-orange-600 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-orange-100 hover:text-orange-700'
+              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/')
+                ? NAV_ACTIVE_CLASS
+                : NAV_IDLE_CLASS
                 }`}
             >
               Home
@@ -389,7 +407,7 @@ export default function NavigationBar() {
                 type="button"
                 aria-expanded={servicesMenuOpen}
                 onClick={() => setServicesMenuOpen((open) => !open)}
-                className="flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className={`flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${servicesActive ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
               >
                 Explore Services
                 <ChevronDown
@@ -425,19 +443,19 @@ export default function NavigationBar() {
             </div>
             <a
               href="/services"
-              className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${servicesActive ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
               Find Professionals
             </a>
             <a
               href="/#how-it-works"
-              className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#how-it-works') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
               How It Works
             </a>
             <a
               href="/#about"
-              className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#about') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
               About
             </a>
@@ -462,35 +480,35 @@ export default function NavigationBar() {
                 <a
                   href="/"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                  className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-orange-50 hover:text-orange-700 ${isNavActive('/') ? 'bg-orange-100 text-orange-700' : 'text-slate-700'}`}
                 >
                   Home
                 </a>
                 <a
                   href="/services"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                  className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-orange-50 hover:text-orange-700 ${servicesActive ? 'bg-orange-100 text-orange-700' : 'text-slate-700'}`}
                 >
                   Explore Services
                 </a>
                 <a
                   href="/services"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                  className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-orange-50 hover:text-orange-700 ${servicesActive ? 'bg-orange-100 text-orange-700' : 'text-slate-700'}`}
                 >
                   Find Professionals
                 </a>
                 <a
                   href="/#how-it-works"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                  className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-orange-50 hover:text-orange-700 ${isNavActive('/#how-it-works') ? 'bg-orange-100 text-orange-700' : 'text-slate-700'}`}
                 >
                   How It Works
                 </a>
                 <a
                   href="/#about"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                  className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-orange-50 hover:text-orange-700 ${isNavActive('/#about') ? 'bg-orange-100 text-orange-700' : 'text-slate-700'}`}
                 >
                   About
                 </a>
