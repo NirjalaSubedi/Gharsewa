@@ -433,8 +433,9 @@ export default function HomePage() {
                       void runProviderSearch(cat.name, nearMe);
                     }
                   }}
-                  className="flex items-center justify-center rounded-2xl bg-orange-50/50 px-4 py-3 text-center transition hover:-translate-y-0.5 hover:bg-orange-100/60 hover:shadow-sm"
+                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-orange-50/50 px-4 py-3 text-center transition hover:-translate-y-0.5 hover:bg-orange-100/60 hover:shadow-sm"
                 >
+                  {cat.name === 'More Services' && <Grid size={16} aria-hidden="true" className="text-orange-600" />}
                   <span className="text-sm font-bold leading-tight text-orange-700">{cat.name}</span>
                 </button>
               );
@@ -474,45 +475,69 @@ export default function HomePage() {
                 <p className="mt-2 text-sm text-slate-600">
                   Showing {providers.length} provider{providers.length === 1 ? '' : 's'}.
                 </p>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
                   {providers.map((provider) => (
-                    <article key={provider.id} className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md">
-                      <div className="flex items-center gap-3">
-                        <ProviderAvatar
-                          name={provider.name}
-                          photoUrl={resolveImageUrl(provider.profile_pic)}
-                          className="h-12 w-12 shrink-0 text-sm"
-                        />
-                        <div className="min-w-0">
-                          <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
-                          <p className="truncate text-xs font-semibold text-orange-600">
-                            {provider.category_name}
+                    <article
+                      key={provider.id}
+                      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                    >
+                      <div>
+                        <div className="relative h-44 w-full overflow-hidden rounded-xl bg-slate-100 flex items-center justify-center">
+                          {provider.profile_pic ? (
+                            <img
+                              src={resolveImageUrl(provider.profile_pic) || ''}
+                              alt={provider.name}
+                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <ProviderAvatar
+                              name={provider.name}
+                              photoUrl={null}
+                              className="h-20 w-20 text-2xl"
+                            />
+                          )}
+                          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                            <BadgeCheck size={12} />
+                            Verified
+                          </span>
+                        </div>
+
+                        <div className="mt-3">
+                          <h3 className="truncate font-bold text-slate-900 text-base">{provider.name}</h3>
+                          <p className="text-xs font-semibold text-slate-500 mt-0.5">{provider.category_name}</p>
+
+                          <div className="mt-2 flex items-center gap-1 text-xs font-bold text-slate-800">
+                            <StarIcon size={14} ariaHidden={true} className="fill-amber-400 text-amber-400" />
+                            <span>{provider.average_rating.toFixed(1)}</span>
+                            <span className="font-normal text-slate-500">
+                              ({provider.total_reviews} {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                            </span>
+                          </div>
+
+                          <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                            <MapPin size={12} className="text-slate-400 shrink-0" />
+                            <span className="truncate">{provider.location || cityDisplay}</span>
+                            {provider.distance_km !== null && (
+                              <span>, {provider.distance_km.toFixed(1)} km</span>
+                            )}
                           </p>
+
+                          <div className="mt-2 flex items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-slate-900">
+                              From Rs. {provider.service_price_npr ? nprFormatter.format(provider.service_price_npr) : '500'}
+                            </p>
+                            {renderFavoriteButton(provider.id, provider.name)}
+                          </div>
                         </div>
                       </div>
-                      <div className="mt-3 flex items-center justify-between text-xs text-slate-600">
-                        <span className="inline-flex items-center gap-1 font-bold text-slate-800">
-                          <StarIcon size={13} ariaHidden={true} className="fill-amber-400 text-amber-400" />
-                          {provider.average_rating.toFixed(1)} ({provider.total_reviews})
-                        </span>
-                        <span className="truncate text-slate-500">
-                          {provider.location || cityDisplay}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-slate-900">
-                          From Rs. {provider.service_price_npr === null
-                            ? '500'
-                            : nprFormatter.format(provider.service_price_npr)}
-                        </p>
-                        {renderFavoriteButton(provider.id, provider.name)}
-                      </div>
-                      <div className="mt-3 flex gap-2">
+
+                      <div className="mt-3 pt-2">
                         <a
                           href={`/providers/${provider.id}`}
-                          className="flex-1 rounded-lg border border-orange-200 py-1.5 text-center text-xs font-bold text-orange-600 transition hover:bg-orange-50"
+                          className="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-orange-200 px-3 py-1.5 text-xs font-bold text-orange-600 transition hover:bg-orange-600 hover:text-white"
                         >
                           View Profile
+                          <ArrowRight size={13} />
                         </a>
                       </div>
                     </article>
@@ -529,8 +554,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl">
           <div className="flex items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-                <span className="inline-block h-5 w-1.5 rounded-full bg-orange-600" />
+              <h2 className="text-2xl font-extrabold text-slate-900">
                 Popular Professionals in {cityDisplay}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
@@ -702,7 +726,7 @@ export default function HomePage() {
 
       {/* AI Price Estimate Section */}
       <section id="ai-estimate" className="bg-white py-12 px-4 sm:px-6 lg:px-12 border-t border-slate-100">
-        <div className="mx-auto max-w-4xl rounded-3xl border border-orange-100 bg-gradient-to-br from-orange-50/50 to-white p-6 shadow-sm sm:p-8">
+        <div className="mx-auto max-w-4xl rounded-3xl border border-orange-100 bg-transparent p-6 shadow-sm sm:p-8">
           <div>
             <h2 id="estimate-title" className="text-xl font-bold text-slate-950 sm:text-2xl">
               Get an indicative estimate
@@ -799,34 +823,39 @@ export default function HomePage() {
       {/* How It Works Section */}
       <section id="how-it-works" className="scroll-mt-20 bg-orange-50/40 py-12 px-4 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-            <span className="inline-block h-5 w-1.5 rounded-full bg-orange-600" />
+          <h2 className="text-center text-2xl font-extrabold text-slate-900">
             How It Works
           </h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
-                <Search size={20} />
-              </span>
-              <h3 className="mt-3 text-base font-bold text-slate-900">1. Search</h3>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
+              <div className="flex justify-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                  <Search size={20} />
+                </span>
+              </div>
+              <h3 className="mt-3 text-base font-bold text-slate-900">Search</h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-600">
                 Explore services or search for the professionals you need near you.
               </p>
             </article>
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
-                <BadgeCheck size={20} />
-              </span>
-              <h3 className="mt-3 text-base font-bold text-slate-900">2. Compare & Book</h3>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
+              <div className="flex justify-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                  <BadgeCheck size={20} />
+                </span>
+              </div>
+              <h3 className="mt-3 text-base font-bold text-slate-900">Compare & Book</h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-600">
                 Check ratings, prices, and availability, then book a verified professional in a few clicks.
               </p>
             </article>
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
-                <ThumbsUp size={20} />
-              </span>
-              <h3 className="mt-3 text-base font-bold text-slate-900">3. Done</h3>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
+              <div className="flex justify-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                  <ThumbsUp size={20} />
+                </span>
+              </div>
+              <h3 className="mt-3 text-base font-bold text-slate-900">Done</h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-600">
                 Track your bookings, chat with your professional, and rate the service after the work is complete.
               </p>

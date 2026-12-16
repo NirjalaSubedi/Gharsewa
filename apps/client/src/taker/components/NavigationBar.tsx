@@ -401,7 +401,6 @@ export default function NavigationBar() {
                 </span>
               </span>
             </a>
-            {renderLocationSelector()}
           </div>
 
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
@@ -454,12 +453,6 @@ export default function NavigationBar() {
               )}
             </div>
             <a
-              href="/services"
-              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${servicesActive ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
-            >
-              Find Professionals
-            </a>
-            <a
               href="/#how-it-works"
               className={`hidden lg:inline-block rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#how-it-works') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
@@ -504,13 +497,6 @@ export default function NavigationBar() {
                   Explore Services
                 </a>
                 <a
-                  href="/services"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-orange-50 hover:text-orange-700 ${servicesActive ? 'bg-orange-100 text-orange-700' : 'text-slate-700'}`}
-                >
-                  Find Professionals
-                </a>
-                <a
                   href="/#how-it-works"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-orange-50 hover:text-orange-700 ${isNavActive('/#how-it-works') ? 'bg-orange-100 text-orange-700' : 'text-slate-700'}`}
@@ -539,6 +525,7 @@ export default function NavigationBar() {
             )}
             {profile && (
               <>
+                {renderLocationSelector()}
                 <NotificationBell role="taker" />
                 <div
                   ref={profileMenuRef}

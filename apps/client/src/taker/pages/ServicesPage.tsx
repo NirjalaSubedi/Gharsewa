@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BadgeCheck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, MapPin } from 'lucide-react';
 import StarIcon from '../../components/StarIcon.js';
 import ProviderAvatar from '../../providers/ProviderAvatar.js';
 import { resolveImageUrl } from '../../providers/api.js';
@@ -233,65 +233,79 @@ export default function ServicesPage() {
             )}
 
             {providers.length > 0 && (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
                 {providers.map((provider) => (
-                  <article key={provider.id} className="relative">
-                    <a
-                      href={`/providers/${provider.id}`}
-                      className="group block rounded-2xl border border-slate-200 bg-white p-5 pr-16 shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <ProviderAvatar
-                          name={provider.name}
-                          photoUrl={resolveImageUrl(provider.profile_pic)}
-                          className="h-14 w-14 shrink-0 text-base"
-                        />
-                        <div className="min-w-0">
-                          <h3 className="truncate font-bold text-slate-900">{provider.name}</h3>
-                          <p className="truncate text-sm text-slate-600">{provider.category_name}</p>
-                          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
-                            <BadgeCheck size={14} aria-hidden="true" />
-                            Verified
+                  <article
+                    key={provider.id}
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                  >
+                    <div>
+                      <div className="relative h-44 w-full overflow-hidden rounded-xl bg-slate-100 flex items-center justify-center">
+                        {provider.profile_pic ? (
+                          <img
+                            src={resolveImageUrl(provider.profile_pic) || ''}
+                            alt={provider.name}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <ProviderAvatar
+                            name={provider.name}
+                            photoUrl={null}
+                            className="h-20 w-20 text-2xl"
+                          />
+                        )}
+                        <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                          <BadgeCheck size={12} />
+                          Verified
+                        </span>
+                      </div>
+
+                      <div className="mt-3">
+                        <h3 className="truncate font-bold text-slate-900 text-base">{provider.name}</h3>
+                        <p className="text-xs font-semibold text-slate-500 mt-0.5">{provider.category_name}</p>
+
+                        <div className="mt-2 flex items-center gap-1 text-xs font-bold text-slate-800">
+                          <StarIcon size={14} ariaHidden={true} className="fill-amber-400 text-amber-400" />
+                          <span>{provider.average_rating.toFixed(1)}</span>
+                          <span className="font-normal text-slate-500">
+                            ({provider.total_reviews} {provider.total_reviews === 1 ? 'review' : 'reviews'})
                           </span>
                         </div>
-                      </div>
-                      <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                          <StarIcon
-                            size={15}
-                            ariaHidden={true}
-                            className="fill-amber-400 text-amber-400"
+
+                        <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                          <MapPin size={12} className="text-slate-400 shrink-0" />
+                          <span className="truncate">{provider.location || 'Itahari'}</span>
+                          {provider.distance_km !== null && (
+                            <span>, {provider.distance_km.toFixed(1)} km</span>
+                          )}
+                        </p>
+
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <p className="text-sm font-bold text-slate-900">
+                            From Rs. {provider.service_price_npr ? nprFormatter.format(provider.service_price_npr) : '500'}
+                          </p>
+                          <FavoriteProviderButton
+                            providerId={provider.id}
+                            providerName={provider.name}
+                            isFavorite={favorites.favoriteIds.has(provider.id)}
+                            disabled={
+                              favorites.savingProviderIds.has(provider.id) ||
+                              (Boolean(favorites.token) && favorites.loading)
+                            }
+                            onToggle={(providerId) => void favorites.toggleFavorite(providerId)}
                           />
-                          {provider.average_rating.toFixed(1)}
-                          <span className="font-normal text-slate-500">
-                            ({provider.total_reviews}{' '}
-                            {provider.total_reviews === 1 ? 'review' : 'reviews'})
-                          </span>
-                        </span>
-                        <span className="truncate text-sm text-slate-500">
-                          {provider.location || 'Location not listed'}
-                        </span>
+                        </div>
                       </div>
-                      <p className="mt-3 text-sm font-semibold text-slate-800">
-                        {provider.service_price_npr === null
-                          ? 'Price not set'
-                          : `Rs ${nprFormatter.format(provider.service_price_npr)} per job`}
-                      </p>
-                      <p className="mt-4 text-sm font-semibold text-orange-700 group-hover:text-orange-900">
-                        View provider profile
-                      </p>
-                    </a>
-                    <div className="absolute right-4 top-4">
-                      <FavoriteProviderButton
-                        providerId={provider.id}
-                        providerName={provider.name}
-                        isFavorite={favorites.favoriteIds.has(provider.id)}
-                        disabled={
-                          favorites.savingProviderIds.has(provider.id) ||
-                          (Boolean(favorites.token) && favorites.loading)
-                        }
-                        onToggle={(providerId) => void favorites.toggleFavorite(providerId)}
-                      />
+                    </div>
+
+                    <div className="mt-3 pt-2">
+                      <a
+                        href={`/providers/${provider.id}`}
+                        className="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-orange-200 px-3 py-1.5 text-xs font-bold text-orange-600 transition hover:bg-orange-600 hover:text-white"
+                      >
+                        View Profile
+                        <ArrowRight size={13} />
+                      </a>
                     </div>
                   </article>
                 ))}
