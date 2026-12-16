@@ -488,21 +488,22 @@ export default function HomePage() {
           </div>
           <section
             aria-labelledby="nearby-providers-title"
-            className="mx-auto mt-8 max-w-5xl text-left"
+            className="mx-auto mt-10 max-w-5xl text-left"
           >
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 id="nearby-providers-title" className="text-xl font-bold text-slate-900">
+                <h2 id="nearby-providers-title" className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
                   Meet local people
+                  <span className="inline-block h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-slate-500">
                   Nearby verified professionals, sorted by distance
                   {currentLocation.city ? ` near ${currentLocation.city}` : ''}.
                 </p>
               </div>
               <a
                 href="/services"
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-orange-800 transition hover:bg-orange-50"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition hover:from-orange-600 hover:to-amber-600 hover:shadow-lg hover:shadow-orange-200"
               >
                 View all
                 <ArrowRight size={16} aria-hidden="true" />
@@ -545,45 +546,59 @@ export default function HomePage() {
                   No verified professionals were found near your location yet.
                 </p>
               )}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {nearbyProviders.map((provider) => (
                 <article key={provider.id} className="relative">
                   <a
                     href={`/providers/${provider.id}`}
-                    className="block rounded-2xl border border-slate-200 bg-white p-4 pb-10 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+                    className="block rounded-2xl border border-slate-200 bg-white p-5 pb-10 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
                   >
-                    <div className="flex items-center gap-3">
-                      <ProviderAvatar
-                        name={provider.name}
-                        photoUrl={resolveImageUrl(provider.profile_pic)}
-                        className="h-12 w-12 shrink-0 text-sm"
-                      />
-                      <div className="min-w-0">
-                        <h3 className="truncate font-bold">{provider.name}</h3>
-                        <p className="truncate text-sm text-orange-600">
-                          {provider.category_name}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                      <span className="inline-flex items-center gap-1">
-                        <StarIcon
-                          size={14}
-                          ariaHidden={true}
-                          className="fill-amber-400 text-amber-400"
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ProviderAvatar
+                          name={provider.name}
+                          photoUrl={resolveImageUrl(provider.profile_pic)}
+                          className="h-14 w-14 shrink-0 text-base"
                         />
-                        {provider.average_rating.toFixed(1)} ({provider.total_reviews}{' '}
-                        {provider.total_reviews === 1 ? 'review' : 'reviews'})
-                      </span>
-                      <span>
-                        {provider.distance_km === null
-                          ? 'Distance unavailable'
-                          : `${provider.distance_km.toFixed(1)} km away`}
+                        <div className="min-w-0">
+                          <h3 className="truncate font-bold text-slate-900">
+                            {provider.name}
+                          </h3>
+                          <p className="mt-0.5 truncate text-sm font-medium text-orange-700">
+                            {provider.category_name}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                        <BadgeCheck size={14} aria-hidden="true" />
+                        Verified
                       </span>
                     </div>
-                    <p className="mt-2 truncate pr-12 text-xs text-slate-500">
-                      {provider.location || 'Location not listed'}
-                    </p>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-sm">
+                      {provider.total_reviews > 0 ? (
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                          <StarIcon
+                            size={15}
+                            ariaHidden={true}
+                            className="fill-amber-400 text-amber-500"
+                          />
+                          {provider.average_rating.toFixed(1)}
+                          <span className="font-normal text-slate-500">
+                            ({provider.total_reviews}{' '}
+                            {provider.total_reviews === 1 ? 'review' : 'reviews'})
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="font-medium text-slate-500">
+                          New - no reviews yet
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 truncate text-slate-500">
+                        <MapPin size={12} aria-hidden="true" className="text-slate-400" />
+                        {provider.location || 'Location not listed'}
+                      </span>
+                    </div>
                   </a>
                   <div className="absolute bottom-3 right-3">
                     {renderFavoriteButton(provider.id, provider.name)}

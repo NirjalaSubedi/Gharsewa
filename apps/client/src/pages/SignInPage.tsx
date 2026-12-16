@@ -335,12 +335,12 @@ export default function SignInPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-lg">
+      <section className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 shadow-xl shadow-slate-200/50">
         {signupStep === 'role' ? (
           <>
-            <h1 className="text-center text-2xl font-bold text-slate-900">Create an account</h1>
-            <p className="mt-1 text-center text-sm text-slate-600">Choose how you want to use GharSewa.</p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <h1 className="text-center text-3xl font-extrabold tracking-tight text-slate-900">Create an account</h1>
+            <p className="mt-2 text-center text-slate-600">Choose how you want to use GharSewa.</p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => {
@@ -351,11 +351,11 @@ export default function SignInPage() {
                   setError('');
                 }}
                 aria-pressed={selectedRole === 'taker'}
-                className="flex flex-col items-center rounded-xl border border-slate-200 p-5 text-center transition hover:border-orange-600 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                className="flex flex-col items-center rounded-2xl border border-slate-200 p-6 text-center transition-all duration-200 hover:border-orange-500 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
               >
-                <House aria-hidden="true" className="mb-3 h-8 w-8 text-orange-600" />
-                <span className="font-semibold text-slate-900">Taker</span>
-                <span className="mt-1 text-sm text-slate-600">Book services</span>
+                <House aria-hidden="true" className="mb-4 h-10 w-10 text-orange-600" />
+                <span className="font-bold text-slate-900">Taker</span>
+                <span className="mt-1 text-sm text-slate-500">Book services</span>
               </button>
               <button
                 type="button"
@@ -366,11 +366,11 @@ export default function SignInPage() {
                   setError('');
                 }}
                 aria-pressed={selectedRole === 'provider'}
-                className="flex flex-col items-center rounded-xl border border-slate-200 p-5 text-center transition hover:border-orange-600 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                className="flex flex-col items-center rounded-2xl border border-slate-200 p-6 text-center transition-all duration-200 hover:border-orange-500 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
               >
-                <BriefcaseBusiness aria-hidden="true" className="mb-3 h-8 w-8 text-orange-600" />
-                <span className="font-semibold text-slate-900">Provider</span>
-                <span className="mt-1 text-sm text-slate-600">Offer your services</span>
+                <BriefcaseBusiness aria-hidden="true" className="mb-4 h-10 w-10 text-orange-600" />
+                <span className="font-bold text-slate-900">Provider</span>
+                <span className="mt-1 text-sm text-slate-500">Offer your services</span>
               </button>
             </div>
           </>
@@ -394,7 +394,7 @@ export default function SignInPage() {
             >
               Change account type
             </button>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               {selectedRole === 'provider' && registrationDetailsStep === 5
                 ? 'Citizenship details'
                 : registrationDetailsStep === 2
@@ -402,23 +402,22 @@ export default function SignInPage() {
                   : selectedRole === 'provider' && registrationDetailsStep === 3
                     ? 'Service category'
                     : (selectedRole === 'provider' && registrationDetailsStep === 4) ||
-                        (selectedRole === 'taker' && registrationDetailsStep === 3)
-                    ? 'Profile photo'
-                    : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`}
+                      (selectedRole === 'taker' && registrationDetailsStep === 3)
+                      ? 'Profile photo'
+                      : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {`Step ${registrationDetailsStep} of ${selectedRole === 'provider' ? 5 : 3}: ${
-                registrationDetailsStep === 1
-                  ? 'Enter your account details.'
-                  : registrationDetailsStep === 2
-                    ? 'Add your location.'
-                    : selectedRole === 'provider' && registrationDetailsStep === 3
-                      ? 'Choose the service category you provide.'
-                      : (selectedRole === 'provider' && registrationDetailsStep === 4) ||
-                          (selectedRole === 'taker' && registrationDetailsStep === 3)
+            <p className="mt-1.5 text-slate-600">
+              {`Step ${registrationDetailsStep} of ${selectedRole === 'provider' ? 5 : 3}: ${registrationDetailsStep === 1
+                ? 'Enter your account details.'
+                : registrationDetailsStep === 2
+                  ? 'Add your location.'
+                  : selectedRole === 'provider' && registrationDetailsStep === 3
+                    ? 'Choose the service category you provide.'
+                    : (selectedRole === 'provider' && registrationDetailsStep === 4) ||
+                      (selectedRole === 'taker' && registrationDetailsStep === 3)
                       ? 'Add a profile photo (optional).'
                       : 'Upload both sides of your citizenship document.'
-              }`}
+                }`}
             </p>
 
             <form onSubmit={handleRegister} className="mt-6">
@@ -459,11 +458,11 @@ export default function SignInPage() {
                         required
                         value={signupName}
                         onChange={(event) => setSignupName(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                        className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                       />
                     </>
                   )}
-                  <label htmlFor="signup-email" className="block text-sm font-medium text-slate-700">
+                  <label htmlFor="signup-email" className="mt-4 block text-sm font-medium text-slate-700">
                     Email
                   </label>
                   <input
@@ -474,7 +473,7 @@ export default function SignInPage() {
                     required
                     value={signupEmail}
                     onChange={(event) => setSignupEmail(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
 
                   <label htmlFor="signup-password" className="mt-4 block text-sm font-medium text-slate-700">
@@ -489,7 +488,7 @@ export default function SignInPage() {
                     required
                     value={signupPassword}
                     onChange={(event) => setSignupPassword(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
                   <label htmlFor="signup-confirm-password" className="mt-4 block text-sm font-medium text-slate-700">
                     Re-enter your password
@@ -503,7 +502,7 @@ export default function SignInPage() {
                     required
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
                 </>
               )}
@@ -525,7 +524,7 @@ export default function SignInPage() {
                       setLocation(event.target.value);
                     }}
                     placeholder="e.g. Itahari-9, Jhumka"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
 
                   <button
@@ -569,7 +568,7 @@ export default function SignInPage() {
                       setSelectedCategoryId(event.target.value);
                       setError('');
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-orange-600 disabled:bg-slate-100"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100 disabled:bg-slate-100"
                   >
                     <option value="">
                       {isLoadingCategories ? 'Loading categories...' : 'Select a service category'}
@@ -595,7 +594,7 @@ export default function SignInPage() {
                       setServicePriceNpr(event.target.value);
                       setError('');
                     }}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
                   <p className="text-xs text-slate-500">
                     Customers will see this price and can adjust their booking offer.
@@ -622,57 +621,57 @@ export default function SignInPage() {
 
               {((selectedRole === 'provider' && registrationDetailsStep === 4) ||
                 (selectedRole === 'taker' && registrationDetailsStep === 3)) && (
-                <section className="mt-5 space-y-4 rounded-xl border border-orange-100 bg-slate-50 p-4">
-                  <div>
-                    <h2 className="text-sm font-semibold text-slate-900">Profile photo</h2>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">
-                      Choose an image up to 5 MB. You can skip this step.
-                    </p>
-                  </div>
-                  <div>
-                    <label htmlFor="signup-profile-photo" className="block text-sm font-medium text-slate-700">
-                      Profile Photo
-                    </label>
-                    <input
-                      ref={profilePhotoInput}
-                      id="signup-profile-photo"
-                      type="file"
-                      accept="image/*"
-                      onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                        const file = event.target.files?.[0] ?? null;
-                        if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
-                          setError('Choose an image file no larger than 5 MB.');
-                          event.target.value = '';
-                          return;
-                        }
-                        setError('');
-                        setProfilePhoto(file);
-                      }}
-                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-100"
-                    />
-                    {profilePhotoPreview && (
-                      <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
-                        <img
-                          src={profilePhotoPreview}
-                          alt="Profile photo preview"
-                          className="h-20 w-20 rounded-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          disabled={isSubmitting}
-                          onClick={() => {
-                            setProfilePhoto(null);
-                            if (profilePhotoInput.current) profilePhotoInput.current.value = '';
-                          }}
-                          className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
-                        >
-                          Remove photo
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </section>
-              )}
+                  <section className="mt-5 space-y-4 rounded-xl border border-orange-100 bg-slate-50 p-4">
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900">Profile photo</h2>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        Choose an image up to 5 MB. You can skip this step.
+                      </p>
+                    </div>
+                    <div>
+                      <label htmlFor="signup-profile-photo" className="block text-sm font-medium text-slate-700">
+                        Profile Photo
+                      </label>
+                      <input
+                        ref={profilePhotoInput}
+                        id="signup-profile-photo"
+                        type="file"
+                        accept="image/*"
+                        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                          const file = event.target.files?.[0] ?? null;
+                          if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+                            setError('Choose an image file no larger than 5 MB.');
+                            event.target.value = '';
+                            return;
+                          }
+                          setError('');
+                          setProfilePhoto(file);
+                        }}
+                        className="mt-1.5 block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                      />
+                      {profilePhotoPreview && (
+                        <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
+                          <img
+                            src={profilePhotoPreview}
+                            alt="Profile photo preview"
+                            className="h-20 w-20 rounded-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => {
+                              setProfilePhoto(null);
+                              if (profilePhotoInput.current) profilePhotoInput.current.value = '';
+                            }}
+                            className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
+                          >
+                            Remove photo
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                )}
 
               {selectedRole === 'provider' && registrationDetailsStep === 5 && (
                 <section
@@ -705,7 +704,7 @@ export default function SignInPage() {
                         setError('');
                         setCitizenshipFront(file);
                       }}
-                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                      className="mt-1.5 block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
                     />
                     {citizenshipFrontPreview && (
                       <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
@@ -752,7 +751,7 @@ export default function SignInPage() {
                         setError('');
                         setCitizenshipBack(file);
                       }}
-                      className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                      className="mt-1.5 block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
                     />
                     {citizenshipBackPreview && (
                       <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
@@ -792,7 +791,7 @@ export default function SignInPage() {
                   (selectedRole === 'provider' && registrationDetailsStep === 3 &&
                     (isLoadingCategories || providerCategories.length === 0))
                 }
-                className="mt-5 w-full rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Creating account...'
@@ -820,13 +819,13 @@ export default function SignInPage() {
                 required
                 value={otp}
                 onChange={(event) => setOtp(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
               {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="mt-5 w-full rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting ? 'Verifying...' : 'Verify email'}
               </button>
@@ -856,7 +855,7 @@ export default function SignInPage() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
 
               <label htmlFor="sign-in-password" className="mt-4 block text-sm font-medium text-slate-700">
@@ -869,7 +868,7 @@ export default function SignInPage() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-orange-600"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
 
               {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
@@ -878,7 +877,7 @@ export default function SignInPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="mt-5 w-full rounded-lg bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting ? 'Signing in...' : 'Sign in'}
               </button>
