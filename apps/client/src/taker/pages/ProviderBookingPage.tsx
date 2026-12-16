@@ -112,10 +112,13 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
   }
 
   if (!provider) {
+    const unavailable = error.includes('unavailable');
     return (
       <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-12">
         <section className="mx-auto max-w-xl rounded-2xl bg-white p-6 text-center shadow-sm">
-          <h1 className="text-xl font-bold text-slate-900">Provider not found</h1>
+          <h1 className="text-xl font-bold text-slate-900">
+            {unavailable ? 'Provider unavailable' : 'Provider not found'}
+          </h1>
           <p role="alert" className="mt-3 text-sm text-red-600">
             {error || 'This provider is unavailable.'}
           </p>
@@ -209,15 +212,15 @@ export default function ProviderBookingPage({ providerId }: { providerId: number
                 <input
                   id="booking-customer-phone"
                   type="tel"
-                  inputMode="tel"
+                  inputMode="numeric"
                   autoComplete="tel"
                   required
-                  minLength={7}
-                  maxLength={20}
-                  pattern="^\+?[0-9][0-9\s()-]{6,18}$"
-                  title="Use 7 to 20 digits with optional spaces, parentheses, or hyphens."
+                  minLength={10}
+                  maxLength={10}
+                  pattern="^[0-9]{10}$"
+                  title="Enter a 10-digit Nepali mobile number (e.g. 98XXXXXXXX)."
                   value={customerPhone}
-                  onChange={(event) => setCustomerPhone(event.target.value)}
+                  onChange={(event) => setCustomerPhone(event.target.value.replace(/[^\d]/g, '').slice(0, 10))}
                   placeholder="e.g. 98XXXXXXXX"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
                 />

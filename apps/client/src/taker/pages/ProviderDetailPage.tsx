@@ -285,10 +285,13 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
   }
 
   if (!provider) {
+    const unavailable = error.includes('unavailable');
     return (
       <main className="min-h-[calc(100vh-4.25rem)] bg-slate-50 px-4 py-12">
         <section className="mx-auto max-w-xl rounded-2xl bg-white p-6 text-center shadow-sm">
-          <h1 className="text-xl font-bold text-slate-900">Provider not found</h1>
+          <h1 className="text-xl font-bold text-slate-900">
+            {unavailable ? 'Provider unavailable' : 'Provider not found'}
+          </h1>
           <p role="alert" className="mt-3 text-sm text-red-600">
             {error || 'This provider is unavailable.'}
           </p>

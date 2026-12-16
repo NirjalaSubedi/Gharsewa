@@ -376,24 +376,6 @@ export default function SignInPage() {
           </>
         ) : signupStep === 'details' && selectedRole ? (
           <>
-            <button
-              type="button"
-              onClick={() => {
-                setRegistrationDetailsStep(1);
-                setSelectedCategoryId('');
-                setProfilePhoto(null);
-                setCitizenshipFront(null);
-                setCitizenshipBack(null);
-                if (profilePhotoInput.current) profilePhotoInput.current.value = '';
-                if (citizenshipFrontInput.current) citizenshipFrontInput.current.value = '';
-                if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
-                setSignupStep('role');
-                setError('');
-              }}
-              className="mb-4 text-sm font-medium text-orange-600 hover:underline"
-            >
-              Change account type
-            </button>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               {selectedRole === 'provider' && registrationDetailsStep === 5
                 ? 'Citizenship details'

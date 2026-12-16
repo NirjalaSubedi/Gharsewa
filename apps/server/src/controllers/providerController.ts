@@ -230,6 +230,25 @@ export async function searchPublicProviders(req: Request, res: Response): Promis
 
 export async function getPublicProviderDetails(req: Request, res: Response): Promise<void> {
   const { id } = z.object({ id: z.coerce.number().int().positive() }).parse(req.params);
+  const existenceResult = await pool.query(
+    `
+    SELECT u.role, u.is_blocked, u.is_deleted, u.is_email_verified
+    FROM public.users AS u
+    WHERE u.id = $1
+    `,
+    [id]
+  );
+  if (!existenceResult.rowCount) {
+    res.status(404).json({ error: 'Provider not found.' });
+    return;
+  }
+
+  const userRow = existenceResult.rows[0];
+  if (userRow.role !== 'provider' || userRow.is_blocked || userRow.is_deleted) {
+    res.status(403).json({ error: 'This provider is currently unavailable.' });
+    return;
+  }
+
   const providerResult = await pool.query(
     `
     SELECT
@@ -273,7 +292,7 @@ export async function getPublicProviderDetails(req: Request, res: Response): Pro
     [id]
   );
   if (!providerResult.rowCount) {
-    res.status(404).json({ error: 'Provider not found.' });
+    res.status(403).json({ error: 'This provider is currently unavailable.' });
     return;
   }
 
