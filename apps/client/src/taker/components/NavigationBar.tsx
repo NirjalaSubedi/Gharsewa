@@ -8,6 +8,7 @@ import {
   Loader2,
   LogOut,
   MapPin,
+  Menu,
   Settings,
   X
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import {
   updateTakerProfile,
   type TakerProfile
 } from '../api.js';
+import { getRegistrationCategories, type ProviderCategory } from '../../services/authService.js';
 
 export default function NavigationBar() {
   const [token, setToken] = useState(() => localStorage.getItem('gharsewaToken') ?? '');
@@ -53,6 +55,11 @@ export default function NavigationBar() {
   const [locationDraft, setLocationDraft] = useState(selectedLocation);
   const [locationOpen, setLocationOpen] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
+  const [servicesCategories, setServicesCategories] = useState<ProviderCategory[]>([]);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const servicesMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
   const {
     city: detectedCity,
     loading: locationLoading,
@@ -105,6 +112,44 @@ export default function NavigationBar() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [profileSidebarOpen]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getRegistrationCategories(controller.signal)
+      .then((results) => {
+        if (!controller.signal.aborted) setServicesCategories(results);
+      })
+      .catch(() => {
+        // Dropdown gracefully shows only "All services" when categories cannot load.
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!servicesMenuOpen) return;
+
+    function handleOutsideClick(event: MouseEvent) {
+      if (event.target instanceof Node && !servicesMenuRef.current?.contains(event.target)) {
+        setServicesMenuOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [servicesMenuOpen]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    function handleOutsideClick(event: MouseEvent) {
+      if (event.target instanceof Node && !mobileMenuRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [mobileMenuOpen]);
 
   function handleLocationSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -230,18 +275,27 @@ export default function NavigationBar() {
     const inputId = 'service-location';
 
     return (
-      <div className="relative shrink-0">
-        <button
-          type="button"
+      <div className="relative shrink-0 location-selector-wrapper">
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => {
             setLocationDraft(selectedLocation || detectedCity || '');
             setLocationError('');
             setLocationOpen(!locationOpen);
           }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setLocationDraft(selectedLocation || detectedCity || '');
+              setLocationError('');
+              setLocationOpen(!locationOpen);
+            }
+          }}
           aria-expanded={locationOpen}
           aria-controls={`${inputId}-form`}
           title={detectedLocationError || undefined}
-          className="flex max-w-32 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-orange-600 hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 sm:max-w-56 sm:px-4"
+          className="flex max-w-32 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:text-orange-600 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 sm:max-w-56 sm:px-4"
         >
           <MapPin size={18} aria-hidden="true" className="shrink-0" />
           {locationLoading && (
@@ -252,7 +306,7 @@ export default function NavigationBar() {
               detectedCity ||
               (locationLoading ? 'Detecting location...' : detectedLocationError ? 'Location unavailable' : 'Set location')}
           </span>
-        </button>
+        </div>
         {locationOpen && (
           <form
             id={`${inputId}-form`}
@@ -299,10 +353,10 @@ export default function NavigationBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-slate-200 bg-slate-50/95 backdrop-blur">
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-slate-50">
         <div className="mx-auto flex w-full items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <a href="/" className="flex shrink-0 items-center gap-2" aria-label="GharSewa home">
+            <a href="/" className="flex shrink-0 items-center gap-2 border-0" aria-label="GharSewa home">
               <img
                 src="/assets/gharsewalogo.png"
                 alt=""
@@ -319,6 +373,131 @@ export default function NavigationBar() {
             </a>
             {renderLocationSelector()}
           </div>
+
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+            <a
+              href="/"
+              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${window.location.pathname === '/'
+                ? 'bg-orange-600 text-white shadow-sm'
+                : 'text-slate-700 hover:bg-orange-100 hover:text-orange-700'
+                }`}
+            >
+              Home
+            </a>
+            <div className="relative" ref={servicesMenuRef}>
+              <button
+                type="button"
+                aria-expanded={servicesMenuOpen}
+                onClick={() => setServicesMenuOpen((open) => !open)}
+                className="flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              >
+                Explore Services
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={`transition-transform ${servicesMenuOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {servicesMenuOpen && (
+                <div className="absolute left-0 top-full z-30 mt-1 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+                  <a
+                    href="/services"
+                    onClick={() => setServicesMenuOpen(false)}
+                    className="block px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                  >
+                    All services
+                  </a>
+                  {servicesCategories.length > 0 && (
+                    <div className="my-1 border-t border-slate-100" />
+                  )}
+                  {servicesCategories.map((category) => (
+                    <a
+                      key={category.id}
+                      href={`/services?category=${category.id}`}
+                      onClick={() => setServicesMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                    >
+                      {category.name}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+            <a
+              href="/services"
+              className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            >
+              Find Professionals
+            </a>
+            <a
+              href="/#how-it-works"
+              className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            >
+              How It Works
+            </a>
+            <a
+              href="/#about"
+              className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            >
+              About
+            </a>
+          </nav>
+
+          <div className="relative lg:hidden" ref={mobileMenuRef}>
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-menu"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="rounded-full border border-slate-200 bg-white p-2 text-slate-700 transition hover:border-orange-500 hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            >
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+            {mobileMenuOpen && (
+              <div
+                id="mobile-nav-menu"
+                className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+              >
+                <a
+                  href="/"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                >
+                  Home
+                </a>
+                <a
+                  href="/services"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                >
+                  Explore Services
+                </a>
+                <a
+                  href="/services"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                >
+                  Find Professionals
+                </a>
+                <a
+                  href="/#how-it-works"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                >
+                  How It Works
+                </a>
+                <a
+                  href="/#about"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700"
+                >
+                  About
+                </a>
+              </div>
+            )}
+          </div>
+
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {!token && (
               <a
@@ -336,22 +515,25 @@ export default function NavigationBar() {
                   className="relative shrink-0"
                   onMouseEnter={() => setProfileSidebarOpen(true)}
                 >
-                  <button
-                    ref={profileMenuButton}
-                    type="button"
-                    aria-label="Open profile"
-                    aria-haspopup="dialog"
-                    aria-expanded={profileSidebarOpen}
-                    title="Profile"
-                    onClick={() => setProfileSidebarOpen(true)}
-                    className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <ProviderAvatar
-                      name={profile.name}
-                      photoUrl={resolveImageUrl(profile.profile_photo_url || profile.profile_pic)}
-                      className="h-10 w-10"
-                    />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      ref={profileMenuButton}
+                      type="button"
+                      aria-label="Open profile"
+                      aria-haspopup="dialog"
+                      aria-expanded={profileSidebarOpen}
+                      title="Profile"
+                      onClick={() => setProfileSidebarOpen(true)}
+                      className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      <ProviderAvatar
+                        name={profile.name}
+                        photoUrl={resolveImageUrl(profile.profile_photo_url || profile.profile_pic)}
+                        className="h-10 w-10"
+                      />
+                    </button>
+                    <ChevronDown size={16} aria-hidden="true" className="text-slate-500" />
+                  </div>
                   {profileSidebarOpen && (
                     <div className="absolute right-0 top-full z-[60] mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl">
                       <section

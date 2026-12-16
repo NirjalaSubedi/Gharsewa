@@ -2,5 +2,27 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-body { margin: 0; background: #f8fafc; color: #0f172a; font-family: 'DM Sans', sans-serif; }
-@layer components { .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm; } .btn-primary { @apply rounded-xl bg-orange-600 px-4 py-2.5 font-semibold text-white transition hover:bg-orange-700; } }
+
+body {
+    margin: 0;
+    background: #f8fafc;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+}
+
+@layer components {
+    .card {
+        @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+    }
+
+    .btn-primary {
+        @apply rounded-xl bg-orange-600 px-4 py-2.5 font-semibold text-white transition hover:bg-orange-700;
+    }
+}
+
+.location-selector-wrapper,
+.location-selector-wrapper * {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}

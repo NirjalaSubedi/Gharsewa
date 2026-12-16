@@ -165,6 +165,22 @@ export default function HomePage() {
     return () => controller.abort();
   }, [currentLocation.coordinates]);
 
+  function scrollToResults() {
+    document
+      .getElementById('provider-results')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  useEffect(() => {
+    if (searching) {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById('provider-results')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [searching]);
+
   async function runProviderSearch(searchText: string, searchNearMe: boolean) {
     setSearching(true);
     setSearchError('');
@@ -310,12 +326,12 @@ export default function HomePage() {
   const cityDisplay = currentLocation.city || locationInput || 'Itahari';
 
   return (
-    <main className="bg-orange-50/20 text-slate-900 min-h-screen">
+    <main className="bg-white text-slate-900 min-h-screen">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-r from-orange-100/70 via-orange-50/50 to-orange-100/40">
+      <section className="relative overflow-hidden bg-white">
         <div className="grid grid-cols-1 items-stretch lg:grid-cols-2">
           {/* Text Column */}
-          <div className="px-4 py-8 sm:px-6 lg:px-12 lg:py-16">
+          <div className="relative px-4 py-8 sm:px-6 lg:px-12 lg:py-16 bg-gradient-to-br from-[#FFF5ED] via-[#FFFBF7] to-white">
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl md:text-6xl leading-[1.1]">
               Ghar ko kaam,<br />
               <span className="text-orange-600">bharosa sahit.</span>
@@ -325,82 +341,75 @@ export default function HomePage() {
             </p>
 
             {/* Search Box Card */}
-            <div className="mt-8 rounded-3xl bg-white shadow-lg shadow-orange-950/5 border border-orange-100 max-w-xl">
+            <div className="mt-8 w-full max-w-4xl">
               <form
                 onSubmit={handleSearchSubmit}
                 role="search"
-                className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                className="flex flex-col gap-2 rounded-[28px] bg-white p-2 sm:flex-row sm:items-center sm:gap-0 sm:rounded-full transition"
               >
-                <div className="flex flex-1 items-center gap-2 px-3 py-1">
+                {/* Search Input */}
+                <div className="relative flex min-w-0 flex-1 items-center gap-2.5 px-4 py-2.5">
                   <Search size={20} className="text-slate-400 shrink-0" aria-hidden="true" />
                   <input
                     type="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search for services (e.g. plumber, electrician...)"
-                    className="w-full bg-transparent text-sm sm:text-base text-slate-800 outline-none placeholder:text-slate-400"
+                    placeholder="Search for services "
+                    className="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
                   />
                 </div>
 
-                <div className="flex items-center gap-2 border-t border-slate-100 pt-2 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-2">
-                  <div className="flex items-center gap-1 text-slate-700 px-2 text-sm font-medium">
-                    <MapPin size={16} className="text-orange-600 shrink-0" aria-hidden="true" />
-                    <span className="font-semibold text-slate-800 truncate max-w-[90px]">{cityDisplay}</span>
-                    <ChevronDown size={14} className="text-slate-400 shrink-0" />
-                  </div>
 
-                  <button
-                    type="submit"
-                    disabled={searching}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-orange-600 px-3 py-2 text-sm font-bold text-white transition hover:bg-orange-700 shrink-0"
-                  >
-                    {searching ? (
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                    ) : null}
-                    <span>Find Professionals</span>
-                  </button>
-                </div>
+
+                {/* Location chip */}
+                <button
+                  type="button"
+                  className="flex items-center justify-between gap-2.5 rounded-full px-4 py-2.5 transition hover:bg-orange-50 sm:shrink-0 sm:justify-start"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={18} className="text-orange-600 shrink-0" aria-hidden="true" />
+                    <span className="font-semibold text-slate-800 whitespace-nowrap text-sm">{cityDisplay}</span>
+                  </span>
+                </button>
+
+                {/* CTA Button */}
+                <button
+                  type="submit"
+                  disabled={searching}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0 sm:shrink-0"
+                >
+                  {searching ? (
+                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  ) : null}
+                  <span className="whitespace-nowrap">Find Professionals</span>
+                </button>
               </form>
             </div>
 
-            {/* Trust Badges Bar */}
-            <div className="mt-6 flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold text-slate-700">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
-                  <CheckCircle2 size={12} />
-                </span>
+            {/* Trust Badges */}
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+              <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-600">
+                <CheckCircle2 size={16} className="text-emerald-500" />
                 Verified Professionals
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-white">
-                  <Zap size={12} />
-                </span>
-                Quick Booking
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white">
-                  <Star size={12} className="fill-white" />
-                </span>
+              <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-red-600">
+                <Star size={16} className="fill-amber-400 text-amber-400" />
                 Trusted by {totalProviders !== null ? `${totalProviders.toLocaleString('en-IN')}+` : '10K+'} Customers
               </span>
             </div>
           </div>
 
           {/* Image Column */}
-          <div className="h-full overflow-hidden relative" style={{ clipPath: "url(#heroLeftCurve)" }}>
-            <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-              <defs>
-                <clipPath id="heroLeftCurve" clipPathUnits="objectBoundingBox">
-                  <path d="M 1,0 L 0,0 C -0.18,0.2 -0.18,0.8 0,1 L 1,1 Z" />
-                </clipPath>
-              </defs>
-            </svg>
+          <div className="h-full overflow-hidden relative">
             <img
               src="/assets/dashboardimage.webp"
               alt="Professional home services"
               className="h-full w-full object-cover"
             />
-            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#FFFDF9] via-[#FFFDF9]/20 to-transparent backdrop-blur-[1px] pointer-events-none" />
+            {/* Mobile: top edge blends into the text column above */}
+            <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#FFFBF7] via-[#FFFBF7]/60 to-transparent lg:hidden pointer-events-none" />
+            {/* Desktop: left edge blends into the text column beside */}
+            <div className="absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#FFF5ED] via-[#FFF5ED]/60 to-transparent hidden lg:block pointer-events-none" />
           </div>
         </div>
       </section>
@@ -424,7 +433,7 @@ export default function HomePage() {
                   }}
                   className="flex items-center justify-center rounded-2xl bg-orange-50/50 px-4 py-3 text-center transition hover:-translate-y-0.5 hover:bg-orange-100/60 hover:shadow-sm"
                 >
-                  <span className="text-xs font-bold leading-tight text-orange-700">{cat.name}</span>
+                  <span className="text-sm font-bold leading-tight text-orange-700">{cat.name}</span>
                 </button>
               );
             })}
@@ -655,27 +664,29 @@ export default function HomePage() {
               ))}
 
             {/* Need Help Card (5th column) */}
-            <article className="flex flex-col justify-between rounded-2xl border border-orange-200 bg-orange-50/60 p-5 text-center shadow-sm">
-              <div className="flex flex-col items-center">
+            <article className="relative flex flex-col items-center rounded-2xl p-5 text-center shadow-sm overflow-hidden" style={{ backgroundImage: 'url(/assets/contactimage.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }}>
+              <div className="relative z-10 flex flex-1 flex-col items-center justify-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 mb-3">
-                  <Headphones size={24} />
+                  <Mail size={24} />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">Need Help?</h3>
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                  Call us for quick support
+                  Email us for quick support
                 </p>
                 <p className="mt-3 text-base font-extrabold text-slate-900">
-                  980-123-4567
+                  gharsewa24@gmail.com
                 </p>
               </div>
 
-              <a
-                href="tel:9801234567"
-                className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-orange-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-orange-700 shadow-md shadow-orange-600/20"
-              >
-                Contact Us
-                <ArrowRight size={14} />
-              </a>
+              <div className="relative z-10 mt-3">
+                <a
+                  href="mailto:gharsewa24@gmail.com"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-orange-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-orange-700 shadow-md shadow-orange-600/20"
+                >
+                  Email Us
+                  <ArrowRight size={14} />
+                </a>
+              </div>
             </article>
           </div>
         </div>
@@ -777,8 +788,47 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* How It Works Section */}
+      <section id="how-it-works" className="scroll-mt-20 bg-orange-50/40 py-12 px-4 sm:px-6 lg:px-12">
+        <div className="mx-auto max-w-7xl">
+          <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span className="inline-block h-5 w-1.5 rounded-full bg-orange-600" />
+            How It Works
+          </h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                <Search size={20} />
+              </span>
+              <h3 className="mt-3 text-base font-bold text-slate-900">1. Search</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                Explore services or search for the professionals you need near you.
+              </p>
+            </article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                <BadgeCheck size={20} />
+              </span>
+              <h3 className="mt-3 text-base font-bold text-slate-900">2. Compare & Book</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                Check ratings, prices, and availability, then book a verified professional in a few clicks.
+              </p>
+            </article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                <ThumbsUp size={20} />
+              </span>
+              <h3 className="mt-3 text-base font-bold text-slate-900">3. Done</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                Track your bookings, chat with your professional, and rate the service after the work is complete.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
-      <footer className="bg-slate-950 px-4 pb-8 pt-12 text-orange-50 sm:px-6 sm:pt-16 lg:px-12">
+      <footer id="about" className="scroll-mt-20 bg-slate-950 px-4 pb-8 pt-12 text-orange-50 sm:px-6 sm:pt-16 lg:px-12">
         <div className="mx-auto max-w-7xl grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr] lg:gap-8">
           <div className="max-w-md">
             <a href="/" className="inline-flex items-center gap-3" aria-label="GharSewa home">

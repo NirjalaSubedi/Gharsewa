@@ -11,11 +11,21 @@ import { useFavoriteProviders } from '../useFavoriteProviders.js';
 const providersPerPage = 30;
 const nprFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
+function getInitialCategoryId(): number | null {
+  try {
+    const param = new URLSearchParams(window.location.search).get('category');
+    const parsed = param ? Number(param) : null;
+    return parsed && Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function ServicesPage() {
   const [categories, setCategories] = useState<ProviderCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(getInitialCategoryId);
   const [providers, setProviders] = useState<SearchableProvider[]>([]);
   const [providersLoading, setProvidersLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -152,10 +162,13 @@ export default function ServicesPage() {
               <button
                 type="button"
                 aria-pressed={selectedCategoryId === null}
-                onClick={() => setSelectedCategoryId(null)}
+                onClick={() => {
+                  setSelectedCategoryId(null);
+                  history.replaceState(null, '', '/services');
+                }}
                 className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${selectedCategoryId === null
-                    ? 'border-orange-600 bg-orange-600 text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
+                  ? 'border-orange-600 bg-orange-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
                   }`}
               >
                 All services
@@ -165,10 +178,13 @@ export default function ServicesPage() {
                   key={category.id}
                   type="button"
                   aria-pressed={selectedCategoryId === category.id}
-                  onClick={() => setSelectedCategoryId(category.id)}
+                  onClick={() => {
+                    setSelectedCategoryId(category.id);
+                    history.replaceState(null, '', `/services?category=${category.id}`);
+                  }}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${selectedCategoryId === category.id
-                      ? 'border-orange-600 bg-orange-600 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
+                    ? 'border-orange-600 bg-orange-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
                     }`}
                 >
                   {category.name}
