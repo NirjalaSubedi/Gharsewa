@@ -387,7 +387,7 @@ export default function HomePage() {
             </div>
 
             {/* Trust Badges */}
-            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5">
               <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-600">
                 <CheckCircle2 size={16} className="text-emerald-500" />
                 Verified Professionals
