@@ -541,3 +541,11 @@ export async function getProviderCitizenshipImage(
   res.type(detectedType.mime).send(image);
 }
 
+export async function getProviderCount(_req: Request, res: Response) {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS count FROM public.users WHERE role = 'provider' AND is_deleted = FALSE`
+  );
+  const count = Number(result.rows[0]?.count ?? 0);
+  res.json({ count });
+}
+

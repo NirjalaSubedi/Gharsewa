@@ -36,6 +36,7 @@ import { getRegistrationCategories, type ProviderCategory } from '../../services
 import FavoriteProviderButton from '../components/FavoriteProviderButton.js';
 import { useFavoriteProviders } from '../useFavoriteProviders.js';
 import {
+  getProviderCount,
   searchProviders,
   type SearchableProvider
 } from '../providerSearchApi.js';
@@ -83,6 +84,7 @@ export default function HomePage() {
   const [nearbyProviders, setNearbyProviders] = useState<SearchableProvider[]>([]);
   const [nearbyProvidersLoading, setNearbyProvidersLoading] = useState(false);
   const [nearbyProvidersError, setNearbyProvidersError] = useState('');
+  const [totalProviders, setTotalProviders] = useState<number | null>(null);
   const currentLocation = useCurrentLocation();
   const favorites = useFavoriteProviders();
 
@@ -119,7 +121,17 @@ export default function HomePage() {
       }
     }
 
+    async function loadStats() {
+      try {
+        const count = await getProviderCount(controller.signal);
+        if (!controller.signal.aborted) setTotalProviders(count);
+      } catch (err) {
+        console.error('Failed to load provider count:', err);
+      }
+    }
+
     void loadCategories();
+    void loadStats();
     return () => controller.abort();
   }, []);
 
@@ -313,7 +325,7 @@ export default function HomePage() {
             </p>
 
             {/* Search Box Card */}
-            <div className="mt-8 rounded-3xl bg-white shadow-lg shadow-orange-950/5 border border-orange-100">
+            <div className="mt-8 rounded-3xl bg-white shadow-lg shadow-orange-950/5 border border-orange-100 max-w-xl">
               <form
                 onSubmit={handleSearchSubmit}
                 role="search"
@@ -346,7 +358,6 @@ export default function HomePage() {
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                     ) : null}
                     <span>Find Professionals</span>
-                    <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </div>
               </form>
@@ -370,7 +381,7 @@ export default function HomePage() {
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white">
                   <Star size={12} className="fill-white" />
                 </span>
-                Trusted by 10K+ Customers
+                Trusted by {totalProviders !== null ? `${totalProviders.toLocaleString('en-IN')}+` : '10K+'} Customers
               </span>
             </div>
           </div>
@@ -399,7 +410,6 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl">
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-7">
             {categoryCards.map((cat) => {
-              const IconComp = cat.icon;
               return (
                 <button
                   key={cat.name}
@@ -412,12 +422,9 @@ export default function HomePage() {
                       void runProviderSearch(cat.name, nearMe);
                     }
                   }}
-                  className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-orange-50/50 px-3 py-4 text-center transition hover:-translate-y-0.5 hover:bg-orange-100/60 hover:shadow-sm"
+                  className="flex items-center justify-center rounded-2xl bg-orange-50/50 px-4 py-3 text-center transition hover:-translate-y-0.5 hover:bg-orange-100/60 hover:shadow-sm"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100/80 text-orange-600">
-                    <IconComp size={20} />
-                  </div>
-                  <span className="text-xs font-bold leading-tight text-slate-800">{cat.name}</span>
+                  <span className="text-xs font-bold leading-tight text-orange-700">{cat.name}</span>
                 </button>
               );
             })}

@@ -1,4 +1,11 @@
 import { apiBaseUrl } from '../providers/api.js';
+
+export async function getProviderCount(signal?: AbortSignal): Promise<number> {
+  const response = await fetch(`${apiBaseUrl}/api/provider/stats/provider-count`, { signal });
+  if (!response.ok) throw new Error('Failed to fetch provider count');
+  const data = (await response.json()) as { count?: number };
+  return typeof data.count === 'number' ? data.count : 0;
+}
 import type { Coordinates } from '../hooks/useCurrentLocation.js';
 
 export type SearchableProvider = {

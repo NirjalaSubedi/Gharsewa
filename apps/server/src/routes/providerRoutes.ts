@@ -7,6 +7,7 @@ import {
 } from '../controllers/authController.js';
 import {
   getProviderCitizenshipImage,
+  getProviderCount,
   getPublicProviderDetails,
   reuploadProviderCitizenship,
   searchPublicProviders,
@@ -40,6 +41,7 @@ function asyncHandler(
 }
 
 router.get('/directory', asyncHandler(searchPublicProviders));
+router.get('/stats/provider-count', asyncHandler(getProviderCount));
 router.get(
   '/favorites',
   authMiddleware,
