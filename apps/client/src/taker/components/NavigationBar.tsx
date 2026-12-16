@@ -60,6 +60,13 @@ export default function NavigationBar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const servicesMenuRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const [, setHashTick] = useState(0);
+
+  useEffect(() => {
+    const onHashChange = () => setHashTick((t) => t + 1);
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const {
     city: detectedCity,
     loading: locationLoading,
@@ -187,6 +194,11 @@ export default function NavigationBar() {
       // matches AND the matching hash is present in the URL.
       return pathname === (pathPart || '/') && hash === `#${hashPart}`;
     }
+    // For path-only links (e.g. Home "/"), do NOT mark active when the
+    // current URL carries a section hash that belongs to another nav item.
+    const knownSectionHashes = ['how-it-works', 'about'];
+    const currentHash = hash.replace('#', '');
+    if (knownSectionHashes.includes(currentHash)) return false;
     return pathname === pathPart;
   }
 
@@ -392,10 +404,10 @@ export default function NavigationBar() {
             {renderLocationSelector()}
           </div>
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             <a
               href="/"
-              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/')
+              className={`hidden lg:inline-block rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/')
                 ? NAV_ACTIVE_CLASS
                 : NAV_IDLE_CLASS
                 }`}
@@ -449,13 +461,13 @@ export default function NavigationBar() {
             </a>
             <a
               href="/#how-it-works"
-              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#how-it-works') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
+              className={`hidden lg:inline-block rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#how-it-works') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
               How It Works
             </a>
             <a
               href="/#about"
-              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#about') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
+              className={`hidden lg:inline-block rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#about') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
               About
             </a>
