@@ -538,7 +538,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   <legend className="mb-1.5 block text-sm font-semibold text-slate-700">
                     Your rating
                   </legend>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     {[1, 2, 3, 4, 5].map((rating) => (
                       <label key={rating} className="group cursor-pointer">
                         <input
@@ -553,22 +553,17 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                         />
                         <span
                           aria-hidden="true"
-                          className={`inline-flex rounded p-1 text-[42px] leading-none peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500 ${Number(reviewRating) >= rating
+                          className={`block leading-none transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-orange-500 rounded ${Number(reviewRating) >= rating
                             ? 'text-amber-400'
-                            : 'text-amber-200 group-hover:text-amber-300'
+                            : 'text-amber-300/60 group-hover:text-amber-400'
                             }`}
                         >
-                          <StarIcon
-                            size={38}
-                            ariaHidden={true}
-                            fill="currentColor"
-                            className={Number(reviewRating) >= rating ? '' : 'text-amber-200'}
-                          />
+                          <StarIcon size={28} ariaHidden={true} fill="currentColor" />
                         </span>
                       </label>
                     ))}
-                    <span className="ml-2 text-sm text-slate-500">
-                      {reviewRating ? `${reviewRating}/5` : 'Select a rating'}
+                    <span className="ml-2 self-center whitespace-nowrap text-sm font-medium text-slate-600">
+                      {reviewRating ? `${reviewRating}/5 stars` : ''}
                     </span>
                   </div>
                 </fieldset>
