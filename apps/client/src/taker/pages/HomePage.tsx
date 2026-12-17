@@ -36,8 +36,10 @@ import { getRegistrationCategories, type ProviderCategory } from '../../services
 import FavoriteProviderButton from '../components/FavoriteProviderButton.js';
 import { useFavoriteProviders } from '../useFavoriteProviders.js';
 import {
+  fetchRecentReviews,
   getProviderCount,
   searchProviders,
+  type RecentProviderReview,
   type SearchableProvider
 } from '../providerSearchApi.js';
 import {
@@ -85,6 +87,7 @@ export default function HomePage() {
   const [nearbyProvidersLoading, setNearbyProvidersLoading] = useState(false);
   const [nearbyProvidersError, setNearbyProvidersError] = useState('');
   const [totalProviders, setTotalProviders] = useState<number | null>(null);
+  const [recentReviews, setRecentReviews] = useState<RecentProviderReview[]>([]);
   const currentLocation = useCurrentLocation();
   const favorites = useFavoriteProviders();
 
@@ -132,6 +135,19 @@ export default function HomePage() {
 
     void loadCategories();
     void loadStats();
+
+    async function loadRecentReviews() {
+      try {
+        const reviews = await fetchRecentReviews(controller.signal);
+        if (!controller.signal.aborted) setRecentReviews(reviews);
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          console.error('Failed to load recent reviews:', failure);
+        }
+      }
+    }
+
+    void loadRecentReviews();
     return () => controller.abort();
   }, []);
 
@@ -329,9 +345,8 @@ export default function HomePage() {
     <main className="bg-white text-slate-900 min-h-screen">
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-white">
-        <div className="grid grid-cols-1 items-stretch lg:grid-cols-2">
-          {/* Text Column */}
-          <div className="relative px-4 py-8 sm:px-6 lg:px-12 lg:py-16 bg-gradient-to-br from-[#FFF5ED] via-[#FFFBF7] to-white">
+        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
+          <div className="relative bg-white text-center">
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl md:text-6xl leading-[1.1]">
               Ghar ko kaam,<br />
               <span className="text-orange-600">bharosa sahit.</span>
@@ -345,7 +360,7 @@ export default function HomePage() {
               <form
                 onSubmit={handleSearchSubmit}
                 role="search"
-                className="flex flex-col gap-2 rounded-[28px] bg-white p-2 sm:flex-row sm:items-center sm:gap-0 sm:rounded-full transition"
+                className="flex flex-col gap-2 rounded-2xl border-2 border-orange-500 bg-white p-2 sm:flex-row sm:items-center sm:gap-0 sm:rounded-2xl transition"
               >
                 {/* Search Input */}
                 <div className="relative flex min-w-0 flex-1 items-center gap-2.5 px-4 py-2.5">
@@ -376,7 +391,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={searching}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0 sm:shrink-0"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0 sm:shrink-0"
                 >
                   {searching ? (
                     <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -397,21 +412,6 @@ export default function HomePage() {
                 Trusted by {totalProviders !== null ? `${totalProviders.toLocaleString('en-IN')}+` : '10K+'} Customers
               </span>
             </div>
-          </div>
-
-          {/* Image Column */}
-          <div className="h-full overflow-hidden relative">
-            <img
-              src="/assets/dashboardimage.webp"
-              alt="Professional home services"
-              className="h-full w-full object-cover"
-            />
-            {/* Mobile: top edge blur + fade */}
-            <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#FFFBF7] to-transparent lg:hidden pointer-events-none" />
-            <div className="absolute inset-x-0 top-0 h-16 backdrop-blur-[4px] lg:hidden pointer-events-none" />
-            {/* Desktop: left edge blur + fade */}
-            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#FFFBF7] to-transparent hidden lg:block pointer-events-none" />
-            <div className="absolute inset-y-0 left-0 w-16 backdrop-blur-[4px] hidden lg:block pointer-events-none" />
           </div>
         </div>
       </section>
@@ -483,19 +483,23 @@ export default function HomePage() {
                     >
                       <div>
                         <div className="relative h-44 w-full overflow-hidden rounded-xl bg-slate-100 flex items-center justify-center">
-                          {provider.profile_pic ? (
-                            <img
-                              src={resolveImageUrl(provider.profile_pic) || ''}
-                              alt={provider.name}
-                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                            />
-                          ) : (
-                            <ProviderAvatar
-                              name={provider.name}
-                              photoUrl={null}
-                              className="h-20 w-20 text-2xl"
-                            />
-                          )}
+                          <a href={`/providers/${provider.id}`} className="block h-full w-full" aria-label={`View ${provider.name}'s profile`}>
+                            {provider.profile_pic ? (
+                              <img
+                                src={resolveImageUrl(provider.profile_pic) || ''}
+                                alt={provider.name}
+                                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center">
+                                <ProviderAvatar
+                                  name={provider.name}
+                                  photoUrl={null}
+                                  className="h-20 w-20 text-2xl"
+                                />
+                              </div>
+                            )}
+                          </a>
                           <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
                             <BadgeCheck size={12} />
                             Verified
@@ -579,19 +583,23 @@ export default function HomePage() {
               >
                 <div>
                   <div className="relative h-44 w-full overflow-hidden rounded-xl bg-slate-100 flex items-center justify-center">
-                    {provider.profile_pic ? (
-                      <img
-                        src={resolveImageUrl(provider.profile_pic) || ''}
-                        alt={provider.name}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <ProviderAvatar
-                        name={provider.name}
-                        photoUrl={null}
-                        className="h-20 w-20 text-2xl"
-                      />
-                    )}
+                    <a href={`/providers/${provider.id}`} className="block h-full w-full" aria-label={`View ${provider.name}'s profile`}>
+                      {provider.profile_pic ? (
+                        <img
+                          src={resolveImageUrl(provider.profile_pic) || ''}
+                          alt={provider.name}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <ProviderAvatar
+                            name={provider.name}
+                            photoUrl={null}
+                            className="h-20 w-20 text-2xl"
+                          />
+                        </div>
+                      )}
+                    </a>
                     <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
                       <BadgeCheck size={12} />
                       Verified
@@ -820,8 +828,86 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Recent Reviews Section */}
+      {recentReviews.length > 0 && (
+        <section className="bg-white py-12 px-4 sm:px-6 lg:px-12">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-center text-2xl font-extrabold text-slate-900">
+              Latest Reviews
+            </h2>
+            <p className="mt-1 text-center text-sm text-slate-500">
+              What our customers say about our providers
+            </p>
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              {recentReviews.slice(0, 3).map((review) => (
+                <article
+                  key={review.id}
+                  className="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100"
+                >
+                  {/* Top row: stars + verified badge */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex gap-0.5">
+                      {Array.from({ length: 5 }, (_, i) => (
+                        <StarIcon
+                          key={i}
+                          size={15}
+                          ariaHidden={true}
+                          className={i < review.rating ? 'fill-amber-400 text-amber-400' : 'fill-slate-100 text-slate-100'}
+                        />
+                      ))}
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                      <BadgeCheck size={13} aria-hidden="true" />
+                      Verified booking
+                    </span>
+                  </div>
+
+                  {/* Comment */}
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-700">
+                    {review.comment}
+                  </p>
+
+                  {/* Bottom: provider profile + category */}
+                  <div className="mt-4 flex items-center gap-2.5 border-t border-slate-100 pt-3">
+                    <a
+                      href={`/providers/${review.provider_id}`}
+                      className="inline-flex h-8 w-8 shrink-0 rounded-full"
+                      title={`View ${review.provider_name}'s profile`}
+                    >
+                      <ProviderAvatar
+                        name={review.provider_name}
+                        photoUrl={resolveImageUrl(review.provider_photo)}
+                        className="h-8 w-8 shrink-0 text-[10px]"
+                      />
+                    </a>
+                    <div className="min-w-0">
+                      <a
+                        href={`/providers/${review.provider_id}`}
+                        className="block truncate text-sm font-bold text-slate-900 transition hover:text-orange-600 hover:underline"
+                        title={`View ${review.provider_name}'s profile`}
+                      >
+                        {review.provider_name}
+                      </a>
+                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                        {review.provider_category_name && (
+                          <span className="font-medium text-orange-600">
+                            {review.provider_category_name}
+                          </span>
+                        )}
+                        <span className="text-slate-400">·</span>
+                        <span className="truncate">reviewed by {review.customer_name}</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* How It Works Section */}
-      <section id="how-it-works" className="scroll-mt-20 bg-orange-50/40 py-12 px-4 sm:px-6 lg:px-12">
+      <section id="how-it-works" className="scroll-mt-20 bg-slate-50 py-12 px-4 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-center text-2xl font-extrabold text-slate-900">
             How It Works

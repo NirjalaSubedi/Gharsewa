@@ -8,6 +8,7 @@ import {
 import {
   getProviderCitizenshipImage,
   getProviderCount,
+  getRecentPublicReviews,
   getPublicProviderDetails,
   reuploadProviderCitizenship,
   searchPublicProviders,
@@ -42,6 +43,7 @@ function asyncHandler(
 
 router.get('/directory', asyncHandler(searchPublicProviders));
 router.get('/stats/provider-count', asyncHandler(getProviderCount));
+router.get('/reviews/recent', asyncHandler(getRecentPublicReviews));
 router.get(
   '/favorites',
   authMiddleware,

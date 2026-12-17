@@ -29,6 +29,14 @@ export type ProviderPublicReview = {
   customer_profile_pic: string | null;
 };
 
+export type RecentProviderReview = ProviderPublicReview & {
+  provider_id: number;
+  provider_name: string;
+  provider_category_name: string | null;
+  provider_photo: string | null;
+  customer_id: number;
+};
+
 export type PublicProviderDetails = Omit<SearchableProvider, 'distance_km'> & {
   category_description: string | null;
   verification_status: 'approved';
@@ -67,6 +75,18 @@ export function isSearchableProvider(value: unknown): value is SearchableProvide
     typeof value.average_rating === 'number' &&
     typeof value.total_reviews === 'number' &&
     isNullableNumber(value.distance_km)
+  );
+}
+
+function isRecentProviderReview(value: unknown): value is RecentProviderReview {
+  if (!isProviderPublicReview(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.provider_id === 'number' &&
+    typeof record.customer_id === 'number' &&
+    typeof record.provider_name === 'string' &&
+    isNullableString(record.provider_category_name) &&
+    isNullableString(record.provider_photo)
   );
 }
 
@@ -136,6 +156,28 @@ export async function searchProviders(
     throw new Error('The server returned an invalid provider search response.');
   }
   return payload.providers;
+}
+
+export async function fetchRecentReviews(
+  signal?: AbortSignal
+): Promise<RecentProviderReview[]> {
+  const response = await fetch(`${apiBaseUrl}/api/provider/reviews/recent`, { signal });
+  const payload: unknown = await response.json();
+  if (!response.ok) {
+    const message =
+      isRecord(payload) && 'error' in payload
+        ? String(payload.error)
+        : `Unable to load recent reviews (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
+  if (
+    !isRecord(payload) ||
+    !Array.isArray(payload.reviews) ||
+    !payload.reviews.every(isRecentProviderReview)
+  ) {
+    throw new Error('The server returned an invalid reviews response.');
+  }
+  return payload.reviews;
 }
 
 export async function fetchProviderDetails(

@@ -343,14 +343,14 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 isTaker ? (
                   <a
                     href={`/providers/${provider.id}/book`}
-                    className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
+                    className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
                   >
                     Book provider
                   </a>
                 ) : (
                   <a
                     href={`/signin?next=${encodeURIComponent(`/providers/${provider.id}/book`)}`}
-                    className="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
+                    className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-900/10 transition hover:bg-orange-700"
                   >
                     Sign in to book
                   </a>
@@ -360,7 +360,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                 chatBooking ? (
                   <a
                     href={`/messages?bookingId=${encodeURIComponent(String(chatBooking.id))}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
+                    className="inline-flex items-center gap-2 rounded-lg border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
                   >
                     <MessageCircle size={16} aria-hidden="true" />
                     Chat
@@ -369,7 +369,7 @@ export default function ProviderDetailPage({ providerId }: { providerId: number 
                   <button
                     type="button"
                     onClick={() => void handleChatClick()}
-                    className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
+                    className="inline-flex items-center gap-2 rounded-lg border border-orange-200/80 bg-white/35 px-5 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50/80"
                   >
                     <MessageCircle size={16} aria-hidden="true" />
                     Chat

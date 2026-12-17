@@ -182,7 +182,7 @@ export default function NavigationBar() {
   }
 
   const NAV_ACTIVE_CLASS =
-    'bg-orange-600 text-white shadow-sm';
+    'rounded-xl bg-orange-600 text-white shadow-sm';
   const NAV_IDLE_CLASS =
     'text-slate-700 hover:bg-orange-100 hover:text-orange-700';
 
@@ -310,14 +310,14 @@ export default function NavigationBar() {
           role="button"
           tabIndex={0}
           onClick={() => {
-            setLocationDraft(selectedLocation || detectedCity || '');
+            setLocationDraft(detectedCity || selectedLocation || '');
             setLocationError('');
             setLocationOpen(!locationOpen);
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              setLocationDraft(selectedLocation || detectedCity || '');
+              setLocationDraft(detectedCity || selectedLocation || '');
               setLocationError('');
               setLocationOpen(!locationOpen);
             }
@@ -332,8 +332,8 @@ export default function NavigationBar() {
             <Loader2 size={14} aria-hidden="true" className="shrink-0 animate-spin" />
           )}
           <span className="truncate" aria-live="polite">
-            {selectedLocation ||
-              detectedCity ||
+            {detectedCity ||
+              selectedLocation ||
               (locationLoading ? 'Detecting location...' : detectedLocationError ? 'Location unavailable' : 'Set location')}
           </span>
         </div>
@@ -406,7 +406,7 @@ export default function NavigationBar() {
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             <a
               href="/"
-              className={`hidden lg:inline-block rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/')
+              className={`hidden lg:inline-block rounded-xl px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/')
                 ? NAV_ACTIVE_CLASS
                 : NAV_IDLE_CLASS
                 }`}
@@ -418,7 +418,7 @@ export default function NavigationBar() {
                 type="button"
                 aria-expanded={servicesMenuOpen}
                 onClick={() => setServicesMenuOpen((open) => !open)}
-                className={`flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${servicesActive ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
+                className={`flex items-center gap-1 rounded-xl px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${servicesActive ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
               >
                 Explore Services
                 <ChevronDown
@@ -454,13 +454,13 @@ export default function NavigationBar() {
             </div>
             <a
               href="/#how-it-works"
-              className={`hidden lg:inline-block rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#how-it-works') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
+              className={`hidden lg:inline-block rounded-xl px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#how-it-works') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
               How It Works
             </a>
             <a
               href="/#about"
-              className={`hidden lg:inline-block rounded-full px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#about') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
+              className={`hidden lg:inline-block rounded-xl px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${isNavActive('/#about') ? NAV_ACTIVE_CLASS : NAV_IDLE_CLASS}`}
             >
               About
             </a>
@@ -518,7 +518,7 @@ export default function NavigationBar() {
             {!token && (
               <a
                 href="/signin"
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-orange-600 px-4 text-sm font-semibold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
               >
                 Sign in
               </a>

@@ -549,3 +549,31 @@ export async function getProviderCount(_req: Request, res: Response) {
   res.json({ count });
 }
 
+export async function getRecentPublicReviews(_req: Request, res: Response) {
+  const result = await pool.query(
+    `
+    SELECT
+      r.id,
+      r.rating,
+      r.comment,
+      r.created_at,
+      c.id AS customer_id,
+      COALESCE(NULLIF(c.name, ''), 'Customer') AS customer_name,
+      c.profile_pic AS customer_profile_pic,
+      p.id AS provider_id,
+      COALESCE(NULLIF(p.name, ''), 'Provider') AS provider_name,
+      p.profile_pic AS provider_photo,
+      cat.name AS provider_category_name
+    FROM public.provider_reviews AS r
+    JOIN public.users AS c ON c.id = r.customer_id
+    JOIN public.users AS p ON p.id = r.provider_id
+    LEFT JOIN public.categories AS cat ON cat.id = p.category_id
+    WHERE r.rating >= 4
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT 6
+    `,
+    []
+  );
+  res.json({ reviews: result.rows });
+}
+
