@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
+import { resolveInsideDirectory } from './imageValidation.js';
 
-const uploadDirectory = resolve(
+export const providerCitizenshipUploadDirectory = resolve(
   process.env.PROVIDER_CITIZENSHIP_UPLOAD_DIR ?? join(process.cwd(), 'uploads', 'provider-citizenship')
 );
 
@@ -17,8 +18,11 @@ export async function storeCitizenshipImage(
   extension: string
 ): Promise<StoredCitizenshipImage> {
   const filename = `${randomUUID()}.${extension}`;
-  const path = join(uploadDirectory, filename);
-  await mkdir(uploadDirectory, { recursive: true });
+  const path = resolveInsideDirectory(providerCitizenshipUploadDirectory, filename);
+  if (!path) {
+    throw new Error('Unable to resolve a safe path for the stored citizenship image.');
+  }
+  await mkdir(providerCitizenshipUploadDirectory, { recursive: true });
   await writeFile(path, buffer, { flag: 'wx' });
 
   return {
@@ -39,8 +43,12 @@ export async function removeCitizenshipImageByUrl(url: string): Promise<void> {
     throw new Error('Invalid stored citizenship image URL.');
   }
 
+  const filePath = resolveInsideDirectory(providerCitizenshipUploadDirectory, filename);
+  if (!filePath) {
+    throw new Error('Invalid stored citizenship image URL.');
+  }
   try {
-    await unlink(join(uploadDirectory, filename));
+    await unlink(filePath);
   } catch (error) {
     if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') {
       throw error;
@@ -53,8 +61,12 @@ export async function readCitizenshipImage(filename: string): Promise<Buffer | n
     return null;
   }
 
+  const filePath = resolveInsideDirectory(providerCitizenshipUploadDirectory, filename);
+  if (!filePath) {
+    return null;
+  }
   try {
-    return await readFile(join(uploadDirectory, filename));
+    return await readFile(filePath);
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
       return null;

@@ -110,3 +110,61 @@ export async function registerAccount(input: RegisterAccountInput): Promise<{ em
 
   return { email: payload.email };
 }
+
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
+  const response = await fetch(`${apiBaseUrl}/api/auth/request-password-reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ email })
+  });
+  const payload: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new Error(getApiError(payload, 'Unable to send password reset code'));
+  }
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    !('message' in payload) ||
+    typeof payload.message !== 'string'
+  ) {
+    throw new Error('Invalid response from the server');
+  }
+
+  return { message: payload.message };
+}
+
+export async function resetPassword(input: {
+  email: string;
+  otp: string;
+  newPassword: string;
+}): Promise<{ message: string }> {
+  const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
+  const response = await fetch(`${apiBaseUrl}/api/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({
+      email: input.email,
+      otp: input.otp,
+      new_password: input.newPassword
+    })
+  });
+  const payload: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new Error(getApiError(payload, 'Unable to reset password'));
+  }
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    !('message' in payload) ||
+    typeof payload.message !== 'string'
+  ) {
+    throw new Error('Invalid response from the server');
+  }
+
+  return { message: payload.message };
+}

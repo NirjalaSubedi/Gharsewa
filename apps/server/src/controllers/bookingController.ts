@@ -17,12 +17,14 @@ const createBookingSchema = z.object({
     .max(20)
     .regex(/^\+?[0-9][0-9\s()-]{6,18}$/, 'Enter a valid phone number.'),
   service_address: z.string().trim().min(5).max(500),
-  total_price: z.coerce.number().positive().max(10000000),
+  // Whole-rupee amounts only; a floor of NPR 1 blocks free/negative
+  // bookings, and the 10M cap is a sanity bound against data corruption.
+  total_price: z.coerce.number().int().min(1).max(10_000_000),
   scheduled_at: z.string().datetime()
 });
 
 const bookingActionSchema = z.object({
-  action: z.enum(['accept', 'decline', 'complete'])
+  action: z.enum(['accept', 'decline', 'start', 'complete'])
 });
 
 const messageSchema = z.object({
@@ -56,7 +58,7 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
     transactionStarted = true;
     const provider = await client.query(
       `
-      SELECT u.id
+      SELECT u.id, u.service_price_npr
       FROM public.users AS u
       JOIN public.provider_citizenship AS pc ON pc.user_id = u.id
       WHERE u.id = $1
@@ -73,6 +75,40 @@ export async function createBooking(req: AuthenticatedRequest, res: Response): P
       await client.query('ROLLBACK');
       transactionStarted = false;
       res.status(409).json({ error: 'This provider is not currently accepting requests.' });
+      return;
+    }
+
+    // Server-side price sanity check: when the provider has published a base
+    // rate, the booked total may not be below it and is capped at 100x the
+    // base rate (travel, scope and parts add-ons are legitimate).
+    const providerBasePrice = Number(provider.rows[0].service_price_npr);
+    if (Number.isFinite(providerBasePrice) && providerBasePrice > 0) {
+      if (body.total_price < providerBasePrice) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        res.status(400).json({
+          error: `The total price cannot be lower than this provider's base rate of NPR ${providerBasePrice.toLocaleString('en-IN')}.`
+        });
+        return;
+      }
+      if (body.total_price > providerBasePrice * 100) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        res.status(400).json({ error: 'The total price is outside the accepted range for this provider.' });
+        return;
+      }
+    }
+
+    // Scheduling bounds: no long-past dates, and nothing more than a year out.
+    const scheduled = new Date(body.scheduled_at);
+    if (
+      Number.isNaN(scheduled.getTime()) ||
+      scheduled.getTime() < Date.now() - 60_000 ||
+      scheduled.getTime() > Date.now() + 366 * 24 * 60 * 60_000
+    ) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      res.status(400).json({ error: 'The scheduled time must be in the future (within the next year).' });
       return;
     }
 
@@ -370,9 +406,23 @@ export async function updateProviderBooking(
 ): Promise<void> {
   const { id } = bookingIdSchema.parse(req.params);
   const { action } = bookingActionSchema.parse(req.body);
-  const nextStatus =
-    action === 'accept' ? 'accepted' : action === 'decline' ? 'declined' : 'completed';
-  const allowedStatuses = action === 'complete' ? ['accepted', 'in_progress'] : ['pending'];
+
+  // Allowed status transition graph:
+  //   pending   --accept-->  accepted
+  //   pending   --decline--> declined
+  //   accepted  --start-->   in_progress
+  //   accepted  --complete--> completed
+  //   in_progress --complete--> completed
+  const transitionByAction: Record<
+    'accept' | 'decline' | 'start' | 'complete',
+    { next: string; from: string[] }
+  > = {
+    accept: { next: 'accepted', from: ['pending'] },
+    decline: { next: 'declined', from: ['pending'] },
+    start: { next: 'in_progress', from: ['accepted'] },
+    complete: { next: 'completed', from: ['accepted', 'in_progress'] }
+  };
+  const { next: nextStatus, from: allowedStatuses } = transitionByAction[action];
 
   const result = await pool.query(
     `
@@ -652,11 +702,20 @@ export async function createBookingReview(
     [id, req.user!.id, review.rating, review.comment]
   );
   if (!result.rowCount) {
+    const booking = await pool.query<{ status: string | null }>(
+      `
+      SELECT b.status::text AS status
+      FROM public.bookings AS b
+      WHERE b.id = $1
+        AND COALESCE(to_jsonb(b)->>'customer_id', to_jsonb(b)->>'taker_id') = $2::text
+      `,
+      [id, req.user!.id]
+    );
     const existing = await pool.query(
       'SELECT 1 FROM public.provider_reviews WHERE booking_id = $1',
       [id]
     );
-    if (existing.rowCount) {
+    if (booking.rowCount && booking.rows[0].status === 'completed' && existing.rowCount) {
       res.status(409).json({ error: 'A review has already been submitted for this booking.' });
       return;
     }

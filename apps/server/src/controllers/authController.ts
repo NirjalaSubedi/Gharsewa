@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { fileTypeFromBuffer } from 'file-type';
+import { detectAllowedImage, SAFE_SERVABLE_IMAGE_MIME_TYPES } from '../services/imageValidation.js';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
@@ -110,7 +111,7 @@ function isUploadedFile(value: unknown): value is Express.Multer.File {
   return (
     Buffer.isBuffer(file.buffer) &&
     typeof file.mimetype === 'string' &&
-    file.mimetype.startsWith('image/') &&
+    SAFE_SERVABLE_IMAGE_MIME_TYPES.has(file.mimetype) &&
     typeof file.size === 'number' &&
     file.size > 0 &&
     file.size <= 5 * 1024 * 1024
@@ -209,19 +210,25 @@ export async function register(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const detectedTypes = providerFiles
-    ? await Promise.all([
-        fileTypeFromBuffer(providerFiles.citizenship_front.buffer),
-        fileTypeFromBuffer(providerFiles.citizenship_back.buffer)
+  let citizenshipTypes: Array<Awaited<ReturnType<typeof detectAllowedImage>>>;
+  try {
+    citizenshipTypes = providerFiles
+      ? await Promise.all([
+        detectAllowedImage(providerFiles.citizenship_front.buffer),
+        detectAllowedImage(providerFiles.citizenship_back.buffer)
       ])
-    : [];
-  const profilePhotoType = profilePhoto ? await fileTypeFromBuffer(profilePhoto.buffer) : undefined;
-  if (detectedTypes.some((type) => !type || !type.mime.startsWith('image/'))) {
-    res.status(400).json({ error: 'Both citizenship photos must contain valid image files.' });
+      : [];
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
     return;
   }
-  if (profilePhoto && (!profilePhotoType || !profilePhotoType.mime.startsWith('image/'))) {
-    res.status(400).json({ error: 'Profile photo must contain a valid image file.' });
+  let profilePhotoType: Awaited<ReturnType<typeof detectAllowedImage>> | undefined;
+  try {
+    profilePhotoType = profilePhoto
+      ? await detectAllowedImage(profilePhoto.buffer)
+      : undefined;
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
     return;
   }
 
@@ -284,7 +291,7 @@ export async function register(req: Request, res: Response): Promise<void> {
     const userId = userResult.rows[0].id;
 
     if (profilePhoto && profilePhotoType) {
-      const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, profilePhotoType.ext);
+      const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, profilePhotoType.extension);
       storedProfilePhotoPaths.push(storedPhoto.path);
       await client.query(
         'UPDATE public.users SET profile_pic = $2 WHERE id = $1',
@@ -292,15 +299,15 @@ export async function register(req: Request, res: Response): Promise<void> {
       );
     }
 
-    if (providerFiles && detectedTypes[0] && detectedTypes[1]) {
+    if (providerFiles && citizenshipTypes[0] && citizenshipTypes[1]) {
       const frontImage = await storeCitizenshipImage(
         providerFiles.citizenship_front.buffer,
-        detectedTypes[0].ext
+        citizenshipTypes[0].extension
       );
       storedPaths.push(frontImage.path);
       const backImage = await storeCitizenshipImage(
         providerFiles.citizenship_back.buffer,
-        detectedTypes[1].ext
+        citizenshipTypes[1].extension
       );
       storedPaths.push(backImage.path);
 
@@ -399,15 +406,41 @@ export async function getProfilePhoto(req: Request, res: Response): Promise<void
   }
 
   const fileType = await fileTypeFromBuffer(image);
-  if (!fileType || !fileType.mime.startsWith('image/')) {
+  if (!fileType || !SAFE_SERVABLE_IMAGE_MIME_TYPES.has(fileType.mime)) {
     res.status(500).json({ error: 'Stored profile photo is invalid' });
     return;
   }
   res.type(fileType.mime).send(image);
 }
 
+/** Per-user OTP attempt tracking (memory). 8 failures within 10 minutes
+ * locks out further OTP attempts for 15 minutes, which makes 6-digit brute
+ * force (1 in a million per attempt) infeasible even if the IP-based limiter
+ * is bypassed by IP rotation. */
+const OTP_MAX_FAILURES_PER_WINDOW = 8;
+const OTP_FAILURE_WINDOW_MS = 10 * 60_000;
+const OTP_LOCKOUT_MS = 15 * 60_000;
+const otpFailureCounts = new Map<string, number[]>();
+
+function getOtpState(email: string): { lockedUntil: number; failures: number[] } {
+  const now = Date.now();
+  const failures = (otpFailureCounts.get(email) ?? []).filter(
+    (timestamp) => now - timestamp < OTP_FAILURE_WINDOW_MS
+  );
+  otpFailureCounts.set(email, failures);
+  return { lockedUntil: failures.length >= OTP_MAX_FAILURES_PER_WINDOW ? now + OTP_LOCKOUT_MS : 0, failures };
+}
+
 export async function verifyEmail(req: Request, res: Response): Promise<void> {
   const body = verifySchema.parse(req.body);
+
+  const { lockedUntil } = getOtpState(body.email);
+  if (Date.now() < lockedUntil) {
+    res.status(429).json({
+      error: 'Too many verification attempts. Please try again in 15 minutes.'
+    });
+    return;
+  }
 
   const result = await pool.query(
     `
@@ -445,9 +478,12 @@ export async function verifyEmail(req: Request, res: Response): Promise<void> {
   }
 
   if (user.otp_code !== body.otp) {
+    getOtpState(body.email).failures.push(Date.now());
     res.status(400).json({ error: 'Invalid verification code' });
     return;
   }
+
+  otpFailureCounts.delete(body.email);
 
   await pool.query(
     `
@@ -481,8 +517,163 @@ export async function verifyEmail(req: Request, res: Response): Promise<void> {
 
 export const verifyOtp = verifyEmail;
 
+const resetPasswordRequestSchema = z.object({
+  email: z.string().trim().email().toLowerCase().max(255)
+});
+
+const resetPasswordSchema = z.object({
+  email: z.string().trim().email().toLowerCase().max(255),
+  otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be a 6-digit code'),
+  new_password: z.string().min(8).max(72)
+});
+
+/** Forgot-password request rate limiting (memory): 5 requests per email per 15 minutes. */
+const PASSWORD_RESET_MAX_REQUESTS_PER_WINDOW = 5;
+const PASSWORD_RESET_REQUEST_WINDOW_MS = 15 * 60_000;
+const passwordResetRequestCounts = new Map<string, number[]>();
+
+function checkPasswordResetRequestState(email: string): boolean {
+  const now = Date.now();
+  const requests = (passwordResetRequestCounts.get(email) ?? []).filter(
+    (timestamp) => now - timestamp < PASSWORD_RESET_REQUEST_WINDOW_MS
+  );
+  passwordResetRequestCounts.set(email, requests);
+  return requests.length < PASSWORD_RESET_MAX_REQUESTS_PER_WINDOW;
+}
+
+export async function requestPasswordReset(req: Request, res: Response): Promise<void> {
+  const { email } = resetPasswordRequestSchema.parse(req.body);
+
+  if (!checkPasswordResetRequestState(email)) {
+    res.status(429).json({
+      error: 'Too many password reset requests. Try again in 15 minutes.'
+    });
+    return;
+  }
+
+  const result = await pool.query(
+    'SELECT id, is_deleted, is_blocked FROM public.users WHERE email = $1',
+    [email]
+  );
+
+  // Always report success (even for unknown emails) to avoid account enumeration.
+  if (!result.rowCount || result.rows[0].is_deleted || result.rows[0].is_blocked) {
+    res.json({ message: 'If that email is registered, a reset code has been sent.' });
+    return;
+  }
+
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  await pool.query(
+    `
+    UPDATE public.users
+    SET password_reset_otp = $2,
+        password_reset_otp_expires_at = NOW() + INTERVAL '10 minutes'
+    WHERE id = $1
+    `,
+    [result.rows[0].id, otp]
+  );
+
+  passwordResetRequestCounts.get(email)!.push(Date.now());
+
+  await sendNotification({
+    to: email,
+    subject: 'GharSewa password reset code',
+    text: `Your GharSewa password reset code is ${otp}. It expires in 10 minutes. If you did not request this, you can safely ignore this message.`
+  });
+
+  res.json({ message: 'A reset code has been sent to your email.' });
+}
+
+export async function resetPassword(req: Request, res: Response): Promise<void> {
+  const body = resetPasswordSchema.parse(req.body);
+  const { lockedUntil } = getOtpState(body.email);
+  if (Date.now() < lockedUntil) {
+    res.status(429).json({
+      error: 'Too many verification attempts. Please try again in 15 minutes.'
+    });
+    return;
+  }
+
+  const result = await pool.query(
+    `
+    SELECT id, email, password_reset_otp, password_reset_otp_expires_at, is_blocked, is_deleted
+    FROM public.users
+    WHERE email = $1
+    `,
+    [body.email]
+  );
+
+  if (!result.rowCount || result.rows[0].is_deleted) {
+    res.status(400).json({ error: 'Invalid reset code' });
+    return;
+  }
+
+  const user = result.rows[0];
+  if (user.is_blocked) {
+    res.status(403).json({ error: 'This account has been blocked by an administrator' });
+    return;
+  }
+
+  if (
+    !user.password_reset_otp ||
+    !user.password_reset_otp_expires_at ||
+    new Date(user.password_reset_otp_expires_at).getTime() < Date.now()
+  ) {
+    res.status(400).json({ error: 'Reset code expired' });
+    return;
+  }
+
+  if (user.password_reset_otp !== body.otp) {
+    getOtpState(body.email).failures.push(Date.now());
+    res.status(400).json({ error: 'Invalid reset code' });
+    return;
+  }
+
+  otpFailureCounts.delete(body.email);
+  passwordResetRequestCounts.delete(body.email);
+
+  const newPasswordHash = await bcrypt.hash(body.new_password, 12);
+  await pool.query(
+    `
+    UPDATE public.users
+    SET password = $2,
+        password_reset_otp = NULL,
+        password_reset_otp_expires_at = NULL
+    WHERE id = $1
+    `,
+    [user.id, newPasswordHash]
+  );
+
+  res.json({ message: 'Password updated successfully.' });
+}
+
+/** Per-user login attempt throttling (memory) on top of the IP rate limiter:
+ * 10 failures within 5 minutes locks the email out for 30 minutes, which
+ * blocks credential stuffing that rotates source IPs. */
+const LOGIN_MAX_FAILURES_PER_WINDOW = 10;
+const LOGIN_FAILURE_WINDOW_MS = 5 * 60_000;
+const LOGIN_LOCKOUT_MS = 30 * 60_000;
+const loginFailureCounts = new Map<string, number[]>();
+
+function checkLoginState(email: string): boolean {
+  const now = Date.now();
+  const failures = (loginFailureCounts.get(email) ?? []).filter(
+    (timestamp) => now - timestamp < LOGIN_FAILURE_WINDOW_MS
+  );
+  const locked = failures.length >= LOGIN_MAX_FAILURES_PER_WINDOW;
+  loginFailureCounts.set(email, failures);
+  return !locked;
+}
+
 export async function login(req: Request, res: Response): Promise<void> {
   const body = loginSchema.parse(req.body);
+
+  if (!checkLoginState(body.email)) {
+    res.status(429).json({
+      error: 'Too many login attempts for this email. Please try again in 30 minutes.'
+    });
+    return;
+  }
 
   const result = await pool.query(
     `
@@ -511,9 +702,16 @@ export async function login(req: Request, res: Response): Promise<void> {
 
   const passwordValid = await bcrypt.compare(body.password, user.password);
   if (!passwordValid) {
+    const now = Date.now();
+    const failures = (loginFailureCounts.get(body.email) ?? []).filter(
+      (timestamp) => now - timestamp < LOGIN_FAILURE_WINDOW_MS
+    );
+    failures.push(now);
+    loginFailureCounts.set(body.email, failures);
     res.status(401).json({ error: 'Invalid email or password' });
     return;
   }
+  loginFailureCounts.delete(body.email);
 
   if (user.is_deleted) {
     res.status(403).json({ error: 'This account is no longer available' });
@@ -526,6 +724,16 @@ export async function login(req: Request, res: Response): Promise<void> {
 
   if (!user.is_email_verified) {
     res.status(403).json({ error: 'Email verification required' });
+    return;
+  }
+
+  // Providers must not be able to sign in while their citizenship is still
+  // pending admin review. Rejected providers keep access so they can
+  // re-upload corrected citizenship photos.
+  if (user.role === 'provider' && user.verification_status !== 'approved' && user.verification_status !== 'rejected') {
+    res.status(403).json({
+      error: 'Your provider account is awaiting admin verification. You will be able to log in after your citizenship photos are reviewed.'
+    });
     return;
   }
 
@@ -595,16 +803,20 @@ export async function updateTakerProfile(
     location: z.string().trim().max(255).transform((value) => value || null)
   }).parse(req.body);
   const profilePhoto = req.file ? profilePhotoSchema.parse(req.file) : undefined;
-  const profilePhotoType = profilePhoto ? await fileTypeFromBuffer(profilePhoto.buffer) : undefined;
-  if (profilePhoto && (!profilePhotoType || !profilePhotoType.mime.startsWith('image/'))) {
-    res.status(400).json({ error: 'Profile photo must contain a valid image file.' });
+  let profilePhotoType: Awaited<ReturnType<typeof detectAllowedImage>> | undefined;
+  try {
+    profilePhotoType = profilePhoto
+      ? await detectAllowedImage(profilePhoto.buffer)
+      : undefined;
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
     return;
   }
 
   let photoUrl: string | null = null;
   let photoPath: string | null = null;
   if (profilePhoto && profilePhotoType) {
-    const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, profilePhotoType.ext);
+    const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, profilePhotoType.extension);
     photoUrl = storedPhoto.url;
     photoPath = storedPhoto.path;
   }
@@ -764,7 +976,7 @@ export async function deleteOwnProviderAccount(
   const cleanupTasks = [
     ...citizenshipImageUrls.map((url) => removeCitizenshipImageByUrl(url)),
     ...(deletedProfilePhoto?.startsWith('/uploads/') ||
-    deletedProfilePhoto?.startsWith('/api/auth/profile-photo/')
+      deletedProfilePhoto?.startsWith('/api/auth/profile-photo/')
       ? [removeProfilePhotoByUrl(deletedProfilePhoto)]
       : [])
   ];
@@ -952,7 +1164,7 @@ export async function getProviderCitizenshipImage(
   }
 
   const fileType = await fileTypeFromBuffer(image);
-  if (!fileType || !fileType.mime.startsWith('image/')) {
+  if (!fileType || !SAFE_SERVABLE_IMAGE_MIME_TYPES.has(fileType.mime)) {
     res.status(500).json({ error: 'Stored citizenship image is invalid' });
     return;
   }
@@ -998,13 +1210,13 @@ export async function listUsers(req: AuthenticatedRequest, res: Response): Promi
     ),
     isAdmin
       ? pool.query(
-          `SELECT COUNT(*)::int AS total FROM public.users${role ? ' WHERE role = $1' : ''}`,
-          role ? [role] : []
-        )
+        `SELECT COUNT(*)::int AS total FROM public.users${role ? ' WHERE role = $1' : ''}`,
+        role ? [role] : []
+      )
       : pool.query(
-          'SELECT COUNT(*)::int AS total FROM public.users WHERE id = $1',
-          [req.user!.id]
-        )
+        'SELECT COUNT(*)::int AS total FROM public.users WHERE id = $1',
+        [req.user!.id]
+      )
   ]);
 
   const total = Number(countResult.rows[0].total);

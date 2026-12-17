@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
+import { resolveInsideDirectory } from './imageValidation.js';
 
 export const profilePhotoUploadDirectory = resolve(
   process.env.PROFILE_PHOTO_UPLOAD_DIR ?? join(process.cwd(), 'uploads', 'profile-photos')
@@ -13,7 +14,10 @@ export type StoredProfilePhoto = {
 
 export async function storeProfilePhoto(buffer: Buffer, extension: string): Promise<StoredProfilePhoto> {
   const filename = `${randomUUID()}.${extension}`;
-  const path = join(profilePhotoUploadDirectory, filename);
+  const path = resolveInsideDirectory(profilePhotoUploadDirectory, filename);
+  if (!path) {
+    throw new Error('Unable to resolve a safe path for the stored profile photo.');
+  }
   await mkdir(profilePhotoUploadDirectory, { recursive: true });
   await writeFile(path, buffer, { flag: 'wx' });
 
@@ -39,8 +43,13 @@ export async function removeProfilePhotoByUrl(url: string): Promise<void> {
     throw new Error('Invalid stored profile photo URL.');
   }
 
+  const filePath = resolveInsideDirectory(profilePhotoUploadDirectory, filename);
+  if (!filePath) {
+    throw new Error('Invalid stored profile photo URL.');
+  }
+
   try {
-    await unlink(join(profilePhotoUploadDirectory, filename));
+    await unlink(filePath);
   } catch (error) {
     if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') {
       throw error;
@@ -53,8 +62,12 @@ export async function readProfilePhoto(filename: string): Promise<Buffer | null>
     return null;
   }
 
+  const filePath = resolveInsideDirectory(profilePhotoUploadDirectory, filename);
+  if (!filePath) {
+    return null;
+  }
   try {
-    return await readFile(join(profilePhotoUploadDirectory, filename));
+    return await readFile(filePath);
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
       return null;

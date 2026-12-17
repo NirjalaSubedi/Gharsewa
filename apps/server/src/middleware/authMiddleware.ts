@@ -61,6 +61,30 @@ export async function authMiddleware(
     return;
   }
 
+  // Invalidate tokens issued to providers whose citizenship has not yet been
+  // reviewed (or whose approval was later revoked). Rejected providers keep
+  // access so they can re-upload corrected citizenship photos.
+  const role = String(decoded.role);
+  if (role === 'provider') {
+    let verificationResult: QueryResult<{ verification_status: string | null }>;
+    try {
+      verificationResult = await pool.query<{ verification_status: string | null }>(
+        'SELECT verification_status FROM public.provider_citizenship WHERE user_id = $1',
+        [decoded.id]
+      );
+    } catch (error) {
+      next(error);
+      return;
+    }
+    const verificationStatus = verificationResult.rows[0]?.verification_status ?? 'pending';
+    if (verificationStatus !== 'approved' && verificationStatus !== 'rejected') {
+      res.status(403).json({
+        error: 'Your provider account is awaiting admin verification.'
+      });
+      return;
+    }
+  }
+
   req.user = {
     id: decoded.id,
     email: decoded.email,

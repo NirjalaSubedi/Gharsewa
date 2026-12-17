@@ -1,6 +1,12 @@
 import { BriefcaseBusiness, House, MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { getRegistrationCategories, registerAccount, type ProviderCategory } from '../services/authService.js';
+import {
+  getRegistrationCategories,
+  registerAccount,
+  requestPasswordReset,
+  resetPassword,
+  type ProviderCategory
+} from '../services/authService.js';
 import { useCurrentLocation, type Coordinates } from '../hooks/useCurrentLocation.js';
 
 type UserRole = 'taker' | 'provider' | 'admin';
@@ -30,6 +36,21 @@ function isLoginResponse(value: unknown): value is LoginResponse {
     typeof user.email === 'string' &&
     (user.role === 'taker' || user.role === 'provider' || user.role === 'admin')
   );
+}
+
+function extractRetrySeconds(message: string): number | null {
+  const seconds = message.match(/try again in (\d+) seconds?/i);
+  if (seconds) return Number(seconds[1]);
+  const minutes = message.match(/try again in (\d+) minutes?/i);
+  return minutes ? Number(minutes[1]) * 60 : null;
+}
+
+function formatCooldown(totalSeconds: number): string {
+  const seconds = totalSeconds % 60;
+  if (totalSeconds >= 60) {
+    return `${Math.floor(totalSeconds / 60)} min ${String(seconds).padStart(2, '0')} sec`;
+  }
+  return `${totalSeconds} sec`;
 }
 
 function requireProviderCitizenshipFiles(
@@ -92,6 +113,8 @@ export default function SignInPage() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+  const [, setCooldownTick] = useState(0);
 
   useEffect(() => {
     if (detectedCity && !locationEdited.current) setLocation(detectedCity);
@@ -171,6 +194,24 @@ export default function SignInPage() {
     return () => URL.revokeObjectURL(previewUrl);
   }, [citizenshipBack]);
 
+  useEffect(() => {
+    if (cooldownUntil === null) return;
+
+    const timer = setInterval(() => {
+      setCooldownTick((current) => current + 1);
+      if (Date.now() >= cooldownUntil) {
+        setCooldownUntil(null);
+        setError('');
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownUntil]);
+
+  const cooldownRemaining =
+    cooldownUntil === null
+      ? 0
+      : Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000));
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -219,7 +260,12 @@ export default function SignInPage() {
             : getTakerReturnPath()
       );
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to sign in');
+      const message = submitError instanceof Error ? submitError.message : 'Unable to sign in';
+      setError(message);
+      const retrySeconds = extractRetrySeconds(message);
+      if (retrySeconds !== null && retrySeconds > 0) {
+        setCooldownUntil(Date.now() + retrySeconds * 1000);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -327,7 +373,12 @@ export default function SignInPage() {
       setSuccessMessage(payload.message);
       setSignupStep('complete');
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to verify email');
+      const message = submitError instanceof Error ? submitError.message : 'Unable to verify email';
+      setError(message);
+      const retrySeconds = extractRetrySeconds(message);
+      if (retrySeconds !== null && retrySeconds > 0) {
+        setCooldownUntil(Date.now() + retrySeconds * 1000);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -803,13 +854,23 @@ export default function SignInPage() {
                 onChange={(event) => setOtp(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
-              {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+              {cooldownUntil !== null ? (
+                <p role="status" className="mt-3 text-sm text-red-600">
+                  Too many verification attempts. Try again in {formatCooldown(cooldownRemaining)}.
+                </p>
+              ) : error ? (
+                <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>
+              ) : null}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || cooldownUntil !== null}
                 className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
-                {isSubmitting ? 'Verifying...' : 'Verify email'}
+                {isSubmitting
+                  ? 'Verifying...'
+                  : cooldownUntil !== null
+                    ? `Wait ${formatCooldown(cooldownRemaining)}`
+                    : 'Verify email'}
               </button>
             </form>
           </>
@@ -836,7 +897,10 @@ export default function SignInPage() {
                 autoComplete="email"
                 required
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setCooldownUntil(null);
+                }}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
 
@@ -853,15 +917,25 @@ export default function SignInPage() {
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
 
-              {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+              {cooldownUntil !== null ? (
+                <p role="status" className="mt-3 text-sm text-red-600">
+                  Too many login attempts. Try again in {formatCooldown(cooldownRemaining)}.
+                </p>
+              ) : error ? (
+                <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>
+              ) : null}
               {locationError && <p role="status" className="mt-3 text-sm text-amber-700">{locationError}</p>}
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || cooldownUntil !== null}
                 className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
-                {isSubmitting ? 'Signing in...' : 'Sign in'}
+                {isSubmitting
+                  ? 'Signing in...'
+                  : cooldownUntil !== null
+                    ? `Wait ${formatCooldown(cooldownRemaining)}`
+                    : 'Sign in'}
               </button>
             </form>
             <p className="mt-5 text-center text-sm text-slate-600">

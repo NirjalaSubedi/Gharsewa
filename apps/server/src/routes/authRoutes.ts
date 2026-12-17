@@ -5,6 +5,8 @@ import {
   getProfilePhoto,
   me,
   register,
+  requestPasswordReset,
+  resetPassword,
   type AuthenticatedRequest,
   updateTakerProfile,
   verifyEmail,
@@ -16,6 +18,11 @@ import {
   profilePhotoUpload,
   providerCitizenshipUpload
 } from '../middleware/providerCitizenshipUpload.js';
+import {
+  loginRateLimiter,
+  otpRateLimiter,
+  registerRateLimiter
+} from '../middleware/rateLimiter.js';
 
 const router = Router();
 
@@ -23,12 +30,14 @@ router.get('/profile-photo/:filename', getProfilePhoto);
 router.get('/categories', (req, res, next) => {
   void listActiveCategories(req, res).catch(next);
 });
-router.post('/register', providerCitizenshipUpload, (req, res, next) => {
+router.post('/register', registerRateLimiter, providerCitizenshipUpload, (req, res, next) => {
   void register(req, res).catch(next);
 });
-router.post('/verify-email', verifyEmail);
-router.post('/verify-otp', verifyOtp);
-router.post('/login', login);
+router.post('/verify-email', otpRateLimiter, verifyEmail);
+router.post('/verify-otp', otpRateLimiter, verifyOtp);
+router.post('/login', loginRateLimiter, login);
+router.post('/request-password-reset', otpRateLimiter, requestPasswordReset);
+router.post('/reset-password', otpRateLimiter, resetPassword);
 router.get('/me', authMiddleware, me);
 router.patch(
   '/profile',

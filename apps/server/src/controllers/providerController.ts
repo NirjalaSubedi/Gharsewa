@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
+import { detectAllowedImage, SAFE_SERVABLE_IMAGE_MIME_TYPES } from '../services/imageValidation.js';
 import type { AuthenticatedRequest } from './authController.js';
 import {
   readCitizenshipImage,
@@ -331,12 +332,14 @@ export async function updateProviderProfile(
   let photoUrl: string | null = null;
   let photoPath: string | null = null;
   if (profilePhoto) {
-    const detectedType = await fileTypeFromBuffer(profilePhoto.buffer);
-    if (!detectedType?.mime.startsWith('image/')) {
-      res.status(400).json({ error: 'Profile photo must be a valid image.' });
+    let detectedType;
+    try {
+      detectedType = await detectAllowedImage(profilePhoto.buffer);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
       return;
     }
-    const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, detectedType.ext);
+    const storedPhoto = await storeProfilePhoto(profilePhoto.buffer, detectedType.extension);
     photoUrl = storedPhoto.url;
     photoPath = storedPhoto.path;
   }
@@ -425,12 +428,15 @@ export async function reuploadProviderCitizenship(
     return;
   }
 
-  const [frontType, backType] = await Promise.all([
-    fileTypeFromBuffer(front.buffer),
-    fileTypeFromBuffer(back.buffer)
-  ]);
-  if (!frontType?.mime.startsWith('image/') || !backType?.mime.startsWith('image/')) {
-    res.status(400).json({ error: 'Both citizenship photos must be valid images.' });
+  let frontType: Awaited<ReturnType<typeof detectAllowedImage>>;
+  let backType: Awaited<ReturnType<typeof detectAllowedImage>>;
+  try {
+    [frontType, backType] = await Promise.all([
+      detectAllowedImage(front.buffer),
+      detectAllowedImage(back.buffer)
+    ]);
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
     return;
   }
 
@@ -453,9 +459,9 @@ export async function reuploadProviderCitizenship(
   const storedFiles: string[] = [];
   let citizenshipUpdated = false;
   try {
-    const storedFront = await storeCitizenshipImage(front.buffer, frontType.ext);
+    const storedFront = await storeCitizenshipImage(front.buffer, frontType.extension);
     storedFiles.push(storedFront.path);
-    const storedBack = await storeCitizenshipImage(back.buffer, backType.ext);
+    const storedBack = await storeCitizenshipImage(back.buffer, backType.extension);
     storedFiles.push(storedBack.path);
 
     const result = await pool.query(
@@ -534,7 +540,7 @@ export async function getProviderCitizenshipImage(
     return;
   }
   const detectedType = await fileTypeFromBuffer(image);
-  if (!detectedType?.mime.startsWith('image/')) {
+  if (!detectedType || !SAFE_SERVABLE_IMAGE_MIME_TYPES.has(detectedType.mime)) {
     res.status(500).json({ error: 'Stored citizenship image is invalid.' });
     return;
   }
