@@ -169,6 +169,8 @@ export default function SignInPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [, setCooldownTick] = useState(0);
+  const [otpTimerUntil, setOtpTimerUntil] = useState<number | null>(null);
+  const [, setOtpTimerTick] = useState(0);
   const [forgotStep, setForgotStep] = useState<'email' | 'verify' | null>(null);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotOtp, setForgotOtp] = useState('');
@@ -265,6 +267,33 @@ export default function SignInPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [cooldownUntil]);
+
+  // 1-minute OTP countdown timer – starts when user lands on the verify screen
+  useEffect(() => {
+    if (signupStep === 'verify') {
+      setOtpTimerUntil(Date.now() + 60_000);
+      return;
+    }
+    if (forgotStep === 'verify') {
+      setOtpTimerUntil(Date.now() + 60_000);
+      return;
+    }
+    setOtpTimerUntil(null);
+  }, [signupStep, forgotStep]);
+
+  useEffect(() => {
+    if (otpTimerUntil === null) return;
+    const timer = setInterval(() => {
+      setOtpTimerTick((c) => c + 1);
+      if (Date.now() >= otpTimerUntil) {
+        setOtpTimerUntil(null);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpTimerUntil]);
+
+  const otpRemainingSeconds =
+    otpTimerUntil === null ? 0 : Math.max(0, Math.ceil((otpTimerUntil - Date.now()) / 1000));
 
   const cooldownRemaining =
     cooldownUntil === null
@@ -516,6 +545,7 @@ export default function SignInPage() {
     setError('');
     setSuccessMessage('');
     setCooldownUntil(null);
+    setOtpTimerUntil(null);
   }
 
   return (
@@ -943,6 +973,27 @@ export default function SignInPage() {
                 onChange={(event) => setOtp(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
+              {otpTimerUntil !== null && (
+                <div className="mt-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className={otpRemainingSeconds <= 10 ? 'font-semibold text-red-600' : 'font-medium text-slate-500'}>
+                      Code expires in {otpRemainingSeconds}s
+                    </span>
+                    <span className="text-slate-400">0:60</span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full transition-all duration-1000 ease-linear ${otpRemainingSeconds <= 10 ? 'bg-red-500' : 'bg-orange-500'}`}
+                      style={{ width: `${(otpRemainingSeconds / 60) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {otpTimerUntil === null && (
+                <p className="mt-3 text-sm text-slate-500">
+                  Code has expired. Please re-register to get a new code.
+                </p>
+              )}
               {cooldownUntil !== null ? (
                 <p role="status" className="mt-3 text-sm text-red-600">
                   Too many verification attempts. Try again in {formatCooldown(cooldownRemaining)}.
@@ -952,14 +1003,16 @@ export default function SignInPage() {
               ) : null}
               <button
                 type="submit"
-                disabled={isSubmitting || cooldownUntil !== null}
+                disabled={isSubmitting || cooldownUntil !== null || otpTimerUntil === null}
                 className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Verifying...'
                   : cooldownUntil !== null
                     ? `Wait ${formatCooldown(cooldownRemaining)}`
-                    : 'Verify email'}
+                    : otpTimerUntil === null
+                      ? 'Code expired'
+                      : 'Verify email'}
               </button>
             </form>
           </RegistrationShell>
@@ -1047,6 +1100,27 @@ export default function SignInPage() {
                 onChange={(event) => setForgotOtp(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
+              {otpTimerUntil !== null && (
+                <div className="mt-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className={otpRemainingSeconds <= 10 ? 'font-semibold text-red-600' : 'font-medium text-slate-500'}>
+                      Code expires in {otpRemainingSeconds}s
+                    </span>
+                    <span className="text-slate-400">0:60</span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full transition-all duration-1000 ease-linear ${otpRemainingSeconds <= 10 ? 'bg-red-500' : 'bg-orange-500'}`}
+                      style={{ width: `${(otpRemainingSeconds / 60) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {otpTimerUntil === null && (
+                <p className="mt-3 text-sm text-slate-500">
+                  Code has expired. Please request a new code.
+                </p>
+              )}
               <label htmlFor="forgot-new-password" className="mt-4 block text-sm font-medium text-slate-700">
                 New password
               </label>
@@ -1084,10 +1158,14 @@ export default function SignInPage() {
               ) : null}
               <button
                 type="submit"
-                disabled={isSubmitting || cooldownUntil !== null}
+                disabled={isSubmitting || cooldownUntil !== null || otpTimerUntil === null}
                 className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
-                {isSubmitting ? 'Resetting...' : 'Reset password'}
+                {isSubmitting
+                  ? 'Resetting...'
+                  : otpTimerUntil === null
+                    ? 'Code expired'
+                    : 'Reset password'}
               </button>
             </form>
           </RegistrationShell>

@@ -274,7 +274,7 @@ export async function register(req: Request, res: Response): Promise<void> {
         otp_expires_at,
         created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, $10, NOW() + INTERVAL '10 minutes', NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, $10, NOW() + INTERVAL '1 minute', NOW())
       RETURNING id
       `,
       [
@@ -375,7 +375,7 @@ export async function register(req: Request, res: Response): Promise<void> {
   await sendNotification({
     to: body.email,
     subject: 'Verify your GharSewa email',
-    text: `Your GharSewa verification code is ${otp}. It expires in 10 minutes.`
+    text: `Your GharSewa verification code is ${otp}. It expires in 1 minute.`
   });
 
   res.status(201).json({
@@ -569,7 +569,7 @@ export async function requestPasswordReset(req: Request, res: Response): Promise
     `
     UPDATE public.users
     SET password_reset_otp = $2,
-        password_reset_otp_expires_at = NOW() + INTERVAL '10 minutes'
+        password_reset_otp_expires_at = NOW() + INTERVAL '1 minute'
     WHERE id = $1
     `,
     [result.rows[0].id, otp]
@@ -580,7 +580,7 @@ export async function requestPasswordReset(req: Request, res: Response): Promise
   await sendNotification({
     to: email,
     subject: 'GharSewa password reset code',
-    text: `Your GharSewa password reset code is ${otp}. It expires in 10 minutes. If you did not request this, you can safely ignore this message.`
+    text: `Your GharSewa password reset code is ${otp}. It expires in 1 minute. If you did not request this, you can safely ignore this message.`
   });
 
   res.json({ message: 'A reset code has been sent to your email.' });
