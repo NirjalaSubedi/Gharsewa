@@ -748,6 +748,28 @@ export async function login(req: Request, res: Response): Promise<void> {
     [user.id, body.latitude ?? null, body.longitude ?? null]
   );
 
+  const loginTime = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+    timeZone: 'Asia/Kathmandu'
+  }).format(new Date());
+  const locationInfo =
+    body.latitude !== undefined && body.longitude !== undefined
+      ? `Location: ${body.latitude}, ${body.longitude} (Nepal)`
+      : null;
+
+  // Fire-and-forget: the login response should not depend on SMTP success.
+  void sendNotification({
+    to: user.email,
+    subject: 'GharSewa login alert',
+    text: [
+      'Your GharSewa account was just signed in.',
+      `Time (Nepal): ${loginTime}`,
+      locationInfo ?? '',
+      'If this was not you, please change your password immediately and contact GharSewa support.'
+    ].filter(Boolean).join('\n')
+  });
+
   res.json({
     token: createToken({ id: user.id, email: user.email, role: user.role }),
     user: {

@@ -8,6 +8,8 @@ import {
   type ProviderCategory
 } from '../services/authService.js';
 import { useCurrentLocation, type Coordinates } from '../hooks/useCurrentLocation.js';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 type UserRole = 'taker' | 'provider' | 'admin';
 
@@ -115,7 +117,7 @@ export default function SignInPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [, setCooldownTick] = useState(0);
-  const [forgotStep, setForgotStep] = useState<'email' | 'verify' | 'success' | null>(null);
+  const [forgotStep, setForgotStep] = useState<'email' | 'verify' | null>(null);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotOtp, setForgotOtp] = useState('');
   const [forgotNewPassword, setForgotNewPassword] = useState('');
@@ -422,13 +424,13 @@ export default function SignInPage() {
     setIsSubmitting(true);
 
     try {
-      const { message } = await resetPassword({
+      await resetPassword({
         email: forgotEmail,
         otp: forgotOtp,
         newPassword: forgotNewPassword
       });
-      setSuccessMessage(message);
-      setForgotStep('success');
+      backToSignIn();
+      toast.success('Password updated successfully.');
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : 'Unable to reset password';
       setError(message);
@@ -456,6 +458,7 @@ export default function SignInPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+      <ToastContainer position="top-right" autoClose={3000} />
       <section className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 shadow-xl shadow-slate-200/50">
         {signupStep === 'role' ? (
           <>
@@ -1064,18 +1067,6 @@ export default function SignInPage() {
               type="button"
               onClick={backToSignIn}
               className="mt-4 block w-full text-center text-sm font-medium text-orange-600 hover:underline"
-            >
-              Back to sign in
-            </button>
-          </>
-        ) : forgotStep === 'success' ? (
-          <>
-            <h1 className="text-2xl font-bold text-slate-900">Password reset successful</h1>
-            <p className="mt-2 text-sm text-slate-600">{successMessage}</p>
-            <button
-              type="button"
-              onClick={backToSignIn}
-              className="mt-5 block w-full text-center text-sm font-medium text-orange-600 hover:underline"
             >
               Back to sign in
             </button>
