@@ -196,9 +196,11 @@ export async function register(req: Request, res: Response): Promise<void> {
     uploadedFiles?.citizenship_front?.length || uploadedFiles?.citizenship_back?.length
   );
   const uploadedProfilePhoto = uploadedFiles?.profile_photo?.[0];
-  const profilePhoto = uploadedProfilePhoto
-    ? profilePhotoSchema.parse(uploadedProfilePhoto)
-    : undefined;
+  if (!uploadedProfilePhoto) {
+    res.status(400).json({ error: 'Profile photo is compulsory.' });
+    return;
+  }
+  const profilePhoto = profilePhotoSchema.parse(uploadedProfilePhoto);
   let providerFiles: z.infer<typeof providerFilesSchema> | undefined;
   if (body.role === 'provider') {
     providerFiles = providerFilesSchema.parse({
@@ -665,6 +667,47 @@ function checkLoginState(email: string): boolean {
   return !locked;
 }
 
+/**
+ * Reverse-geocodes coordinates into a human-readable place name via the
+ * free Nominatim (OpenStreetMap) API. Falls back to null on any failure
+ * (network errors, missing response fields) so login is never blocked.
+ */
+async function resolvePlaceName(
+  latitude: number,
+  longitude: number
+): Promise<string | null> {
+  try {
+    const url =
+      `https://nominatim.openstreetmap.org/reverse` +
+      `?lat=${encodeURIComponent(String(latitude))}` +
+      `&lon=${encodeURIComponent(String(longitude))}` +
+      `&format=json&addressdetails=1&zoom=12&accept-language=en`;
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'GharSewa/1.0 (login alerts)' },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      country_code?: string;
+      display_name?: string;
+    };
+    const name = data.display_name?.split(',').map((s) => s.trim());
+    if (!name || name.length === 0) return null;
+    // Drop the leading house-number/road segments, keep the meaningful ones.
+    // Some OSM entries carry Devanagari names even with accept-language=en,
+    // so drop any segment containing Devanagari characters (U+0900–U+097F).
+    const meaningful = name
+      .filter((part) => !/[\u0900-\u097F]/.test(part))
+      .slice(0, 4);
+    if (meaningful.length === 0) {
+      return data.country_code === 'np' ? 'Nepal' : null;
+    }
+    return meaningful.join(', ');
+  } catch {
+    return null;
+  }
+}
+
 export async function login(req: Request, res: Response): Promise<void> {
   const body = loginSchema.parse(req.body);
 
@@ -753,22 +796,34 @@ export async function login(req: Request, res: Response): Promise<void> {
     timeStyle: 'medium',
     timeZone: 'Asia/Kathmandu'
   }).format(new Date());
-  const locationInfo =
-    body.latitude !== undefined && body.longitude !== undefined
-      ? `Location: ${body.latitude}, ${body.longitude} (Nepal)`
-      : null;
 
-  // Fire-and-forget: the login response should not depend on SMTP success.
-  void sendNotification({
-    to: user.email,
-    subject: 'GharSewa login alert',
-    text: [
-      'Your GharSewa account was just signed in.',
-      `Time (Nepal): ${loginTime}`,
-      locationInfo ?? '',
-      'If this was not you, please change your password immediately and contact GharSewa support.'
-    ].filter(Boolean).join('\n')
-  });
+  const hasLocation = body.latitude !== undefined && body.longitude !== undefined;
+  const coordinates = hasLocation ? `${body.latitude}, ${body.longitude}` : null;
+
+  // Fire-and-forget: the login response should not depend on geocoding
+  // or SMTP success.
+  void (async () => {
+    let locationInfo = '';
+    if (coordinates) {
+      const placeName = await resolvePlaceName(
+        body.latitude as number,
+        body.longitude as number
+      );
+      locationInfo = placeName
+        ? `Location: ${placeName}`
+        : `Location: ${coordinates} (Nepal)`;
+    }
+    await sendNotification({
+      to: user.email,
+      subject: 'GharSewa login alert',
+      text: [
+        'Your GharSewa account was just signed in.',
+        `Time (Nepal): ${loginTime}`,
+        locationInfo,
+        'If this was not you, please change your password immediately and contact GharSewa support.'
+      ].filter(Boolean).join('\n')
+    });
+  })();
 
   res.json({
     token: createToken({ id: user.id, email: user.email, role: user.role }),

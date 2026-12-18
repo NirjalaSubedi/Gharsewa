@@ -1,5 +1,5 @@
-import { BriefcaseBusiness, House, MapPin } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ArrowLeft, BriefcaseBusiness, House, MapPin, Upload } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import {
   getRegistrationCategories,
   registerAccount,
@@ -74,6 +74,58 @@ function getTakerReturnPath(): string {
     /^\/providers\/[1-9]\d*(?:\/book)?$/.test(destination.pathname)
     ? `${destination.pathname}${destination.search}`
     : '/';
+}
+
+function RegistrationShell({
+  step,
+  total,
+  title,
+  subtitle,
+  progress,
+  showBack,
+  onBack,
+  children
+}: {
+  step: number | null;
+  total: number;
+  title: string;
+  subtitle: string;
+  progress: number;
+  showBack: boolean;
+  onBack: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
+          Account Registration
+        </p>
+        <span className="rounded-full border border-orange-200 bg-orange-50 px-3 py-0.5 text-[11px] font-bold text-orange-700">
+          {step === null ? 'Choose role' : `Step ${step} of ${total}`}
+        </span>
+      </div>
+      <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-orange-500 transition-all duration-300"
+          style={{ width: `${Math.max(5, Math.min(100, progress))}%` }}
+        />
+      </div>
+      <h1 className="mt-6 text-xl font-extrabold tracking-tight text-slate-900">{title}</h1>
+      <p className="mt-2 text-sm text-slate-600">{subtitle}</p>
+      {showBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-700"
+        >
+          <ArrowLeft aria-hidden="true" size={16} />
+          Back to previous step
+        </button>
+      )}
+      <div className="mt-6 border-t border-slate-100 pt-6">{children}</div>
+    </>
+  );
 }
 
 export default function SignInPage() {
@@ -307,8 +359,18 @@ export default function SignInPage() {
       return;
     }
     if (registrationDetailsStep === 4 && selectedRole === 'provider') {
+      if (!profilePhoto) {
+        setError('Profile photo is compulsory.');
+        return;
+      }
       setRegistrationDetailsStep(5);
       return;
+    }
+    if (registrationDetailsStep === 3 && selectedRole === 'taker') {
+      if (!profilePhoto) {
+        setError('Profile photo is compulsory.');
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -457,14 +519,20 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-white px-4 py-10">
       <ToastContainer position="top-right" autoClose={3000} />
       <section className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 shadow-xl shadow-slate-200/50">
         {signupStep === 'role' ? (
-          <>
-            <h1 className="text-center text-3xl font-extrabold tracking-tight text-slate-900">Create an account</h1>
-            <p className="mt-2 text-center text-slate-600">Choose how you want to use GharSewa.</p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <RegistrationShell
+            step={null}
+            total={selectedRole === 'provider' ? 5 : 3}
+            title="Create an account"
+            subtitle="Choose how you want to use GharSewa."
+            progress={5}
+            showBack={false}
+            onBack={() => undefined}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => {
@@ -497,11 +565,13 @@ export default function SignInPage() {
                 <span className="mt-1 text-sm text-slate-500">Offer your services</span>
               </button>
             </div>
-          </>
+          </RegistrationShell>
         ) : signupStep === 'details' && selectedRole ? (
-          <>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              {selectedRole === 'provider' && registrationDetailsStep === 5
+          <RegistrationShell
+            step={registrationDetailsStep}
+            total={selectedRole === 'provider' ? 5 : 3}
+            title={
+              selectedRole === 'provider' && registrationDetailsStep === 5
                 ? 'Citizenship details'
                 : registrationDetailsStep === 2
                   ? 'Your location'
@@ -510,10 +580,10 @@ export default function SignInPage() {
                     : (selectedRole === 'provider' && registrationDetailsStep === 4) ||
                       (selectedRole === 'taker' && registrationDetailsStep === 3)
                       ? 'Profile photo'
-                      : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`}
-            </h1>
-            <p className="mt-1.5 text-slate-600">
-              {`Step ${registrationDetailsStep} of ${selectedRole === 'provider' ? 5 : 3}: ${registrationDetailsStep === 1
+                      : `Create ${selectedRole === 'taker' ? 'Taker' : 'Provider'} account`
+            }
+            subtitle={
+              registrationDetailsStep === 1
                 ? 'Enter your account details.'
                 : registrationDetailsStep === 2
                   ? 'Add your location.'
@@ -521,33 +591,25 @@ export default function SignInPage() {
                     ? 'Choose the service category you provide.'
                     : (selectedRole === 'provider' && registrationDetailsStep === 4) ||
                       (selectedRole === 'taker' && registrationDetailsStep === 3)
-                      ? 'Add a profile photo (optional).'
+                      ? 'Add a profile photo (compulsory).'
                       : 'Upload both sides of your citizenship document.'
-                }`}
-            </p>
-
-            <form onSubmit={handleRegister} className="mt-6">
-              {registrationDetailsStep > 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRegistrationDetailsStep(
-                      registrationDetailsStep === 5
-                        ? 4
-                        : registrationDetailsStep === 4
-                          ? 3
-                          : registrationDetailsStep === 3
-                            ? 2
-                            : 1
-                    );
-                    setError('');
-                  }}
-                  className="mb-4 text-sm font-medium text-orange-600 hover:underline"
-                >
-                  Back
-                </button>
-              )}
-
+            }
+            progress={Math.round((registrationDetailsStep / (selectedRole === 'provider' ? 5 : 3)) * 100)}
+            showBack={registrationDetailsStep > 1}
+            onBack={() => {
+              setRegistrationDetailsStep(
+                registrationDetailsStep === 5
+                  ? 4
+                  : registrationDetailsStep === 4
+                    ? 3
+                    : registrationDetailsStep === 3
+                      ? 2
+                      : 1
+              );
+              setError('');
+            }}
+          >
+            <form onSubmit={handleRegister}>
               {registrationDetailsStep === 1 && (
                 <>
                   {selectedRole === 'provider' && (
@@ -615,7 +677,7 @@ export default function SignInPage() {
 
               {registrationDetailsStep === 2 && (
                 <>
-                  <label htmlFor="signup-location" className="mt-4 block text-sm font-medium text-slate-700">
+                  <label htmlFor="signup-location" className="block text-sm font-medium text-slate-700">
                     Location <span className="font-normal text-slate-500">(optional)</span>
                   </label>
                   <input
@@ -661,7 +723,7 @@ export default function SignInPage() {
               )}
 
               {selectedRole === 'provider' && registrationDetailsStep === 3 && (
-                <section className="mt-5 space-y-3">
+                <section className="space-y-3">
                   <label htmlFor="signup-category" className="block text-sm font-medium text-slate-700">
                     Service category
                   </label>
@@ -727,72 +789,61 @@ export default function SignInPage() {
 
               {((selectedRole === 'provider' && registrationDetailsStep === 4) ||
                 (selectedRole === 'taker' && registrationDetailsStep === 3)) && (
-                  <section className="mt-5 space-y-4 rounded-xl border border-orange-100 bg-slate-50 p-4">
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Profile photo</h2>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">
-                        Choose an image up to 5 MB. You can skip this step.
-                      </p>
+                  <section className="space-y-4 rounded-xl border border-dashed border-slate-300 p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-lg bg-orange-50 p-2 text-orange-600">
+                        <Upload size={20} />
+                      </div>
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">Profile photo</h2>
+                        <p className="text-xs text-slate-500">Up to 5 MB. Compulsory.</p>
+                      </div>
                     </div>
-                    <div>
-                      <label htmlFor="signup-profile-photo" className="block text-sm font-medium text-slate-700">
-                        Profile Photo
-                      </label>
-                      <input
-                        ref={profilePhotoInput}
-                        id="signup-profile-photo"
-                        type="file"
-                        accept="image/*"
-                        onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                          const file = event.target.files?.[0] ?? null;
-                          if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
-                            setError('Choose an image file no larger than 5 MB.');
-                            event.target.value = '';
-                            return;
-                          }
-                          setError('');
-                          setProfilePhoto(file);
-                        }}
-                        className="mt-1.5 block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-                      />
-                      {profilePhotoPreview && (
-                        <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
-                          <img
-                            src={profilePhotoPreview}
-                            alt="Profile photo preview"
-                            className="h-20 w-20 rounded-full object-cover"
-                          />
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => {
-                              setProfilePhoto(null);
-                              if (profilePhotoInput.current) profilePhotoInput.current.value = '';
-                            }}
-                            className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
-                          >
-                            Remove photo
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    <input
+                      ref={profilePhotoInput}
+                      id="signup-profile-photo"
+                      type="file"
+                      accept="image/*"
+                      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                        const file = event.target.files?.[0] ?? null;
+                        if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+                          setError('Choose an image file no larger than 5 MB.');
+                          event.target.value = '';
+                          return;
+                        }
+                        setError('');
+                        setProfilePhoto(file);
+                      }}
+                      className="block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                    />
+                    {profilePhotoPreview && (
+                      <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
+                        <img
+                          src={profilePhotoPreview}
+                          alt="Profile photo preview"
+                          className="h-16 w-16 rounded-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => {
+                            setProfilePhoto(null);
+                            if (profilePhotoInput.current) profilePhotoInput.current.value = '';
+                          }}
+                          className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
                   </section>
                 )}
 
               {selectedRole === 'provider' && registrationDetailsStep === 5 && (
-                <section
-                  className="mt-5 space-y-4 rounded-xl border border-orange-100 bg-slate-50 p-4"
-                >
-                  <div>
-                    <h2 className="text-sm font-semibold text-slate-900">Citizenship photos</h2>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">
-                      Add clear images of both sides. Image files only, up to 5 MB each.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label htmlFor="signup-citizenship-front" className="block text-sm font-medium text-slate-700">
-                      Citizenship Front Photo
+                <section className="space-y-4">
+                  <section className="rounded-xl border border-dashed border-slate-300 p-4">
+                    <label htmlFor="signup-citizenship-front" className="mb-2 block text-sm font-medium text-slate-700">
+                      Front side
                     </label>
                     <input
                       ref={citizenshipFrontInput}
@@ -810,36 +861,15 @@ export default function SignInPage() {
                         setError('');
                         setCitizenshipFront(file);
                       }}
-                      className="mt-1.5 block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                      className="block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
                     />
                     {citizenshipFrontPreview && (
-                      <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
-                        <img
-                          src={citizenshipFrontPreview}
-                          alt="Citizenship front photo preview"
-                          className="h-20 w-28 rounded-md object-cover"
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-slate-700">Front photo selected</p>
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => {
-                              setCitizenshipFront(null);
-                              if (citizenshipFrontInput.current) citizenshipFrontInput.current.value = '';
-                            }}
-                            className="mt-1 text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
-                          >
-                            Remove photo
-                          </button>
-                        </div>
-                      </div>
+                      <img src={citizenshipFrontPreview} alt="Front" className="mt-3 h-20 w-full rounded-lg object-cover" />
                     )}
-                  </div>
-
-                  <div>
-                    <label htmlFor="signup-citizenship-back" className="block text-sm font-medium text-slate-700">
-                      Citizenship Back Photo
+                  </section>
+                  <section className="rounded-xl border border-dashed border-slate-300 p-4">
+                    <label htmlFor="signup-citizenship-back" className="mb-2 block text-sm font-medium text-slate-700">
+                      Back side
                     </label>
                     <input
                       ref={citizenshipBackInput}
@@ -857,37 +887,17 @@ export default function SignInPage() {
                         setError('');
                         setCitizenshipBack(file);
                       }}
-                      className="mt-1.5 block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                      className="block w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2 file:font-semibold file:text-orange-600 hover:file:bg-orange-100 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
                     />
                     {citizenshipBackPreview && (
-                      <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5">
-                        <img
-                          src={citizenshipBackPreview}
-                          alt="Citizenship back photo preview"
-                          className="h-20 w-28 rounded-md object-cover"
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-slate-700">Back photo selected</p>
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => {
-                              setCitizenshipBack(null);
-                              if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
-                            }}
-                            className="mt-1 text-sm font-medium text-red-600 hover:underline disabled:opacity-60"
-                          >
-                            Remove photo
-                          </button>
-                        </div>
-                      </div>
+                      <img src={citizenshipBackPreview} alt="Back" className="mt-3 h-20 w-full rounded-lg object-cover" />
                     )}
-                  </div>
+                  </section>
                 </section>
               )}
 
-              {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
-              {locationError && <p role="status" className="mt-3 text-sm text-amber-700">{locationError}</p>}
+              {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
+              {locationError && <p role="status" className="mt-4 text-sm text-amber-700">{locationError}</p>}
 
               <button
                 type="submit"
@@ -897,7 +907,7 @@ export default function SignInPage() {
                   (selectedRole === 'provider' && registrationDetailsStep === 3 &&
                     (isLoadingCategories || providerCategories.length === 0))
                 }
-                className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
+                className="mt-8 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Creating account...'
@@ -906,12 +916,18 @@ export default function SignInPage() {
                     : 'Create account'}
               </button>
             </form>
-          </>
+          </RegistrationShell>
         ) : signupStep === 'verify' ? (
-          <>
-            <h1 className="text-2xl font-bold text-slate-900">Verify your email</h1>
-            <p className="mt-1 text-sm text-slate-600">{successMessage} Enter the 6-digit code sent to {signupEmail}.</p>
-            <form onSubmit={handleVerifyEmail} className="mt-6">
+          <RegistrationShell
+            step={null}
+            total={3}
+            title="Verify your email"
+            subtitle={`Enter the 6-digit code sent to ${signupEmail}.`}
+            progress={100}
+            showBack={false}
+            onBack={() => undefined}
+          >
+            <form onSubmit={handleVerifyEmail}>
               <label htmlFor="signup-otp" className="block text-sm font-medium text-slate-700">
                 Verification code
               </label>
@@ -946,20 +962,32 @@ export default function SignInPage() {
                     : 'Verify email'}
               </button>
             </form>
-          </>
+          </RegistrationShell>
         ) : signupStep === 'complete' ? (
-          <>
-            <h1 className="text-2xl font-bold text-slate-900">Email verified</h1>
-            <p className="mt-2 text-sm text-slate-600">{successMessage}</p>
-            <a href="/signin" className="mt-5 block text-center text-sm font-medium text-orange-600 hover:underline">
+          <RegistrationShell
+            step={null}
+            total={3}
+            title="Email verified"
+            subtitle={successMessage}
+            progress={100}
+            showBack={false}
+            onBack={() => undefined}
+          >
+            <a href="/signin" className="block w-full rounded-xl bg-orange-600 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-700">
               Back to sign in
             </a>
-          </>
+          </RegistrationShell>
         ) : forgotStep === 'email' ? (
-          <>
-            <h1 className="text-2xl font-bold text-slate-900">Reset password</h1>
-            <p className="mt-1 text-sm text-slate-600">Enter your email address and we will send you a reset code.</p>
-            <form onSubmit={handleForgotPasswordRequest} className="mt-6">
+          <RegistrationShell
+            step={null}
+            total={3}
+            title="Reset password"
+            subtitle="Enter your email address and we will send you a reset code."
+            progress={50}
+            showBack={true}
+            onBack={backToSignIn}
+          >
+            <form onSubmit={handleForgotPasswordRequest}>
               <label htmlFor="forgot-email" className="block text-sm font-medium text-slate-700">
                 Email
               </label>
@@ -992,19 +1020,18 @@ export default function SignInPage() {
                 {isSubmitting ? 'Sending...' : 'Send reset code'}
               </button>
             </form>
-            <button
-              type="button"
-              onClick={backToSignIn}
-              className="mt-4 block w-full text-center text-sm font-medium text-orange-600 hover:underline"
-            >
-              Back to sign in
-            </button>
-          </>
+          </RegistrationShell>
         ) : forgotStep === 'verify' ? (
-          <>
-            <h1 className="text-2xl font-bold text-slate-900">Verify & reset password</h1>
-            <p className="mt-1 text-sm text-slate-600">Enter the 6-digit code sent to {forgotEmail} and your new password.</p>
-            <form onSubmit={handleForgotPasswordReset} className="mt-6">
+          <RegistrationShell
+            step={null}
+            total={3}
+            title="Verify & reset password"
+            subtitle={`Enter the 6-digit code sent to ${forgotEmail} and your new password.`}
+            progress={100}
+            showBack={true}
+            onBack={backToSignIn}
+          >
+            <form onSubmit={handleForgotPasswordReset}>
               <label htmlFor="forgot-otp" className="block text-sm font-medium text-slate-700">
                 Reset code
               </label>
@@ -1063,20 +1090,13 @@ export default function SignInPage() {
                 {isSubmitting ? 'Resetting...' : 'Reset password'}
               </button>
             </form>
-            <button
-              type="button"
-              onClick={backToSignIn}
-              className="mt-4 block w-full text-center text-sm font-medium text-orange-600 hover:underline"
-            >
-              Back to sign in
-            </button>
-          </>
+          </RegistrationShell>
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
-            <p className="mt-1 text-sm text-slate-600">Sign in to your GharSewa account.</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Sign in</h1>
+            <p className="mt-2 text-sm text-slate-600">Sign in to your GharSewa account.</p>
 
-            <form onSubmit={handleSubmit} className="mt-6">
+            <form onSubmit={handleSubmit} className="mt-8">
               <label htmlFor="sign-in-email" className="block text-sm font-medium text-slate-700">
                 Email
               </label>
@@ -1140,8 +1160,8 @@ export default function SignInPage() {
                     : 'Sign in'}
               </button>
             </form>
-            <p className="mt-5 text-center text-sm text-slate-600">
-              Don&apos;t have an account?{' '}
+            <p className="mt-6 text-center text-sm text-slate-600">
+              Don't have an account?{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -1166,18 +1186,15 @@ export default function SignInPage() {
                   if (citizenshipBackInput.current) citizenshipBackInput.current.value = '';
                   setOtp('');
                 }}
-                className="font-medium text-orange-600 hover:underline"
+                className="font-semibold text-orange-600 hover:underline"
               >
                 Sign up
               </button>
             </p>
+            <a href="/" className="mt-4 block text-center text-sm font-medium text-slate-500 hover:underline">
+              Back to home
+            </a>
           </>
-        )}
-
-        {signupStep === null && forgotStep === null && (
-          <a href="/" className="mt-5 block text-center text-sm font-medium text-orange-600 hover:underline">
-            Back to home
-          </a>
         )}
       </section>
     </main>
