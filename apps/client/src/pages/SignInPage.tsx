@@ -115,6 +115,11 @@ export default function SignInPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [, setCooldownTick] = useState(0);
+  const [forgotStep, setForgotStep] = useState<'email' | 'verify' | 'success' | null>(null);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotOtp, setForgotOtp] = useState('');
+  const [forgotNewPassword, setForgotNewPassword] = useState('');
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
 
   useEffect(() => {
     if (detectedCity && !locationEdited.current) setLocation(detectedCity);
@@ -382,6 +387,71 @@ export default function SignInPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  async function handleForgotPasswordRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setIsSubmitting(true);
+
+    try {
+      const { message } = await requestPasswordReset(forgotEmail);
+      setSuccessMessage(message);
+      setForgotStep('verify');
+    } catch (submitError) {
+      const message = submitError instanceof Error ? submitError.message : 'Unable to send reset code';
+      setError(message);
+      const retrySeconds = extractRetrySeconds(message);
+      if (retrySeconds !== null && retrySeconds > 0) {
+        setCooldownUntil(Date.now() + retrySeconds * 1000);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleForgotPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const { message } = await resetPassword({
+        email: forgotEmail,
+        otp: forgotOtp,
+        newPassword: forgotNewPassword
+      });
+      setSuccessMessage(message);
+      setForgotStep('success');
+    } catch (submitError) {
+      const message = submitError instanceof Error ? submitError.message : 'Unable to reset password';
+      setError(message);
+      const retrySeconds = extractRetrySeconds(message);
+      if (retrySeconds !== null && retrySeconds > 0) {
+        setCooldownUntil(Date.now() + retrySeconds * 1000);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function backToSignIn() {
+    setSignupStep(null);
+    setForgotStep(null);
+    setForgotEmail('');
+    setForgotOtp('');
+    setForgotNewPassword('');
+    setForgotConfirmPassword('');
+    setOtp('');
+    setError('');
+    setSuccessMessage('');
+    setCooldownUntil(null);
   }
 
   return (
@@ -882,6 +952,134 @@ export default function SignInPage() {
               Back to sign in
             </a>
           </>
+        ) : forgotStep === 'email' ? (
+          <>
+            <h1 className="text-2xl font-bold text-slate-900">Reset password</h1>
+            <p className="mt-1 text-sm text-slate-600">Enter your email address and we will send you a reset code.</p>
+            <form onSubmit={handleForgotPasswordRequest} className="mt-6">
+              <label htmlFor="forgot-email" className="block text-sm font-medium text-slate-700">
+                Email
+              </label>
+              <input
+                id="forgot-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={forgotEmail}
+                onChange={(event) => {
+                  setForgotEmail(event.target.value);
+                  setError('');
+                  setCooldownUntil(null);
+                }}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+              />
+              {cooldownUntil !== null ? (
+                <p role="status" className="mt-3 text-sm text-red-600">
+                  Too many requests. Try again in {formatCooldown(cooldownRemaining)}.
+                </p>
+              ) : error ? (
+                <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>
+              ) : null}
+              {successMessage && <p className="mt-3 text-sm text-green-600">{successMessage}</p>}
+              <button
+                type="submit"
+                disabled={isSubmitting || cooldownUntil !== null}
+                className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
+              >
+                {isSubmitting ? 'Sending...' : 'Send reset code'}
+              </button>
+            </form>
+            <button
+              type="button"
+              onClick={backToSignIn}
+              className="mt-4 block w-full text-center text-sm font-medium text-orange-600 hover:underline"
+            >
+              Back to sign in
+            </button>
+          </>
+        ) : forgotStep === 'verify' ? (
+          <>
+            <h1 className="text-2xl font-bold text-slate-900">Verify & reset password</h1>
+            <p className="mt-1 text-sm text-slate-600">Enter the 6-digit code sent to {forgotEmail} and your new password.</p>
+            <form onSubmit={handleForgotPasswordReset} className="mt-6">
+              <label htmlFor="forgot-otp" className="block text-sm font-medium text-slate-700">
+                Reset code
+              </label>
+              <input
+                id="forgot-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                value={forgotOtp}
+                onChange={(event) => setForgotOtp(event.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+              />
+              <label htmlFor="forgot-new-password" className="mt-4 block text-sm font-medium text-slate-700">
+                New password
+              </label>
+              <input
+                id="forgot-new-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                required
+                value={forgotNewPassword}
+                onChange={(event) => setForgotNewPassword(event.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+              />
+              <label htmlFor="forgot-confirm-password" className="mt-4 block text-sm font-medium text-slate-700">
+                Re-enter new password
+              </label>
+              <input
+                id="forgot-confirm-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                required
+                value={forgotConfirmPassword}
+                onChange={(event) => setForgotConfirmPassword(event.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+              />
+              {cooldownUntil !== null ? (
+                <p role="status" className="mt-3 text-sm text-red-600">
+                  Too many attempts. Try again in {formatCooldown(cooldownRemaining)}.
+                </p>
+              ) : error ? (
+                <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={isSubmitting || cooldownUntil !== null}
+                className="mt-6 w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
+              >
+                {isSubmitting ? 'Resetting...' : 'Reset password'}
+              </button>
+            </form>
+            <button
+              type="button"
+              onClick={backToSignIn}
+              className="mt-4 block w-full text-center text-sm font-medium text-orange-600 hover:underline"
+            >
+              Back to sign in
+            </button>
+          </>
+        ) : forgotStep === 'success' ? (
+          <>
+            <h1 className="text-2xl font-bold text-slate-900">Password reset successful</h1>
+            <p className="mt-2 text-sm text-slate-600">{successMessage}</p>
+            <button
+              type="button"
+              onClick={backToSignIn}
+              className="mt-5 block w-full text-center text-sm font-medium text-orange-600 hover:underline"
+            >
+              Back to sign in
+            </button>
+          </>
         ) : (
           <>
             <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
@@ -916,6 +1114,19 @@ export default function SignInPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
+
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotStep('email');
+                  setForgotEmail(email);
+                  setError('');
+                  setSuccessMessage('');
+                }}
+                className="mt-2 text-sm font-medium text-orange-600 hover:underline"
+              >
+                Forgot password?
+              </button>
 
               {cooldownUntil !== null ? (
                 <p role="status" className="mt-3 text-sm text-red-600">
@@ -972,7 +1183,7 @@ export default function SignInPage() {
           </>
         )}
 
-        {signupStep === null && (
+        {signupStep === null && forgotStep === null && (
           <a href="/" className="mt-5 block text-center text-sm font-medium text-orange-600 hover:underline">
             Back to home
           </a>

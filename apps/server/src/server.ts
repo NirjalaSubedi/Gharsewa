@@ -27,8 +27,28 @@ if (process.env.TRUST_PROXY) {
 
 app.use(express.json({ limit: '1mb' }));
 app.use(helmet());
+const configuredOrigins = process.env.CORS_ORIGIN?.split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+// In development, additionally allow localhost/127.0.0.1 and LAN-IP access
+// to the Vite dev server so the app keeps working from any local origin.
+const allowedOrigins = [
+  ...(configuredOrigins ?? ['http://localhost:5173']),
+  ...(isProduction ? [] : ['http://127.0.0.1:5173'])
+];
 app.use(cors({
-  origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  origin: (origin, callback) => {
+    // curl and other same-origin/CLI requests send no Origin header.
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+    if (!isProduction && /^https?:\/\/(localhost|127\.0\.0\.1|\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d+)?$/u.test(origin)) {
+      callback(null, true);
+      return;
+    }
+    callback(new Error(`Origin "${origin}" is not allowed by CORS.`));
+  },
   credentials: true
 }));
 app.use(
