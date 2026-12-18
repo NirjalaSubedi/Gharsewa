@@ -176,6 +176,7 @@ export default function SignInPage() {
   const [forgotOtp, setForgotOtp] = useState('');
   const [forgotNewPassword, setForgotNewPassword] = useState('');
   const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
+  const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
     if (detectedCity && !locationEdited.current) setLocation(detectedCity);
@@ -531,6 +532,49 @@ export default function SignInPage() {
       }
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    setIsResending(true);
+    setError('');
+    try {
+      const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
+      const response = await fetch(`${apiBaseUrl}/api/auth/resend-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: signupEmail })
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        const errorMessage =
+          typeof payload === 'object' && payload !== null && 'error' in payload
+            ? String(payload.error)
+            : 'Unable to resend code';
+        throw new Error(errorMessage);
+      }
+      setSuccessMessage('A new verification code has been sent to your email.');
+      setOtp('');
+      setOtpTimerUntil(Date.now() + 60_000);
+    } catch (resendError) {
+      setError(resendError instanceof Error ? resendError.message : 'Unable to resend code');
+    } finally {
+      setIsResending(false);
+    }
+  }
+
+  async function handleResendForgotOtp() {
+    setIsResending(true);
+    setError('');
+    try {
+      await requestPasswordReset(forgotEmail);
+      setSuccessMessage('A new reset code has been sent to your email.');
+      setForgotOtp('');
+      setOtpTimerUntil(Date.now() + 60_000);
+    } catch (resendError) {
+      setError(resendError instanceof Error ? resendError.message : 'Unable to resend code');
+    } finally {
+      setIsResending(false);
     }
   }
 
@@ -973,26 +1017,19 @@ export default function SignInPage() {
                 onChange={(event) => setOtp(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
-              {otpTimerUntil !== null && (
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={otpRemainingSeconds <= 10 ? 'font-semibold text-red-600' : 'font-medium text-slate-500'}>
-                      Code expires in {otpRemainingSeconds}s
-                    </span>
-                    <span className="text-slate-400">0:60</span>
-                  </div>
-                  <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full transition-all duration-1000 ease-linear ${otpRemainingSeconds <= 10 ? 'bg-red-500' : 'bg-orange-500'}`}
-                      style={{ width: `${(otpRemainingSeconds / 60) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-              {otpTimerUntil === null && (
+              {otpTimerUntil !== null ? (
                 <p className="mt-3 text-sm text-slate-500">
-                  Code has expired. Please re-register to get a new code.
+                  Expires in {otpRemainingSeconds}s
                 </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={isResending}
+                  className="mt-3 text-sm font-medium text-orange-600 hover:underline disabled:opacity-60"
+                >
+                  {isResending ? 'Resending…' : 'Resend code'}
+                </button>
               )}
               {cooldownUntil !== null ? (
                 <p role="status" className="mt-3 text-sm text-red-600">
@@ -1100,23 +1137,11 @@ export default function SignInPage() {
                 onChange={(event) => setForgotOtp(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
-              {otpTimerUntil !== null && (
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={otpRemainingSeconds <= 10 ? 'font-semibold text-red-600' : 'font-medium text-slate-500'}>
-                      Code expires in {otpRemainingSeconds}s
-                    </span>
-                    <span className="text-slate-400">0:60</span>
-                  </div>
-                  <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full transition-all duration-1000 ease-linear ${otpRemainingSeconds <= 10 ? 'bg-red-500' : 'bg-orange-500'}`}
-                      style={{ width: `${(otpRemainingSeconds / 60) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-              {otpTimerUntil === null && (
+              {otpTimerUntil !== null ? (
+                <p className="mt-3 text-sm text-slate-500">
+                  Expires in {otpRemainingSeconds}s
+                </p>
+              ) : (
                 <p className="mt-3 text-sm text-slate-500">
                   Code has expired. Please request a new code.
                 </p>

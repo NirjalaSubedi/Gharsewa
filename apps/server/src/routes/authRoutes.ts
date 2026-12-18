@@ -6,6 +6,7 @@ import {
   me,
   register,
   requestPasswordReset,
+  resendVerificationOtp,
   resetPassword,
   type AuthenticatedRequest,
   updateTakerProfile,
@@ -36,6 +37,9 @@ router.post('/register', registerRateLimiter, providerCitizenshipUpload, (req, r
 router.post('/verify-email', otpRateLimiter, verifyEmail);
 router.post('/verify-otp', otpRateLimiter, verifyOtp);
 router.post('/login', loginRateLimiter, login);
+router.post('/resend-otp', otpRateLimiter, (req, res, next) => {
+  void resendVerificationOtp(req, res).catch(next);
+});
 router.post('/request-password-reset', otpRateLimiter, requestPasswordReset);
 router.post('/reset-password', otpRateLimiter, resetPassword);
 router.get('/me', authMiddleware, me);

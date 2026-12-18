@@ -519,6 +519,62 @@ export async function verifyEmail(req: Request, res: Response): Promise<void> {
 
 export const verifyOtp = verifyEmail;
 
+/** Resend the signup verification OTP (replaces the existing one). */
+const resendOtpSchema = z.object({
+  email: z.string().trim().email().toLowerCase().max(255)
+});
+
+export async function resendVerificationOtp(req: Request, res: Response): Promise<void> {
+  const { email } = resendOtpSchema.parse(req.body);
+
+  const result = await pool.query(
+    `
+    SELECT id, role, otp_code, otp_expires_at, is_email_verified, is_deleted, is_blocked
+    FROM public.users
+    WHERE email = $1
+    `,
+    [email]
+  );
+
+  if (!result.rowCount) {
+    res.status(404).json({ error: 'No account found for this email' });
+    return;
+  }
+
+  const user = result.rows[0];
+
+  if (user.is_deleted) {
+    res.status(403).json({ error: 'This account is no longer available' });
+    return;
+  }
+  if (user.is_blocked) {
+    res.status(403).json({ error: 'This account has been blocked by an administrator' });
+    return;
+  }
+  if (user.is_email_verified) {
+    res.status(400).json({ error: 'Email is already verified' });
+    return;
+  }
+
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  await pool.query(
+    `
+    UPDATE public.users
+    SET otp_code = $2, otp_expires_at = NOW() + INTERVAL '1 minute'
+    WHERE id = $1
+    `,
+    [user.id, otp]
+  );
+
+  await sendNotification({
+    to: email,
+    subject: 'Verify your GharSewa email',
+    text: `Your GharSewa verification code is ${otp}. It expires in 1 minute.`
+  });
+
+  res.json({ message: 'A new verification code has been sent to your email.' });
+}
+
 const resetPasswordRequestSchema = z.object({
   email: z.string().trim().email().toLowerCase().max(255)
 });
