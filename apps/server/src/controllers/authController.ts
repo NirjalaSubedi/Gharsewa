@@ -880,9 +880,21 @@ export async function login(req: Request, res: Response): Promise<void> {
       ].filter(Boolean).join('\n')
     });
   })();
+  // Check if it's the user's first login
+  const isFirstLogin = !user.last_login_at;
+
+  // Send welcome email for first-time login
+  if (isFirstLogin) {
+    await sendNotification({
+      to: user.email,
+      subject: 'Welcome to GharSewa',
+      text: 'Thank you for joining GharSewa! We are excited to have you on board. Explore our services and let us know how we can assist you.',
+    });
+  }
 
   res.json({
     token: createToken({ id: user.id, email: user.email, role: user.role }),
+
     user: {
       id: user.id,
       email: user.email,

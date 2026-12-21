@@ -1142,9 +1142,14 @@ export default function SignInPage() {
                   Expires in {otpRemainingSeconds}s
                 </p>
               ) : (
-                <p className="mt-3 text-sm text-slate-500">
-                  Code has expired. Please request a new code.
-                </p>
+                <button
+                  type="button"
+                  onClick={handleResendForgotOtp}
+                  disabled={isResending}
+                  className="mt-3 text-sm font-medium text-orange-600 hover:underline disabled:opacity-60"
+                >
+                  {isResending ? 'Resending…' : 'Resend code'}
+                </button>
               )}
               <label htmlFor="forgot-new-password" className="mt-4 block text-sm font-medium text-slate-700">
                 New password
