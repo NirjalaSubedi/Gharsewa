@@ -49,11 +49,11 @@ function createEmailHtml(notification: Notification): string {
 
 const transporter = smtpUser && smtpPassword
   ? nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPassword }
-    })
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    auth: { user: smtpUser, pass: smtpPassword }
+  })
   : undefined;
 
 export async function sendNotification(notification: Notification): Promise<void> {
@@ -74,4 +74,23 @@ export async function sendNotification(notification: Notification): Promise<void
   } catch (error) {
     console.error(`Email notification failed for "${notification.subject}":`, error);
   }
+}
+
+/**
+ * Sends an email and throws if it fails. Use this for critical flows (OTP, password reset)
+ * where the caller must know whether the email was actually delivered.
+ */
+export async function sendEmailOrThrow(notification: Notification): Promise<void> {
+  const recipient = notification.to ?? defaultNotificationRecipient;
+  if (!transporter || !smtpUser || !smtpPassword || !recipient) {
+    throw new Error('Email service is not configured. Please contact support.');
+  }
+
+  await transporter.sendMail({
+    from: smtpUser,
+    to: recipient,
+    subject: notification.subject,
+    text: notification.text,
+    html: createEmailHtml(notification)
+  });
 }

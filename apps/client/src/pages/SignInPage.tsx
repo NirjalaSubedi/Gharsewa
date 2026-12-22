@@ -26,12 +26,10 @@ function isLoginResponse(value: unknown): value is LoginResponse {
   if (typeof value !== 'object' || value === null || !('user' in value)) {
     return false;
   }
-
   const response = value as { token?: unknown; user?: unknown };
   if (typeof response.token !== 'string' || typeof response.user !== 'object' || response.user === null) {
     return false;
   }
-
   const user = response.user as { id?: unknown; email?: unknown; role?: unknown };
   return (
     typeof user.id === 'number' &&
@@ -68,7 +66,6 @@ function requireProviderCitizenshipFiles(
 function getTakerReturnPath(): string {
   const requestedPath = new URLSearchParams(window.location.search).get('next');
   if (!requestedPath || !requestedPath.startsWith('/providers/')) return '/';
-
   const destination = new URL(requestedPath, window.location.origin);
   return destination.origin === window.location.origin &&
     /^\/providers\/[1-9]\d*(?:\/book)?$/.test(destination.pathname)
@@ -123,7 +120,7 @@ function RegistrationShell({
           Back to previous step
         </button>
       )}
-      <div className="mt-6 border-t border-slate-100 pt-6">{children}</div>
+      <div className="mt-6">{children}</div>
     </>
   );
 }
@@ -190,12 +187,10 @@ export default function SignInPage() {
     ) {
       return;
     }
-
     const controller = new AbortController();
     let active = true;
     setIsLoadingCategories(true);
     setCategoryLoadError('');
-
     void getRegistrationCategories(controller.signal)
       .then((categories) => {
         if (!active) return;
@@ -216,7 +211,6 @@ export default function SignInPage() {
       .finally(() => {
         if (active) setIsLoadingCategories(false);
       });
-
     return () => {
       active = false;
       controller.abort();
@@ -228,7 +222,6 @@ export default function SignInPage() {
       setProfilePhotoPreview(null);
       return;
     }
-
     const previewUrl = URL.createObjectURL(profilePhoto);
     setProfilePhotoPreview(previewUrl);
     return () => URL.revokeObjectURL(previewUrl);
@@ -239,7 +232,6 @@ export default function SignInPage() {
       setCitizenshipFrontPreview(null);
       return;
     }
-
     const previewUrl = URL.createObjectURL(citizenshipFront);
     setCitizenshipFrontPreview(previewUrl);
     return () => URL.revokeObjectURL(previewUrl);
@@ -250,7 +242,6 @@ export default function SignInPage() {
       setCitizenshipBackPreview(null);
       return;
     }
-
     const previewUrl = URL.createObjectURL(citizenshipBack);
     setCitizenshipBackPreview(previewUrl);
     return () => URL.revokeObjectURL(previewUrl);
@@ -258,7 +249,6 @@ export default function SignInPage() {
 
   useEffect(() => {
     if (cooldownUntil === null) return;
-
     const timer = setInterval(() => {
       setCooldownTick((current) => current + 1);
       if (Date.now() >= cooldownUntil) {
@@ -295,7 +285,6 @@ export default function SignInPage() {
 
   const otpRemainingSeconds =
     otpTimerUntil === null ? 0 : Math.max(0, Math.ceil((otpTimerUntil - Date.now()) / 1000));
-
   const cooldownRemaining =
     cooldownUntil === null
       ? 0
@@ -306,7 +295,6 @@ export default function SignInPage() {
     setError('');
     setLocationError('');
     setIsSubmitting(true);
-
     try {
       let coordinates: Coordinates | undefined;
       try {
@@ -319,7 +307,6 @@ export default function SignInPage() {
           );
         }
       }
-
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
       const response = await fetch(`${apiBaseUrl}/api/auth/login`, {
         method: 'POST',
@@ -327,7 +314,6 @@ export default function SignInPage() {
         body: JSON.stringify({ email, password, ...(coordinates ?? {}) })
       });
       const payload: unknown = await response.json();
-
       if (!response.ok) {
         const errorMessage =
           typeof payload === 'object' && payload !== null && 'error' in payload
@@ -335,11 +321,9 @@ export default function SignInPage() {
             : 'Unable to sign in';
         throw new Error(errorMessage);
       }
-
       if (!isLoginResponse(payload)) {
         throw new Error('Invalid response from the server');
       }
-
       localStorage.setItem('gharsewaToken', payload.token);
       window.location.assign(
         payload.user.role === 'admin'
@@ -402,9 +386,7 @@ export default function SignInPage() {
         return;
       }
     }
-
     setIsSubmitting(true);
-
     try {
       const payload = await registerAccount({
         email: signupEmail,
@@ -424,7 +406,12 @@ export default function SignInPage() {
       setSuccessMessage('A verification code has been sent to your email.');
       setSignupStep('verify');
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to create account');
+      const message = submitError instanceof Error ? submitError.message : 'Unable to create account';
+      setError(message);
+      const retrySeconds = extractRetrySeconds(message);
+      if (retrySeconds !== null && retrySeconds > 0) {
+        setCooldownUntil(Date.now() + retrySeconds * 1000);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -434,7 +421,6 @@ export default function SignInPage() {
     event.preventDefault();
     setError('');
     setIsSubmitting(true);
-
     try {
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
       const response = await fetch(`${apiBaseUrl}/api/auth/verify-email`, {
@@ -443,7 +429,6 @@ export default function SignInPage() {
         body: JSON.stringify({ email: signupEmail, otp })
       });
       const payload: unknown = await response.json();
-
       if (!response.ok) {
         const errorMessage =
           typeof payload === 'object' && payload !== null && 'error' in payload
@@ -451,7 +436,6 @@ export default function SignInPage() {
             : 'Unable to verify email';
         throw new Error(errorMessage);
       }
-
       if (
         typeof payload !== 'object' ||
         payload === null ||
@@ -462,13 +446,11 @@ export default function SignInPage() {
       ) {
         throw new Error('Invalid response from the server');
       }
-
       if (payload.token) {
         localStorage.setItem('gharsewaToken', payload.token);
         window.location.assign(selectedRole === 'taker' ? getTakerReturnPath() : '/');
         return;
       }
-
       setSuccessMessage(payload.message);
       setSignupStep('complete');
     } catch (submitError) {
@@ -487,7 +469,6 @@ export default function SignInPage() {
     event.preventDefault();
     setError('');
     setIsSubmitting(true);
-
     try {
       const { message } = await requestPasswordReset(forgotEmail);
       setSuccessMessage(message);
@@ -507,14 +488,11 @@ export default function SignInPage() {
   async function handleForgotPasswordReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-
     if (forgotNewPassword !== forgotConfirmPassword) {
       setError('Passwords do not match.');
       return;
     }
-
     setIsSubmitting(true);
-
     try {
       await resetPassword({
         email: forgotEmail,
@@ -538,6 +516,7 @@ export default function SignInPage() {
   async function handleResendOtp() {
     setIsResending(true);
     setError('');
+    setSuccessMessage('');
     try {
       const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
       const response = await fetch(`${apiBaseUrl}/api/auth/resend-otp`, {
@@ -717,7 +696,6 @@ export default function SignInPage() {
                     onChange={(event) => setSignupEmail(event.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
-
                   <label htmlFor="signup-password" className="mt-4 block text-sm font-medium text-slate-700">
                     Password
                   </label>
@@ -748,7 +726,6 @@ export default function SignInPage() {
                   />
                 </>
               )}
-
               {registrationDetailsStep === 2 && (
                 <>
                   <label htmlFor="signup-location" className="block text-sm font-medium text-slate-700">
@@ -768,7 +745,6 @@ export default function SignInPage() {
                     placeholder="e.g. Itahari-9, Jhumka"
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
-
                   <button
                     type="button"
                     onClick={() => {
@@ -795,7 +771,6 @@ export default function SignInPage() {
                   </p>
                 </>
               )}
-
               {selectedRole === 'provider' && registrationDetailsStep === 3 && (
                 <section className="space-y-3">
                   <label htmlFor="signup-category" className="block text-sm font-medium text-slate-700">
@@ -860,7 +835,6 @@ export default function SignInPage() {
                   )}
                 </section>
               )}
-
               {((selectedRole === 'provider' && registrationDetailsStep === 4) ||
                 (selectedRole === 'taker' && registrationDetailsStep === 3)) && (
                   <section className="space-y-4 rounded-xl border border-dashed border-slate-300 p-4">
@@ -912,7 +886,6 @@ export default function SignInPage() {
                     )}
                   </section>
                 )}
-
               {selectedRole === 'provider' && registrationDetailsStep === 5 && (
                 <section className="space-y-4">
                   <section className="rounded-xl border border-dashed border-slate-300 p-4">
@@ -969,8 +942,13 @@ export default function SignInPage() {
                   </section>
                 </section>
               )}
-
-              {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
+              {cooldownUntil !== null ? (
+                <p role="status" className="mt-4 text-sm text-red-600">
+                  Too many registration attempts. Try again in {formatCooldown(cooldownRemaining)}.
+                </p>
+              ) : error ? (
+                <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>
+              ) : null}
               {locationError && <p role="status" className="mt-4 text-sm text-amber-700">{locationError}</p>}
 
               <button
@@ -978,6 +956,7 @@ export default function SignInPage() {
                 disabled={
                   isSubmitting ||
                   isLocating ||
+                  cooldownUntil !== null ||
                   (selectedRole === 'provider' && registrationDetailsStep === 3 &&
                     (isLoadingCategories || providerCategories.length === 0))
                 }
@@ -985,9 +964,11 @@ export default function SignInPage() {
               >
                 {isSubmitting
                   ? 'Creating account...'
-                  : registrationDetailsStep < (selectedRole === 'provider' ? 5 : 3)
-                    ? 'Next'
-                    : 'Create account'}
+                  : cooldownUntil !== null
+                    ? `Wait ${formatCooldown(cooldownRemaining)}`
+                    : registrationDetailsStep < (selectedRole === 'provider' ? 5 : 3)
+                      ? 'Next'
+                      : 'Create account'}
               </button>
             </form>
           </RegistrationShell>
@@ -1037,6 +1018,8 @@ export default function SignInPage() {
                 </p>
               ) : error ? (
                 <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>
+              ) : successMessage ? (
+                <p role="status" className="mt-3 text-sm text-green-600">{successMessage}</p>
               ) : null}
               <button
                 type="submit"
@@ -1203,7 +1186,6 @@ export default function SignInPage() {
           <>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Sign in</h1>
             <p className="mt-2 text-sm text-slate-600">Sign in to your GharSewa account.</p>
-
             <form onSubmit={handleSubmit} className="mt-8">
               <label htmlFor="sign-in-email" className="block text-sm font-medium text-slate-700">
                 Email
@@ -1220,7 +1202,6 @@ export default function SignInPage() {
                 }}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
-
               <label htmlFor="sign-in-password" className="mt-4 block text-sm font-medium text-slate-700">
                 Password
               </label>
@@ -1233,7 +1214,6 @@ export default function SignInPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
               />
-
               <button
                 type="button"
                 onClick={() => {
@@ -1246,7 +1226,6 @@ export default function SignInPage() {
               >
                 Forgot password?
               </button>
-
               {cooldownUntil !== null ? (
                 <p role="status" className="mt-3 text-sm text-red-600">
                   Too many login attempts. Try again in {formatCooldown(cooldownRemaining)}.
@@ -1255,7 +1234,6 @@ export default function SignInPage() {
                 <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>
               ) : null}
               {locationError && <p role="status" className="mt-3 text-sm text-amber-700">{locationError}</p>}
-
               <button
                 type="submit"
                 disabled={isSubmitting || cooldownUntil !== null}

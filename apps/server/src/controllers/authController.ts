@@ -6,7 +6,7 @@ import { detectAllowedImage, SAFE_SERVABLE_IMAGE_MIME_TYPES } from '../services/
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
-import { sendNotification } from '../services/emailService.js';
+import { sendNotification, sendEmailOrThrow } from '../services/emailService.js';
 import {
   readCitizenshipImage,
   removeCitizenshipImage,
@@ -372,11 +372,17 @@ export async function register(req: Request, res: Response): Promise<void> {
     client.release();
   }
 
-  await sendNotification({
-    to: body.email,
-    subject: 'Verify your GharSewa email',
-    text: `Your GharSewa verification code is ${otp}. It expires in 1 minute.`
-  });
+  try {
+    await sendEmailOrThrow({
+      to: body.email,
+      subject: 'Verify your GharSewa email',
+      text: `Your GharSewa verification code is ${otp}. It expires in 1 minute.`
+    });
+  } catch (emailError) {
+    console.error('Failed to send verification OTP:', emailError);
+    res.status(502).json({ error: 'Failed to send verification code. Please try again.' });
+    return;
+  }
 
   res.status(201).json({
     message: 'Verification code sent to your email',
@@ -566,11 +572,17 @@ export async function resendVerificationOtp(req: Request, res: Response): Promis
     [user.id, otp]
   );
 
-  await sendNotification({
-    to: email,
-    subject: 'Verify your GharSewa email',
-    text: `Your GharSewa verification code is ${otp}. It expires in 1 minute.`
-  });
+  try {
+    await sendEmailOrThrow({
+      to: email,
+      subject: 'Verify your GharSewa email',
+      text: `Your GharSewa verification code is ${otp}. It expires in 1 minute.`
+    });
+  } catch (emailError) {
+    console.error('Failed to resend verification OTP:', emailError);
+    res.status(502).json({ error: 'Failed to send verification code. Please try again later.' });
+    return;
+  }
 
   res.json({ message: 'A new verification code has been sent to your email.' });
 }
@@ -633,11 +645,17 @@ export async function requestPasswordReset(req: Request, res: Response): Promise
 
   passwordResetRequestCounts.get(email)!.push(Date.now());
 
-  await sendNotification({
-    to: email,
-    subject: 'GharSewa password reset code',
-    text: `Your GharSewa password reset code is ${otp}. It expires in 1 minute. If you did not request this, you can safely ignore this message.`
-  });
+  try {
+    await sendEmailOrThrow({
+      to: email,
+      subject: 'GharSewa password reset code',
+      text: `Your GharSewa password reset code is ${otp}. It expires in 1 minute. If you did not request this, you can safely ignore this message.`
+    });
+  } catch (emailError) {
+    console.error('Failed to send password reset OTP:', emailError);
+    res.status(502).json({ error: 'Failed to send reset code. Please try again later.' });
+    return;
+  }
 
   res.json({ message: 'A reset code has been sent to your email.' });
 }
